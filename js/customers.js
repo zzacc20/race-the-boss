@@ -7,6 +7,7 @@ import {
 import { startNight } from './race.js';
 import { updateInspection } from './inspection.js';
 import { redrawShelf, sendCustomerAway } from './economy.js';
+import { updateBoss, bossBusy, powerOut, stinks, walkinSlow, carSlow } from './boss.js';
 
 // Stadi: 'go' (segue il percorso) -> 'wait' (fermo) -> 'leave' (esce e viene rimosso).
 export function updateNPC(n, dt) {
@@ -104,12 +105,13 @@ function spawnWalkin() {
   const stand = shelfStand(sh);
   const counter = { x: 7, z: 4.6 };
   const entry = { x: walkinX, z: 7 };
+  const sniff = { ...entry, act: (n) => fleeIfStinks(n) };
   const exitPath = [{ x: 7, z: 4.6 }, entry, { x: walkinX, z: frontZ }];
   const npc = {
     obj: person,
     shelf: sh,
     carry: null,
-    path: [entry, via, { ...stand, act: (n) => takeFromShelf(n) }, via, counter],
+    path: [sniff, via, { ...stand, act: (n) => takeFromShelf(n) }, via, counter],
     leavePath: exitPath,
     i: 0, speed: 2.4, stage: 'go', timer: 0, waitTime: 0, isPerson: true, phase: 0,
   };
@@ -128,6 +130,16 @@ function spawnWalkin() {
     return true;
   };
   G.npcs.push(npc);
+}
+
+// Il pesce del boss: chi entra sente la puzza e gira i tacchi.
+function fleeIfStinks(n) {
+  if (!stinks()) return;
+  const { walkinX, frontZ } = LAYOUT.spawn;
+  n.stage = 'leave';
+  n.path = [{ x: walkinX, z: frontZ }];
+  n.i = -1;   // updateNPC passa subito al punto successivo
+  toast('Un cliente scappa: in negozio c’è puzza di pesce.');
 }
 
 function takeFromShelf(n) {
@@ -151,13 +163,13 @@ export function updateDay(dt) {
   S.t += dt;
   S.custTimer -= dt;
   if (S.custTimer <= 0) {
-    if (!S.customer) spawnCustomer();
-    S.custTimer = 45 + Math.random() * 35;
+    if (!S.customer && !powerOut() && !S.fire) spawnCustomer();
+    S.custTimer = (45 + Math.random() * 35) * carSlow();
   }
   S.walkTimer -= dt;
   if (S.walkTimer <= 0) {
-    if (G.npcs.filter((n) => n.shelf).length < 2) spawnWalkin();
-    S.walkTimer = 20 + Math.random() * 14;
+    if (G.npcs.filter((n) => n.shelf).length < 2 && !S.fire) spawnWalkin();
+    S.walkTimer = (20 + Math.random() * 14) * walkinSlow();
   }
   if (S.customer && S.customer.state === 'waiting') {
     S.customer.waited += dt;
@@ -167,6 +179,7 @@ export function updateDay(dt) {
     }
   }
   updateInspection(dt);
-  // La notte aspetta che i carabinieri se ne siano andati.
-  if (S.t >= DAY_LEN && !S.inspection) startNight();
+  updateBoss(dt);
+  // La notte aspetta che carabinieri e boss se ne siano andati.
+  if (S.t >= DAY_LEN && !S.inspection && !bossBusy()) startNight();
 }

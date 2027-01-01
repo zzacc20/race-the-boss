@@ -85,6 +85,7 @@ function readPad(p, gp, dt) {
     down: btn(6),
     left: Math.max(-pad.move.x, btn(14), 0),
     right: Math.max(pad.move.x, btn(15), 0),
+    interact: btn(0),      // tenuto premuto: estintore
   };
 
   // Pressioni singole: tasti, più su/giù per i menu (croce o levetta).

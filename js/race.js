@@ -10,6 +10,7 @@ import { LAYOUT, playerStart } from './world.js';
 import { resetFanta } from './fanta.js';
 import { saveGame } from './save.js';
 import { needsPad } from './pad.js';
+import { hurt, newDayBoss } from './boss.js';
 
 const NO_PAD_WAIT = 30;   // secondi
 
@@ -25,19 +26,23 @@ export function startNight() {
   S.nightT = 0;
   for (const p of G.players) { p.menu = null; p.game = null; }
   // Può guidare solo chi ha dei comandi: ai giocatori 3 e 4 serve il pad.
-  const able = G.players.filter((p) => !needsPad(p));
+  // Chi ha le stampelle resta a terra.
+  const able = G.players.filter((p) => !needsPad(p) && !hurt(p));
+  const forBoss = S.boss.hostage;   // gara per riavere l'auto: la prepara il boss
   let pool = able.filter((p) => !S.driverHistory.has(p.index));
   if (!pool.length) { S.driverHistory.clear(); pool = able; }
   const driver = pick(pool);
-  if (mainReady()) {
+  if (driver && (forBoss || (mainReady() && !S.trouble.flat))) {
     S.driverHistory.add(driver.index);
     S.covered = false;
     refreshMain();
-    toast(`Notte. Stanotte guida ${driver.name}.`);
+    toast(forBoss ? `Notte. ${driver.name} corre per il boss: serve il primo posto.` : `Notte. Stanotte guida ${driver.name}.`);
     beginRace(driver);
   } else {
     S.race = null;
-    toast('Notte tranquilla: l’auto non è ancora pronta per la gara.');
+    toast(!driver ? 'Niente gara: nessuno è in condizione di guidare.'
+      : S.trouble.flat && mainReady() ? 'Niente gara: l’auto ha le gomme a terra.'
+        : 'Notte tranquilla: l’auto non è ancora pronta per la gara.');
   }
 }
 
@@ -52,7 +57,9 @@ function beginRace(driver) {
     idx: 0, prevIdx: 0, lap: 0,
     rival: { idx: 12, lap: 0, speed: 17 + Math.random() * 3, done: false },
     rivalMesh: null,
-    policeRoll: Math.random() < 0.2,
+    boss: S.boss.hostage,
+    // Quando si corre per il boss la polizia, stranamente, non si vede.
+    policeRoll: !S.boss.hostage && Math.random() < 0.2,
     policeSpawned: false,
     police: null,
     corners: city.corners.map((c) => ({ i: c.i, dir: c.dir, done: false })),
@@ -67,6 +74,7 @@ function beginRace(driver) {
   S.race = R;
 
   G.scene.add(G.mainCar);
+  G.mainCar.visible = true;
   G.mainCar.position.set(start.x, 0, start.z);
   G.mainCar.rotation.y = city.heads[0];
 
@@ -277,6 +285,7 @@ export function showPaper(title, lines, remark, button) {
 }
 
 export function closeModal() {
+  if (G.modal.type === 'over') return location.reload();
   G.modal = null;
   modalEl().style.display = 'none';
   const R = S.race;
@@ -290,6 +299,12 @@ function finishRace(R) {
   if (R.state !== 'run') return;
   R.state = 'result';
   removePolice(R);
+  if (R.boss) {
+    if (!R.rival.done) S.boss.hostage = false;
+    toast(R.rival.done ? 'Secondo. Il boss si tiene l’auto.' : 'Primo! Il boss è di parola: l’auto torna in officina.');
+    fanta(R.rival.done ? '*miao* (mi dispiace)' : '*miao* (vittoria!)');
+    return;
+  }
   const reward = R.rival.done ? 350 : 600;
   S.dirty += reward;
   toast(R.rival.done ? `Arrivato secondo: +${reward} € sporchi` : `Primo al traguardo: +${reward} € sporchi`);
@@ -360,7 +375,8 @@ export function endNight() {
   S.day++;
   S.today = newToday();
   S.custTimer = 5;
-  refreshMain();
+  // Passo del boss: si salva dopo, così ricaricare la pagina non lo evita. A partita persa non si salva.
+  if (newDayBoss()) return;
   const saved = saveGame();
   toast(`Giorno ${S.day}. Si riapre l’officina. ${saved ? 'Partita salvata.' : 'Salvataggio non riuscito: il browser lo blocca.'}`);
 }

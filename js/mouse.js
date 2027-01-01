@@ -74,6 +74,13 @@ addEventListener('mousemove', (e) => {
   p.pitch = clamp(p.pitch - e.movementY * SPEED, -MAX_PITCH, MAX_PITCH);
 });
 
+// Tasto sinistro tenuto premuto: per il giocatore 1 vale come il tasto per interagire (estintore).
+let held = false;
+export const mouseHeld = () => held;
+addEventListener('mousedown', (e) => { if (e.button === 0) held = true; });
+addEventListener('mouseup', () => { held = false; });
+addEventListener('blur', () => { held = false; });
+
 // Nel minigioco un clic vale come il tasto.
 addEventListener('mousedown', (e) => {
   const p = G.players[0];

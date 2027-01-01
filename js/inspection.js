@@ -25,7 +25,8 @@ const STOPS = {
 };
 
 // ---------- prove in vista ----------
-const customParts = () => CUSTOM.filter((t) => S.main[t] > 0);
+// Se l’auto ce l’ha il boss, in officina non c’è niente da vedere.
+const customParts = () => (S.boss.hostage ? [] : CUSTOM.filter((t) => S.main[t] > 0));
 const looseParts = () => Object.keys(S.inv).filter((k) => S.inv[k] > 0 && CUSTOM.includes(k.split(':')[0]));
 
 function exposed() {
@@ -127,6 +128,7 @@ function note(ok, text) {
 
 const CHECKS = {
   car() {
+    if (S.boss.hostage) return note(true, 'Auto da corsa: non c’è. «L’abbiamo prestata a un amico.»');
     const parts = customParts();
     if (!parts.length) return note(true, 'Auto da corsa: di serie. Stavolta sul serio.');
     if (S.covered) return note(true, 'Auto da corsa: sotto un telo. «È una sorpresa per mia suocera.»');
@@ -217,7 +219,7 @@ function finish() {
 export function updateInspection(dt) {
   const I = S.inspection;
   if (!I) {
-    if (S.suspicion >= INSPECTION_AT && S.inspectedDay !== S.day && S.t > 20 && S.t < DAY_LEN - 90) begin();
+    if (S.suspicion >= INSPECTION_AT && S.inspectedDay !== S.day && !S.visit && !S.fire && S.t > 20 && S.t < DAY_LEN - 90) begin();
     return;
   }
   I.t -= dt;

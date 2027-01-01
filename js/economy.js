@@ -9,6 +9,9 @@ import {
 import { refreshMain } from './race.js';
 import { buttonName } from './pad.js';
 import { startGame } from './minigame.js';
+import {
+  powerOut, visitItems, debtItems, feedFish, fixWindow, refreshBoss, onShelvesChanged, WINDOW_COST,
+} from './boss.js';
 import { inspectionOn, officersInside, asking, answerItems, canOfferCoffee, offerCoffee } from './inspection.js';
 
 // ---------- menu ----------
@@ -61,6 +64,7 @@ export function chooseItem(p) {
 }
 
 const back = (p) => ({ label: '← Chiudi', action: () => { p.menu = null; } });
+const noPower = () => ({ label: 'Manca la corrente: fuori uso fino a domani', action: () => {} });
 
 // ---------- punti di interazione ----------
 export function spotLabel(s) {
@@ -72,7 +76,8 @@ export function spotLabel(s) {
     case 'hatch': return 'Botola dei pezzi';
     case 'safe': return 'Cassaforte';
     case 'bowl': return 'Ciotola di Fanta';
-    case 'bay:main': return 'Auto da corsa';
+    case 'window': return `Ripara la vetrina (${WINDOW_COST} €)`;
+    case 'bay:main': return S.boss.hostage ? 'Ponte vuoto: l’auto ce l’ha il boss' : 'Auto da corsa';
     case 'bay:cust': return S.customer ? 'Auto del cliente' : 'Ponte clienti (vuoto)';
   }
   return '';
@@ -89,7 +94,10 @@ export function activate(p, s) {
     case 'counter': return openMenu(p, asking() ? 'Rispondi al maresciallo' : 'Banco del negozio', () => counterItems(p));
     case 'hatch': return openMenu(p, 'Botola · pezzi del mercato nero', () => hatchItems(p));
     case 'safe': return openMenu(p, 'Cassaforte · soldi sporchi', () => safeItems(p));
-    case 'bay:main': return openMenu(p, 'Auto da corsa · pezzi da montare', () => mainItems(p));
+    case 'window': return fixWindow();
+    case 'bay:main':
+      if (S.boss.hostage) return toast('L’auto è in ostaggio: la riavete vincendo la gara di stanotte.', p);
+      return openMenu(p, 'Auto da corsa · pezzi da montare', () => mainItems(p));
     case 'bay:cust':
       if (!S.customer) return toast('Nessuna auto del cliente in officina.', p);
       return openMenu(p, 'Auto del cliente', () => custItems(p));
@@ -117,6 +125,7 @@ function emergencyAvailable() {
 }
 
 function marketItems(p) {
+  if (powerOut()) return [noPower(), back(p)];
   const items = [];
   for (const t of PART_TYPES) {
     for (let tier = 1; tier <= 3; tier++) {
@@ -161,6 +170,7 @@ function buyDirty(b) {
 }
 
 function blackItems(p) {
+  if (powerOut()) return [noPower(), back(p)];
   if (inspectionOn()) return [{ label: 'Il cugino se l’è svignata: torna dopo il controllo', action: () => {} }, back(p)];
   const items = BLACK_ITEMS.map((b) => ({
     label: `${b.label} — ${b.price} € sporchi <small>(hai ${inv(`${b.id}:${b.tier}`)})</small>`,
@@ -190,7 +200,8 @@ function launder(p, amount) {
 
 function counterItems(p) {
   if (asking()) return [...answerItems(), back(p)];
-  const items = [];
+  const items = visitItems();
+  if (S.trouble.fish) items.push({ label: 'Dai il pesce a Fanta <small>(toglie il pesce dal banco)</small>', action: () => feedFish() });
   if (canOfferCoffee()) items.push({ label: 'Offri un caffè ai carabinieri <small>(se riesce, 15 s in più)</small>', action: () => offerCoffee(p) });
   if (officersInside()) {
     items.push({ label: 'Niente riciclaggio davanti ai carabinieri', action: () => {} });
@@ -205,6 +216,7 @@ function counterItems(p) {
   } else {
     items.push({ label: 'Nessun soldo sporco da riciclare', action: () => {} });
   }
+  items.push(...debtItems());
   items.push({ label: `Coperti dai clienti di oggi: ${coverLeft()} € <small>(oltre, il sospetto sale in fretta)</small>`, action: () => {} });
   items.push(back(p));
   return items;
@@ -267,7 +279,12 @@ export function redrawShelf(sh) {
   });
 }
 
+onShelvesChanged.push(() => S.shelves.forEach(redrawShelf));
+
 function shelfItems(p, sh) {
+  if (sh.fallen) {
+    return [{ label: 'Rialza lo scaffale', action: () => { sh.fallen = false; refreshBoss(); } }, back(p)];
+  }
   const items = [];
   const free = SHELF_SLOTS - sh.items.length;
   for (const [id, def] of Object.entries(SHOP_ITEMS)) {
@@ -322,10 +339,27 @@ function setCover(on) {
   toast(on ? 'Auto coperta con il telo.' : 'Telo tolto.');
 }
 
+// Gomme a terra: bastano due colpi buoni di pompa.
+function pumpItem(p, isFlat, fix) {
+  return {
+    label: 'Gonfia le gomme a mano',
+    action: () => startGame(p, 'Pompa le gomme', (hits) => {
+      if (!isFlat()) return;
+      if (hits < 2) return toast(`Solo ${hits} su 3: le gomme sono ancora a terra.`);
+      fix();
+      refreshBoss();
+      toast('Gomme gonfiate.');
+    }),
+  };
+}
+
 function mainItems(p) {
   const items = [];
+  if (S.trouble.flat) items.push(pumpItem(p, () => S.trouble.flat, () => { S.trouble.flat = false; }));
+  const cover = { label: 'Copri l’auto con il telo <small>(nasconde i pezzi modificati)</small>', action: () => setCover(true) };
+  if (powerOut() && !S.covered) return [...items, noPower(), cover, back(p)];
   if (S.covered) {
-    return [{ label: 'Togli il telo <small>(serve per montare i pezzi)</small>', action: () => setCover(false) }, back(p)];
+    return [...items, { label: 'Togli il telo <small>(serve per montare i pezzi)</small>', action: () => setCover(false) }, back(p)];
   }
   for (const t of PART_TYPES) {
     for (let tier = 1; tier <= 3; tier++) {
@@ -341,7 +375,7 @@ function mainItems(p) {
     }
   }
   if (!items.length) items.push({ label: 'Niente da montare: compra al PC', action: () => {} });
-  items.push({ label: 'Copri l’auto con il telo <small>(nasconde i pezzi modificati)</small>', action: () => setCover(true) });
+  items.push(cover);
   items.push(back(p));
   return items;
 }
@@ -374,6 +408,10 @@ function custItems(p) {
     items.push({ label: 'Il cliente è andato via', action: () => {} });
   } else if (c.state !== 'waiting') {
     items.push({ label: 'Il cliente sta arrivando', action: () => {} });
+  } else if (powerOut()) {
+    items.push(noPower());
+  } else if (c.flat) {
+    items.push(pumpItem(p, () => c.flat, () => { c.flat = false; }));
   } else {
     for (let tier = c.need; tier <= 3; tier++) {
       if (inv(key(c.type, tier)) > 0) {

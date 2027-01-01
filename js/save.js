@@ -8,9 +8,10 @@ const FIELDS = ['money', 'dirty', 'suspicion', 'cars', 'day', 'hunger', 'letters
 
 // Restituisce false se il browser non permette di salvare.
 export function saveGame() {
-  const data = { version: VERSION, inv: S.inv, hatch: S.hatch, main: S.main, drivers: [...S.driverHistory], shelves: {} };
+  const data = { version: VERSION, inv: S.inv, hatch: S.hatch, main: S.main, boss: S.boss, trouble: S.trouble, drivers: [...S.driverHistory], shelves: {} };
   for (const f of FIELDS) data[f] = S[f];
   for (const sh of S.shelves) data.shelves[sh.id] = sh.items;
+  data.fallen = S.shelves.filter((sh) => sh.fallen).map((sh) => sh.id);
   try {
     localStorage.setItem(KEY, JSON.stringify(data));
     return true;
@@ -29,14 +30,26 @@ export function readSave() {
   }
 }
 
+// Partita persa: si riparte da zero.
+export function clearSave() {
+  try {
+    localStorage.removeItem(KEY);
+  } catch (e) {
+    // senza salvataggi non c'è niente da togliere
+  }
+}
+
 export function applySave(data) {
   for (const f of FIELDS) if (data[f] !== undefined) S[f] = data[f];
   S.inv = { ...data.inv };
   S.hatch = { ...data.hatch };
   Object.assign(S.main, data.main);
+  Object.assign(S.boss, data.boss);
+  Object.assign(S.trouble, data.trouble);
   S.driverHistory = new Set(data.drivers);
   for (const sh of S.shelves) {
     const items = (data.shelves && data.shelves[sh.id]) || [];
+    sh.fallen = (data.fallen || []).includes(sh.id);
     sh.items = items.filter((id) => SHOP_ITEMS[id]).slice(0, SHELF_SLOTS);
   }
 }

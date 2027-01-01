@@ -11,7 +11,8 @@ import { updateDay, tickNPCs } from './customers.js';
 import { updateFanta } from './fanta.js';
 import { alertText } from './inspection.js';
 import { gameStep, drawGame } from './minigame.js';
-import { lockMouse, syncMouse, bindMenuMouse, MAX_PITCH } from './mouse.js';
+import { lockMouse, syncMouse, bindMenuMouse, mouseHeld, MAX_PITCH } from './mouse.js';
+import { bossAlert, bossStatus, refreshBoss, powerOut, hurt, nearFire, spray } from './boss.js';
 import { needsPad, pollPads, padMove, padLook, padValue, padPressed, padStatus, buttonName } from './pad.js';
 
 // Strumenti di prova, solo sul server locale: K salta alla notte, window.__officina dà lo stato.
@@ -74,6 +75,8 @@ function init() {
   G.garage = built.group;
   G.board = built.board;
   G.cousin = built.cousin;
+  G.fish = built.fish;
+  G.window = built.win;
   // Collega i riferimenti agli scaffali 3D allo stato.
   for (const sh of S.shelves) sh.group = built.shelves.find((b) => b.id === sh.id).group;
   G.city = W.buildCity(scene);
@@ -128,6 +131,7 @@ function start(n) {
     applySave(saved);
     refreshMain();
     S.shelves.forEach(redrawShelf);
+    refreshBoss();
     toast(`Bentornato in officina. Giorno ${S.day}.`);
   } else {
     toast('Giorno 1. Hai 500 €: l’auto da corsa costa circa 150 € in pezzi economici.');
@@ -192,6 +196,7 @@ function makePlayer(i, n) {
 function nearestSpot(p) {
   let best = null, bd = Infinity;
   for (const s of W.SPOTS) {
+    if (s.id === 'window' && !S.trouble.window) continue;
     const d = Math.hypot(p.mesh.position.x - s.x, p.mesh.position.z - s.z);
     if (d < s.r && d < bd) { bd = d; best = s; }
   }
@@ -218,7 +223,8 @@ function walk(p, dt) {
   const len = Math.hypot(fwd, side);
   // All'indietro si va più piano; con la levetta la velocità segue l'inclinazione.
   const amount = Math.min(1, len);
-  const speed = len === 0 ? 0 : (3.6 - 1.4 * Math.max(0, -fwd / len)) * amount;
+  // Con le stampelle si va a meno di metà velocità.
+  const speed = len === 0 ? 0 : (3.6 - 1.4 * Math.max(0, -fwd / len)) * amount * (hurt(p) ? 0.45 : 1);
   if (speed > 0) {
     const fx = -Math.sin(p.heading), fz = -Math.cos(p.heading);
     p.mesh.position.x += ((fx * fwd - fz * side) / len) * speed * dt;
@@ -244,6 +250,11 @@ function update(dt) {
       if (p.menu) {
         if (padPressed(p, 'cancel')) p.menu = null;
         else menuInput(p, wasPressed);
+        continue;
+      }
+      const fire = nearFire(p);
+      if (fire) {
+        if (howDown(p, 'interact') || (p.index === 0 && mouseHeld())) spray(fire, dt);
         continue;
       }
       if (wasPressed(p, 'interact')) {
@@ -277,8 +288,9 @@ function update(dt) {
   S.mix += ((S.phase === 'night' ? 1 : 0) - S.mix) * Math.min(1, dt * 1.5);
   scene.background.copy(DAY_SKY).lerp(NIGHT_SKY, S.mix);
   scene.fog.color.copy(scene.background);
-  hemi.intensity = 1 - 0.6 * S.mix;
-  sun.intensity = 1.1 - 0.9 * S.mix;
+  const light = powerOut() && S.phase === 'day' ? 0.4 : 1;
+  hemi.intensity = (1 - 0.6 * S.mix) * light;
+  sun.intensity = (1.1 - 0.9 * S.mix) * light;
 
   if (S.subT > 0) {
     S.subT -= dt;
@@ -304,7 +316,8 @@ function hudFrame(p, dt) {
     prompt = 'Collega un pad e premi un tasto';
   } else if (!p.driving && !p.menu && !p.game && !G.modal) {
     const s = nearestSpot(p);
-    if (s) prompt = `[${buttonName(p, 'interact')}] ${spotLabel(s)}`;
+    if (nearFire(p)) prompt = `Tieni premuto [${buttonName(p, 'interact')}]: estintore`;
+    else if (s) prompt = `[${buttonName(p, 'interact')}] ${spotLabel(s)}`;
   }
   if (prompt !== p.promptText) {
     p.promptText = prompt;
@@ -315,11 +328,12 @@ function hudFrame(p, dt) {
   let info = '';
   if (R) {
     info = p.driving
-      ? `Giro ${Math.min(2, R.lap + 1)}/2${R.police ? ' · Polizia alle spalle!' : ''}`
+      ? `${R.boss ? 'Per il boss: arriva primo · ' : ''}Giro ${Math.min(2, R.lap + 1)}/2${R.police ? ' · Polizia alle spalle!' : ''}`
       : `Stanotte guida ${R.driver.name}`;
   } else if (S.phase === 'night') {
     info = 'Notte: l’officina è chiusa';
   }
+  if (hurt(p)) info += (info ? ' · ' : '') + `Stampelle fino al giorno ${S.boss.legs[p.index]}`;
   if (S.hunger > 60) info += (info ? ' · ' : '') + 'Fanta ha fame';
   if (info !== p.raceText) {
     p.raceText = info;
@@ -359,14 +373,14 @@ function topBar() {
   const h = 8 + (12 * Math.min(S.t, DAY_LEN)) / DAY_LEN;
   const hh = Math.floor(h), mm = Math.floor((h - hh) * 60);
   const clock = S.phase === 'day' ? `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}` : 'NOTTE';
-  const html = `Giorno <b>${S.day}</b> · ${clock} · Puliti <b>${S.money} €</b> · Sporchi <b>${S.dirty} €</b>${S.safe ? ` (+${S.safe} in cassaforte)` : ''} · Sospetto <b>${Math.round(S.suspicion)}%</b> · Auto riparate <b>${S.cars}</b>`;
+  const html = `Giorno <b>${S.day}</b> · ${clock} · Puliti <b>${S.money} €</b> · Sporchi <b>${S.dirty} €</b>${S.safe ? ` (+${S.safe} in cassaforte)` : ''} · Sospetto <b>${Math.round(S.suspicion)}%</b> · Auto riparate <b>${S.cars}</b> · ${bossStatus()}`;
   if (topEl.innerHTML !== html) topEl.innerHTML = html;
   const board = `${S.today.cars}/${S.cars}`;
   if (board !== painted) {
     G.board.userData.paint(S.today.cars, S.cars);
     painted = board;
   }
-  const alert = alertText();
+  const alert = alertText() || bossAlert();
   if (alertEl.textContent !== alert) alertEl.textContent = alert;
 }
 

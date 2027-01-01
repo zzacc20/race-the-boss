@@ -31,6 +31,7 @@ export const LAYOUT = {
   hatch: { x: -1.2, z: 5.5 },   // botola nel pavimento: ci si cammina sopra
   safe: { x: 10.75, z: 1.2 },
   board: { x: -4.5, z: -10.6 },
+  window: { x: 9.6, z: 10.9 },  // vetrina del negozio, accanto alla porta
   plants: [{ x: -10.5, z: 9 }, { x: 10.5, z: 8 }],
   calendars: [
     { x: -9, z: -10.65, rotY: 0, color: 0xd94f3d },
@@ -74,6 +75,7 @@ export const SPOTS = [
   { id: 'black', x: -8.4, z: 0.5, r: 1.9 },
   { id: 'counter', x: 7, z: 4.6, r: 2.2 },
   { id: 'bowl', x: LAYOUT.bowl.x, z: LAYOUT.bowl.z + 1.2, r: 1.9 },
+  { id: 'window', x: 9.3, z: 9.4, r: 1.5 },   // solo quando la vetrina è rotta
   { id: 'hatch', x: LAYOUT.hatch.x, z: LAYOUT.hatch.z, r: 1.5 },
   { id: 'safe', x: LAYOUT.safe.x - 1, z: LAYOUT.safe.z, r: 1.6 },
   ...LAYOUT.bays.map((b) => ({ id: `bay:${b.id}`, x: b.x, z: 0.4, r: 2.4 })),
@@ -208,6 +210,13 @@ export function buildGarage(scene) {
     return { id: s.id, x: s.x, z: s.z, rot: s.rot, group: sh };
   });
 
+  const win = M.makeWindow();
+  win.position.set(LAYOUT.window.x, 0, LAYOUT.window.z);
+  group.add(win);
+  const fish = M.makeFish();
+  fish.position.set(LAYOUT.counter.x - 0.6, 1.1, LAYOUT.counter.z + 0.15);
+  group.add(fish);
+
   const hatch = M.makeHatch();
   hatch.position.set(LAYOUT.hatch.x, 0, LAYOUT.hatch.z);
   group.add(hatch);
@@ -225,7 +234,7 @@ export function buildGarage(scene) {
     group.add(pl);
   }
 
-  return { group, board, shelves, cousin };
+  return { group, board, shelves, cousin, fish, win };
 }
 
 export function buildCity(scene) {

@@ -73,10 +73,20 @@ Fonte: pagina Notion privata "Videogioco officina a Napoli". Le scelte in quella
 - Esito: sospetto -25%, +10% per ogni cosa che non va; multa di 60 € per ogni cosa che non va; verbale finale.
 - Durante il controllo il cugino sparisce e non si può riciclare.
 
-## Il boss e il pizzo (fase successiva, non nel prototipo v1)
+## Il boss e il pizzo
 - Il boss non accetta soldi sporchi: vanno prima riciclati.
 - Se non si paga, scala di 15 passi: ne scatta uno per ogni giorno di ritardo. Pagare l'arretrato fa scendere di 5 passi.
 - Passi: 1 telefonata per nome alla famiglia; 2 pesce sul bancone; 3 due "clienti" che fissano; 4 gomme a terra; 5 vetrina rotta; 6 scaffali ribaltati; 7 luce tagliata per un giorno; 8 consegna di ricambi sparita; 9 gamba rotta (stampelle 3 giorni, niente gare); 10 cassa svuotata; 11 pezzo migliore portato via; 12 seconda gamba rotta, a un altro giocatore; 13 incendio in officina (minigioco estintori); 14 auto in ostaggio, si riottiene vincendo una gara per il boss; 15 officina confiscata: partita persa.
+
+### Come funziona nel prototipo (`js/boss.js`)
+- Visite nei giorni 15, 29, 43… Il pizzo parte da 3000 € e cresce di 1000 € a visita, fino a 8000 €. Il boss aspetta 120 secondi al banco; non pagare o far scadere il tempo crea il debito.
+- Dal giorno dopo scatta un passo ogni mattina. L'arretrato si paga al banco, tutto insieme e solo con soldi puliti: la scala scende di 5 e si ferma finché non si salta un'altra visita.
+- Una visita con debito aperto chiede debito più nuovo pizzo. Si può saldare solo l'arretrato: la scala scende di 5 e il pizzo nuovo diventa il debito.
+- Restano finché non si sistemano: pesce (si dà a Fanta, la puzza dura altri 2 minuti), gomme a terra (minigioco della pompa), vetrina (150 €), scaffali da rialzare. Durano un giorno: «clienti» che fissano, luce tagliata.
+- Passo 8: spariscono i ricambi normali in magazzino, o 150 € se non ce ne sono. Passo 9 e 12: 3 giorni di stampelle, si cammina piano e non si guida.
+- Passo 13: incendio, 90 secondi, tenere premuto accanto ai fuochi. Se non si spegne bruciano ricambi, merce e 300 €; la botola si salva.
+- Passo 14: l'auto sparisce; di notte si corre per il boss, senza premio e senza polizia, e arrivando primi la si riavrà. Passo 15: partita persa, il salvataggio si cancella.
+- Il passo si applica prima del salvataggio, così ricaricare la pagina non lo evita.
 
 ## Prove e finale (fase successiva)
 - 15 prove: 4 durante le visite del boss, 4 in officina e negozio, 4 di notte, 3 dal mercato nero.
@@ -125,6 +135,7 @@ Fonte: pagina Notion privata "Videogioco officina a Napoli". Le scelte in quella
 - `js/customers.js`: auto dei clienti, acquirenti a piedi, giorno.
 - `js/inspection.js`: controlli dei carabinieri. `js/minigame.js`: minigioco di tempismo (scontrini, caffè).
 - `js/pad.js`, `js/mouse.js`, `js/save.js`: gamepad, mouse, salvataggio.
+- `js/boss.js`: visite, debito, 15 passi, incendio.
 - `js/fanta.js`: IA di Fanta. `js/race.js`: notte, gara, polizia, lettera di dissequestro.
 - `js/models.js`: modelli 3D procedurali. `js/audio.js`: miao e clacson sintetizzati.
 - Per provare: `python -m http.server 8080` nella cartella, poi http://localhost:8080. Solo in locale: tasto K salta alla notte e `window.__officina` dà accesso allo stato dalla console. Online non ci sono.

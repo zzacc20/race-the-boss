@@ -183,6 +183,105 @@ export function makeOfficer() {
   return p;
 }
 
+// Il boss: completo viola, panama, occhiali e catena d'oro. Personaggio di fantasia.
+export function makeBoss() {
+  const p = makePerson(0x5a2a6b, { pants: 0x4a2058, hair: 0x1a1a1a, glasses: true });
+  p.add(mesh(new THREE.SphereGeometry(0.44, 16, 12), 0x5a2a6b, 0, 1.2, -0.12));
+  p.add(mesh(new THREE.CylinderGeometry(0.52, 0.52, 0.04, 18), 0xf3ead2, 0, 2.2, 0));
+  p.add(mesh(new THREE.CylinderGeometry(0.29, 0.33, 0.24, 18), 0xf3ead2, 0, 2.34, 0));
+  p.add(mesh(new THREE.CylinderGeometry(0.335, 0.335, 0.07, 18), 0x2b1a30, 0, 2.25, 0, { outline: false }));
+  const chain = mesh(new THREE.TorusGeometry(0.2, 0.025, 8, 20), 0xffd23f, 0, 1.68, -0.24, { outline: false });
+  chain.rotation.x = 0.35;
+  p.add(chain);
+  p.scale.setScalar(1.12);
+  return p;
+}
+
+// Uomo del boss: abito nero e occhiali scuri.
+export function makeGoon() {
+  const p = makePerson(0x24242a, { pants: 0x1a1a1f, hair: 0x0e0e0e, glasses: true });
+  p.add(mesh(new THREE.BoxGeometry(0.12, 0.5, 0.02), 0xf5f5f5, 0, 1.5, -0.222, { outline: false }));
+  return p;
+}
+
+export function makeCrutches() {
+  const g = new THREE.Group();
+  for (const x of [-0.66, 0.66]) {
+    g.add(mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.5, 8), 0xc9ccd1, x, 0.75, -0.12));
+    g.add(mesh(new THREE.BoxGeometry(0.1, 0.06, 0.26), 0x444444, x, 1.5, -0.12, { outline: false }));
+  }
+  g.visible = false;
+  return g;
+}
+
+export function makeExtinguisher() {
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.5, 12), 0xd62828, 0.5, 1.0, -0.3));
+  g.add(mesh(new THREE.ConeGeometry(0.07, 0.22, 10), 0x222222, 0.5, 1.28, -0.42, { outline: false }));
+  g.visible = false;
+  return g;
+}
+
+// Pesce sul banco, appoggiato su un fianco.
+export function makeFish() {
+  const g = new THREE.Group();
+  const body = mesh(new THREE.SphereGeometry(0.3, 14, 10), 0x8fb3c4, 0, 0.06, 0);
+  body.scale.set(1.5, 0.28, 0.62);
+  const tail = mesh(new THREE.ConeGeometry(0.2, 0.3, 4), 0x6d93a6, 0.58, 0.06, 0);
+  tail.rotation.z = Math.PI / 2;
+  tail.scale.z = 0.35;
+  g.add(body, tail, mesh(new THREE.SphereGeometry(0.035, 8, 6), 0x111111, -0.3, 0.13, 0.05, { outline: false }));
+  g.visible = false;
+  return g;
+}
+
+// Vetrina del negozio, da mettere a cavallo del muro. setBroken(true) mostra il vetro rotto.
+export function makeWindow() {
+  const pane = (broken) => canvasTex(220, 160, (c, w, h) => {
+    c.fillStyle = '#a9dcf2';
+    c.fillRect(0, 0, w, h);
+    c.fillStyle = 'rgba(255,255,255,0.45)';
+    c.beginPath(); c.moveTo(30, h); c.lineTo(90, 0); c.lineTo(125, 0); c.lineTo(65, h); c.fill();
+    if (!broken) return;
+    const cx = 118, cy = 78;
+    c.fillStyle = '#1b1420';
+    c.beginPath();
+    for (let i = 0; i < 14; i++) {
+      const r = i % 2 ? 22 : 52, a = (i / 14) * Math.PI * 2;
+      c.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+    }
+    c.fill();
+    c.strokeStyle = '#f5fbff';
+    c.lineWidth = 2;
+    for (let i = 0; i < 9; i++) {
+      const a = i * 0.7 + 0.2;
+      c.beginPath(); c.moveTo(cx + Math.cos(a) * 30, cy + Math.sin(a) * 30); c.lineTo(cx + Math.cos(a) * 140, cy + Math.sin(a) * 140); c.stroke();
+    }
+  }).tex;
+  const whole = pane(false), broken = pane(true);
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.BoxGeometry(2.4, 1.8, 0.46), 0x1f6f8b, 0, 1.9, 0));
+  const mat = new THREE.MeshBasicMaterial({ map: whole });
+  for (const s of [-1, 1]) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.6), mat);
+    m.position.set(0, 1.9, s * 0.245);
+    if (s < 0) m.rotation.y = Math.PI;
+    g.add(m);
+  }
+  g.userData.setBroken = (b) => { mat.map = b ? broken : whole; };
+  return g;
+}
+
+export function makeFire() {
+  const g = new THREE.Group();
+  for (const [x, z, h, c] of [[0, 0, 1.7, 0xff6a1f], [0.35, 0.15, 1.1, 0xff8f1f], [-0.32, 0.1, 1.2, 0xff8f1f], [0.05, -0.3, 1.0, 0xff8f1f], [0, 0, 1.0, 0xffe066]]) {
+    const f = new THREE.Mesh(new THREE.ConeGeometry(c === 0xffe066 ? 0.42 : 0.34, h, 9), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.92 }));
+    f.position.set(x, h / 2, z);
+    g.add(f);
+  }
+  return g;
+}
+
 // ---------- gatto Fanta ----------
 export function makeCat() {
   const c = new THREE.Group();

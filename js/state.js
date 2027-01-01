@@ -105,13 +105,18 @@ export const S = {
   inspection: null,      // controllo in corso (inspection.js)
   inspectedDay: 0,
   inspections: 0,
+  // Boss (boss.js). legs: indice del giocatore -> ultimo giorno con le stampelle.
+  boss: { debt: 0, step: 0, visits: 0, visitedDay: 0, hostage: false, firstLeg: null, legs: {} },
+  trouble: { fish: false, stink: 0, watchDay: 0, flat: false, window: false, powerDay: 0, fireDay: 0 },
+  visit: null,           // visita del boss in corso
+  fire: null,            // incendio in corso
   emergencyDay: 0,      // ultimo giorno in cui è stato usato il sussidio
-  shelves: LAYOUT.shelves.map((s) => ({ id: s.id, items: [], x: s.x, z: s.z, rot: s.rot, group: null })),
+  shelves: LAYOUT.shelves.map((s) => ({ id: s.id, items: [], x: s.x, z: s.z, rot: s.rot, group: null, fallen: false })),
 };
 
 // Riferimenti agli oggetti 3D e ai personaggi, impostati in main.js.
 export const G = {
-  scene: null, garage: null, city: null, board: null, mainCar: null, cover: null, cousin: null, cat: null, smoke: null,
+  scene: null, garage: null, city: null, board: null, mainCar: null, cover: null, cousin: null, fish: null, window: null, cat: null, smoke: null,
   players: [], npcs: [], modal: null,
   // Stato di Fanta (IA che gira nell'edificio).
   fanta: { target: null, wait: 2, stuckT: 0, lastX: 0, lastZ: 0 },
