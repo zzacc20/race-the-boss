@@ -257,7 +257,7 @@ function showLetter(n, paid, lost) {
       <p>Pezzo trattenuto: ${lost === 'nessuno' ? 'nessuno (auto di serie)' : `${lost}, "trovata lì per caso"`}</p>
       <p>Sospetto sul negozio: +5%</p>
       <p class="nota">Nota: <i>il conducente sostiene che stava andando a messa. Alle 2:40.</i></p>
-      <p class="btn">[E / Invio] Ritira l’auto</p>
+      <p class="btn">Ritira l’auto (clic, E o Invio)</p>
     </div>`;
   el.style.display = 'flex';
 }

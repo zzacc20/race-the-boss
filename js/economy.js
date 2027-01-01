@@ -22,8 +22,8 @@ export function renderMenu(p) {
     if (m.sel >= m.items.length) m.sel = m.items.length - 1;
     html =
       `<div class="mt">${m.title}</div>` +
-      m.items.map((it, i) => `<div class="mi${i === m.sel ? ' sel' : ''}">${it.label}</div>`).join('') +
-      `<div class="mhint">${p.index === 0 ? 'W/S scorri · E scegli' : '↑/↓ scorri · Invio scegli'}</div>`;
+      m.items.map((it, i) => `<div class="mi${i === m.sel ? ' sel' : ''}" data-i="${i}">${it.label}</div>`).join('') +
+      `<div class="mhint">${p.index === 0 ? 'Mouse: clic per scegliere · W/S ed E · Esc chiude' : '↑/↓ scorri · Invio scegli'}</div>`;
   }
   if (html !== p.menuHtml) {
     p.menuHtml = html;
@@ -33,17 +33,22 @@ export function renderMenu(p) {
 
 export function menuInput(p, wasPressed) {
   const m = p.menu;
-  if (wasPressed(p, 'down')) {
-    m.sel = (m.sel + 1) % m.items.length;
+  const step = wasPressed(p, 'down') ? 1 : wasPressed(p, 'up') ? -1 : 0;
+  if (step) {
+    m.sel = (m.sel + step + m.items.length) % m.items.length;
     renderMenu(p);
-  } else if (wasPressed(p, 'up')) {
-    m.sel = (m.sel - 1 + m.items.length) % m.items.length;
-    renderMenu(p);
+    // Nei menu lunghi la voce scelta resta visibile.
+    p.menuEl.querySelector('.sel').scrollIntoView({ block: 'nearest' });
   } else if (wasPressed(p, 'interact')) {
-    const it = m.items[m.sel];
-    if (it) it.action();
-    renderMenu(p);
+    chooseItem(p);
   }
+}
+
+// Esegue la voce selezionata (da tastiera o con un clic).
+export function chooseItem(p) {
+  const it = p.menu.items[p.menu.sel];
+  if (it) it.action();
+  renderMenu(p);
 }
 
 const back = (p) => ({ label: '← Chiudi', action: () => { p.menu = null; } });

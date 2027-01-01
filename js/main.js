@@ -9,6 +9,7 @@ import { activate, menuInput, renderMenu, spotLabel, redrawShelf } from './econo
 import { readSave, applySave } from './save.js';
 import { updateDay, tickNPCs } from './customers.js';
 import { updateFanta } from './fanta.js';
+import { lockMouse, syncMouse, bindMenuMouse } from './mouse.js';
 
 // ---------- tasti ----------
 const KEYMAP = [
@@ -99,7 +100,11 @@ function showSaveChoice() {
 function start(n) {
   ensureAudio();
   document.getElementById('start').style.display = 'none';
-  for (let i = 0; i < n; i++) G.players.push(makePlayer(i));
+  for (let i = 0; i < n; i++) {
+    G.players.push(makePlayer(i));
+    bindMenuMouse(G.players[i]);
+  }
+  lockMouse();
   const h0 = document.getElementById('hud0');
   const h1 = document.getElementById('hud1');
   if (n === 1) {
@@ -133,6 +138,7 @@ function makePlayer(i) {
     name: `Giocatore ${i + 1}`,
     mesh,
     heading: 0,          // direzione di sguardo (0 = verso il fondo dell'officina, -z)
+    pitch: -0.03,        // sguardo in alto (+) o in basso (-)
     phase: 0,
     menu: null,
     driving: false,
@@ -162,16 +168,22 @@ function nearestSpot(p) {
 }
 
 // ---------- movimento a piedi in prima persona ----------
-// Avanti/indietro, e giro con sinistra/destra. Le collisioni stanno in state.js.
+// Giocatore 1: guarda col mouse (mouse.js), A/D sono passi laterali.
+// Giocatore 2: non ha il mouse, quindi sinistra/destra girano la visuale.
+// Le collisioni stanno in state.js.
 function walk(p, dt) {
-  const turn = (isDown(p, 'left') ? 1 : 0) - (isDown(p, 'right') ? 1 : 0);
-  p.heading += turn * 2.4 * dt;
   const fwd = (isDown(p, 'up') ? 1 : 0) - (isDown(p, 'down') ? 1 : 0);
-  const fx = -Math.sin(p.heading), fz = -Math.cos(p.heading);
-  const speed = fwd > 0 ? 3.6 : fwd < 0 ? 2.2 : 0;
+  let side = (isDown(p, 'right') ? 1 : 0) - (isDown(p, 'left') ? 1 : 0);
+  if (p.index === 1) {
+    p.heading -= side * 2.4 * dt;
+    side = 0;
+  }
+  const len = Math.hypot(fwd, side);
+  const speed = len === 0 ? 0 : fwd < 0 ? 2.2 : 3.6;
   if (speed > 0) {
-    p.mesh.position.x += fx * fwd * speed * dt;
-    p.mesh.position.z += fz * fwd * speed * dt;
+    const fx = -Math.sin(p.heading), fz = -Math.cos(p.heading);
+    p.mesh.position.x += ((fx * fwd - fz * side) / len) * speed * dt;
+    p.mesh.position.z += ((fz * fwd + fx * side) / len) * speed * dt;
     p.phase += dt * 10;
   }
   resolve(p.mesh.position, 0.35, p);
@@ -216,6 +228,7 @@ function update(dt) {
   }
 
   for (const p of G.players) hudFrame(p, dt);
+  syncMouse();
 
   S.mix += ((S.phase === 'night' ? 1 : 0) - S.mix) * Math.min(1, dt * 1.5);
   scene.background.copy(DAY_SKY).lerp(NIGHT_SKY, S.mix);
@@ -289,7 +302,7 @@ function updateCameras() {
       const h = p.heading;
       const x = p.mesh.position.x, z = p.mesh.position.z;
       p.cam.position.set(x, 1.8, z);
-      p.cam.lookAt(x - Math.sin(h) * 10, 1.5, z - Math.cos(h) * 10);
+      p.cam.lookAt(x - Math.sin(h), 1.8 + Math.tan(p.pitch), z - Math.cos(h));
       p.camMode = 'fp';
     }
   }

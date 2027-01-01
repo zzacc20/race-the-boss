@@ -22,8 +22,9 @@ Poi apri http://localhost:8080 nel browser. Three.js viene caricato da internet 
 
 ## Comandi
 
-- Giocatore 1: WASD muovi · E interagisci · F clacson · Spazio trucco
-- Giocatore 2: frecce · Invio interagisci · Shift destro clacson · Ctrl destro trucco
+- Giocatore 1: mouse guarda · WASD muovi · E interagisci · F clacson · Spazio trucco
+- Menu: clic sulla voce, oppure su/giù e interagisci · Esc chiude il menu o libera il mouse
+- Giocatore 2: frecce muovi e gira · Invio interagisci · Shift destro clacson · Ctrl destro trucco
 - Test: K salta alla notte
 
 ## Struttura

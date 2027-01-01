@@ -82,7 +82,9 @@ Fonte: pagina Notion privata "Videogioco officina a Napoli". Le scelte in quella
 - Espansione negozio futura: nuove sezioni e scaffali nel `LAYOUT`, muro divisorio spostabile.
 
 ## Prima persona e Fanta
-- In officina ogni giocatore vede con gli occhi del suo personaggio (A/D o frecce per girare, W/S o frecce su/giù per camminare).
+- In officina ogni giocatore vede con gli occhi del suo personaggio.
+- Giocatore 1: mouse per guardare, WASD per muoversi (A/D passi laterali). Giocatore 2: frecce, con sinistra/destra che girano la visuale, perché il mouse è uno solo.
+- Menu e lettera si usano sia col mouse sia da tastiera: ogni nuovo menu deve funzionare con entrambi (`js/mouse.js`).
 - In gara la telecamera è dietro l'auto.
 - Giocatori, clienti a piedi e Fanta hanno collisioni vere: non si attraversano tra loro né con mobili e muri.
 - Fanta gira per l'edificio da solo e va alla ciotola quando ha fame. In gara sta nell'auto.
