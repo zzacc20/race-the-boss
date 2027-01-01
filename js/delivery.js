@@ -1,4 +1,4 @@
-// Ordini dal PC: li porta un furgone, che scarica nella zona di carico dietro il magazzino.
+// Ordini dal tablet: li porta un furgone, che scarica nella zona di carico dietro il magazzino.
 import * as M from './models.js';
 import { S, G, addInv, toast } from './state.js';
 import { addCar, driveTo } from './traffic.js';

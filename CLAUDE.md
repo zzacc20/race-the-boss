@@ -27,7 +27,7 @@ Fonte: pagina Notion privata "Videogioco officina a Napoli". Le scelte in quella
 - L'auto principale è un solo modello molto dettagliato. Le auto dei clienti hanno pezzi in comune tra loro.
 - Uno schermetto in officina conta le auto riparate.
 - Alle pareti ci sono i calendari.
-- Il PC dell'officina ha due mercati:
+- Niente PC: ogni giocatore ha il suo tablet (`js/tablet.js`) e lo apre ovunque con un tasto: Q, trattino accanto al punto, oppure Y/△ sul pad. Ricorda l'ultima pagina. Pagine: Lavori (auto da servire, ordini, livello, pappa), Pezzi, Scaffali, Cugino, Ampliamenti. I due mercati:
   - mercato normale: prodotti per le auto dei clienti;
   - mercato nero: pezzi custom per l'auto da corsa.
 
@@ -37,7 +37,7 @@ Fonte: pagina Notion privata "Videogioco officina a Napoli". Le scelte in quella
 - Gare vinte: sbloccano la qualità da corsa (tante vittorie quanto il livello del pezzo) e gli ampliamenti grandi. Il rivale diventa più veloce e i premi crescono del 6% a vittoria, fino a 10 vittorie.
 - Pezzi da montare: 16, cioè il motore più i 15 dell'elenco di Andrea. Sull'auto da corsa ognuno ha un effetto, tranne la turbina, che è solo per i clienti (il turbo lo vende il cugino). Per correre bastano motore, freni, ammortizzatori e scarico.
 - Prodotti da scaffale: 22, cioè i 20 dell'elenco di Andrea più deodorante e portachiavi.
-- Ampliamenti, al PC con soldi puliti (livello, vittorie, prezzo): quarto scaffale (2, 0, 600 €), quinto scaffale (3, 0, 1000 €), capannone con secondo ponte clienti (3, 1, 4000 €), terzo ripiano da 9 posti (4, 0, 3000 €), seconda sala con due scaffali, che toglie 4 parcheggi (5, 3, 8000 €), terzo ponte clienti (6, 4, 10000 €), altri due scaffali (7, 5, 9000 €), totem luminoso con il 25% di clienti in più (8, 7, 15000 €).
+- Ampliamenti, dal tablet con soldi puliti (livello, vittorie, prezzo): quarto scaffale (2, 0, 600 €), quinto scaffale (3, 0, 1000 €), capannone con secondo ponte clienti (3, 1, 4000 €), terzo ripiano da 9 posti (4, 0, 3000 €), seconda sala con due scaffali, che toglie 4 parcheggi (5, 3, 8000 €), terzo ponte clienti (6, 4, 10000 €), altri due scaffali (7, 5, 9000 €), totem luminoso con il 25% di clienti in più (8, 7, 15000 €).
 - Più ponti portano più auto, più scaffali più gente. I clienti chiedono la qualità da corsa dal livello 4, se è sbloccata.
 
 ### Il cugino losco
@@ -120,7 +120,9 @@ Fonte: pagina Notion privata "Videogioco officina a Napoli". Le scelte in quella
 - In officina ogni giocatore vede con gli occhi del suo personaggio.
 - Giocatore 1: mouse per guardare, WASD per muoversi (A/D passi laterali). Giocatore 2: frecce, con sinistra/destra che girano la visuale, perché il mouse è uno solo.
 - Pad per tutti i giocatori (`js/pad.js`), in aggiunta a tastiera e mouse. I giocatori 3 e 4 hanno solo il pad: lo ricevono per primi, poi il 2 e infine l'1. Chi è senza comandi non viene scelto per guidare.
-- Menu e lettera si usano con mouse, tastiera e pad: ogni nuovo menu o minigioco deve funzionare con tutti e tre (`js/mouse.js`, `js/pad.js`).
+- Menu e lettera si usano con mouse, tastiera e pad: ogni nuovo menu o minigioco deve funzionare con tutti e tre (`js/menu.js`, `js/mouse.js`, `js/pad.js`).
+- Regole dei menu: una scelta sola per comprare (griglia con una colonna per qualità), spiegazione della voce scelta in fondo, tasti sempre visibili, ciò che si legge soltanto non si può scegliere. In alto restano solo giorno, soldi, sospetto e pizzo; il resto è nella pagina Lavori.
+- Il tablet non funziona con la luce tagliata (niente Wi-Fi). Durante un controllo il cugino non risponde. Parlando con il cugino in officina si apre la sua pagina.
 - In gara la telecamera è dietro l'auto.
 - Giocatori, clienti a piedi e Fanta hanno collisioni vere: non si attraversano tra loro né con mobili e muri.
 - Fanta gira da solo per tutto il locale, cortile compreso, e va alla ciotola quando ha fame. In gara sta nell'auto.
@@ -154,7 +156,8 @@ Fonte: pagina Notion privata "Videogioco officina a Napoli". Le scelte in quella
 - `js/progress.js`: punti, livelli, gare vinte, acquisto e costruzione degli ampliamenti.
 - `js/state.js`: stato (`S`), riferimenti 3D (`G`), costanti di bilancio, fisica auto, collisioni a piedi.
 - `js/world.js`: pianta (`LAYOUT`, `STALLS`), ingombri e punti d'interazione, garage, tracciato e città.
-- `js/economy.js`: menu (PC, banco, scaffali, ponti, Fanta), soldi, montaggio.
+- `js/menu.js`: componente dei menu (voci, griglie, pagine). `js/tablet.js`: tablet e mercati.
+- `js/economy.js`: menu dei punti del locale (banco, scaffali, ponti, botola, cassaforte, insegna), soldi, montaggio.
 - `js/customers.js`: auto da riparare, chi compra, apertura e chiusura con l'insegna.
 - `js/traffic.js`: movimento di persone e auto, giri nel cortile. `js/nav.js`: strade a piedi (A*). `js/delivery.js`: furgone delle consegne.
 - `js/inspection.js`: controlli dei carabinieri. `js/minigame.js`: minigioco di tempismo (scontrini, caffè).

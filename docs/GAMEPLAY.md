@@ -14,7 +14,7 @@ You choose the shop's name on the start screen. It lights up in neon on the arch
 
 | Place | What is there |
 | --- | --- |
-| Garage | The lifts, both PCs, Fanta's bowl |
+| Garage | The lifts, the cousin, Fanta's bowl |
 | Shop | Shelves, counter, safe |
 | Passage | Joins the garage, the shop and the storeroom |
 | Storeroom | Your stock, and the floor hatch |
@@ -24,6 +24,20 @@ You choose the shop's name on the start screen. It lights up in neon on the arch
 You can walk anywhere on the site, but not onto the road.
 
 **Parking.** Five angled spaces are for cars waiting for a lift. Seven are for shop customers, and one is reserved for visitors you would rather not have.
+
+## The tablet
+
+Each player has a tablet and can open it anywhere on the site. Press Q (player 1), the key next to the period (player 2) or Y / △ on a gamepad.
+
+| Page | What it is for |
+| --- | --- |
+| Lavori | Cars to serve, how long they will wait, orders on the van, your level, cat food |
+| Pezzi | Parts from the regular market |
+| Scaffali | Products for the shop shelves |
+| Cugino | Custom parts from the black market |
+| Ampliamenti | Expansions |
+
+The number next to *Lavori* is how many cars still need a part ordered. Each tablet remembers its last page. During a power cut it has no Wi-Fi, so you cannot order.
 
 ## Growing the garage
 
@@ -44,7 +58,7 @@ Three things move the game forward: the garage's level, race wins and clean mone
 
 **Race wins.** They unlock the *da corsa* quality and the larger expansions.
 
-**Clean money.** It pays for expansions, on the PC under *Ampliamenti*. They are built at once.
+**Clean money.** It pays for expansions, on the tablet under *Ampliamenti*. They are built at once.
 
 | Expansion | Level | Race wins | Price | What you get |
 | --- | --- | --- | --- | --- |
@@ -71,7 +85,7 @@ The switch next to the arch starts and ends the working day.
 ### Repairing customers' cars
 
 1. A message says which part the arriving car needs and the lowest quality the customer accepts. The car drives to a free lift, or parks and waits for one.
-2. Buy that part on the PC (*mercato normale*). Parts a waiting car needs and you do not have are listed first. A van delivers orders in about 20 seconds, and you can use them as soon as it unloads.
+2. Order that part on the tablet: the *Lavori* page lists every car with its own order button. A van delivers orders in about 20 seconds, and you can use them as soon as it unloads.
 3. Fit it at the lift to get paid.
 
 Customers leave after waiting 170 seconds in the car park, or another 170 on the lift. As the garage grows, they ask for better quality.
@@ -111,7 +125,7 @@ Every part and every shop product comes in three qualities.
 
 ### Running the shop
 
-Buy goods on the PC and put them on the shelves. Each shelf holds six items, or nine with the third tier. Shop customers arrive by car or on foot, pick an item and pay at the counter. The coloured tag shows the quality: grey, blue or gold.
+Order goods on the tablet and put them on the shelves. Each shelf holds six items, or nine with the third tier. Shop customers arrive by car or on foot, pick an item and pay at the counter. The coloured tag shows the quality: grey, blue or gold.
 
 Each cell shows what you pay and what the customer pays.
 
@@ -140,18 +154,18 @@ Each cell shows what you pay and what the customer pays.
 | 7 | Boxed alternator | 48 → 72 € | 105 → 152 € | 200 → 285 € |
 | 7 | Starter motor | 45 → 68 € | 100 → 145 € | 190 → 271 € |
 
-If you have less than 30 €, the PC offers a 100 € emergency grant once a day.
+If you have less than 30 €, the tablet offers a 100 € emergency grant once a day, on the *Lavori* page.
 
 ### Preparing the race car
 
 The car can race once it has an engine, brakes, shock absorbers and an exhaust. It already has *pezzotto* brakes, so the cheapest way to get ready costs 120 €. The other parts are optional and make it faster or easier to drive.
 
-The cousin sells custom parts on the second PC (*mercato nero*). He only takes dirty money and hands the parts over at once.
+The cousin sells custom parts on the black market (*mercato nero*), on the tablet's *Cugino* page. He only takes dirty money and hands the parts over at once.
 
 | Custom part | Price | Effect |
 | --- | --- | --- |
-| Turbo, tier 1 | 400 € | Higher top speed |
-| Turbo, tier 2 | 900 € | Even higher top speed |
+| Small turbo | 400 € | Higher top speed |
+| Large turbo | 900 € | Even higher top speed |
 | Smoke | 150 € | Slows police close behind you |
 | Oil slick | 120 € | Slows police that drive over it |
 | Huge horn | 80 € | Louder horn, no other effect yet |
@@ -172,7 +186,7 @@ The race is two laps against one rival.
 
 Each win makes the next rival faster and raises both prizes by 6%, up to the tenth win.
 
-**Fanta's directions.** When he is hungry, he sometimes says left instead of right. Feed him at his bowl before night; cat food costs 3 € on the PC. The minimap is always correct.
+**Fanta's directions.** When he is hungry, he sometimes says left instead of right. Feed him at his bowl before night; cat food costs 3 € on the tablet. The minimap is always correct.
 
 **Police.** They appear in about 20% of races. Stay well ahead of them for five seconds and they give up. If they catch you:
 
@@ -232,7 +246,7 @@ If you refuse or run out of time, the amount becomes a debt. From the next day, 
 | 4 | Flat tyres on the race car | Pump them up at the lift, or there is no race |
 | 5 | Broken shop window, fewer walk-in customers | Repair it for 150 € |
 | 6 | Shelves knocked over, goods lost | Stand them up again |
-| 7 | No power: the PC and the lifts stop working | Wait a day |
+| 7 | No power: the lifts and the tablets' Wi-Fi stop working | Wait a day |
 | 8 | Your spare parts from the regular market disappear, or 150 € if you have none | Buy them again |
 | 9 | A player's leg is broken | 3 days on crutches: slow walking, no racing |
 | 10 | All your clean money is taken | Earn it again |

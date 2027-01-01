@@ -29,7 +29,8 @@ To see the boss without playing for three hours, use the [test game](https://zza
 | Move | WASD | Up / down arrows | Left stick |
 | Look | Mouse | Left / right arrows | Right stick |
 | Interact, choose | E or click | Enter | A / ✕ |
-| Close a menu | Esc | "Chiudi" menu item | B / ○ |
+| Open the tablet | Q | The key next to the period (- or /) | Y / △ |
+| Close a menu | Esc | Backspace | B / ○ |
 | Accelerate, brake | W, S | Up, down arrows | RT / R2, LT / L2 |
 | Steer | A, D | Left, right arrows | Left stick |
 | Use a trick in a race | Space | Period (.) | X / □ |

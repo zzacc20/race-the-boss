@@ -5,6 +5,7 @@ import { LAYOUT, STALLS } from './world.js';
 import { sendTo, addPerson, addCar, carToStall, carAway } from './traffic.js';
 import { siren } from './audio.js';
 import { openParts } from './progress.js';
+import { closeCounter } from './menu.js';
 import { S, G, DAY_LEN, PARTS, CUSTOM, CUSTOM_LABEL, INSPECTION_AT, pick, clamp, toast, fanta } from './state.js';
 import { refreshMain, showPaper } from './race.js';
 import { startGame } from './minigame.js';
@@ -146,7 +147,7 @@ function nextQuestion() {
   I.stage = 'ask';
   I.t = ASK;
   // Chi aveva un menu aperto al banco non deve rispondere per sbaglio.
-  for (const p of G.players) p.menu = null;
+  closeCounter();
 }
 
 // Voci del banco mentre il maresciallo aspetta una risposta.
@@ -177,7 +178,8 @@ function finish() {
   const before = S.suspicion;
   S.suspicion = clamp(before - RELIEF + PER_MISTAKE * I.mistakes, 0, 100);
   const change = Math.round(S.suspicion - before);
-  for (const p of G.players) { p.menu = null; p.game = null; }
+  closeCounter();
+  for (const p of G.players) p.game = null;
 
   I.stage = 'leave';
   const { x, z } = I.car.obj.position;

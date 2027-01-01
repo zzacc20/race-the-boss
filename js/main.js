@@ -5,8 +5,9 @@ import * as W from './world.js';
 import { ensureAudio } from './audio.js';
 import { S, G, PARTS, SHOP_ITEMS, DAY_LEN, DAY_SKY, NIGHT_SKY, toast, fanta, resolve, clamp } from './state.js';
 import { updateNight, closeModal, refreshMain, drawMini, setInputHooks } from './race.js';
-import { levelText } from './progress.js';
-import { activate, closeMenu, menuInput, renderMenu, spotLabel, redrawShelf } from './economy.js';
+import { activate, spotLabel, redrawShelf } from './economy.js';
+import { closeMenu, menuInput, renderMenu } from './menu.js';
+import { tabletOpen, toggleTablet, toOrder } from './tablet.js';
 import { readSave, applySave, TEST } from './save.js';
 import { updateDay, signAlert } from './customers.js';
 import { tickNPCs } from './traffic.js';
@@ -25,11 +26,14 @@ const DEV = ['localhost', '127.0.0.1'].includes(location.hostname);
 // ---------- tasti ----------
 // Niente Ctrl, Alt o Maiusc: insieme ai tasti dell'altro giocatore attivano comandi del browser o di Windows.
 const KEYMAP = [
-  { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', interact: 'KeyE', trick: 'Space', horn: 'KeyF' },
-  { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', interact: 'Enter', trick: 'Period', horn: 'Comma' },
+  { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', interact: 'KeyE', trick: 'Space', horn: 'KeyF', tablet: 'KeyQ', cancel: 'Escape' },
+  { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', interact: 'Enter', trick: 'Period', horn: 'Comma', tablet: 'Slash', cancel: 'Backspace' },
   {}, {}, // giocatori 3 e 4: solo pad
 ];
-const PREVENT = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
+// Tasti che nei menu si possono tenere premuti per scorrere.
+const SCROLL = new Set(['KeyW', 'KeyS', 'ArrowUp', 'ArrowDown']);
+// 'Slash' è il tasto accanto al punto: sulle tastiere italiane è il trattino.
+const PREVENT = new Set(['Space', 'Slash', 'Backspace', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 const down = new Set();
 const pressed = new Set();
 
@@ -37,7 +41,7 @@ addEventListener('keydown', (e) => {
   if (e.target.id === 'shopname') return;   // si sta scrivendo il nome del negozio
   ensureAudio();
   if (PREVENT.has(e.code)) e.preventDefault();
-  if (!e.repeat) pressed.add(e.code);
+  if (!e.repeat || SCROLL.has(e.code)) pressed.add(e.code);
   down.add(e.code);
   for (const p of G.players) {
     if (Object.values(KEYMAP[p.index]).includes(e.code)) p.usingPad = false;
@@ -51,6 +55,8 @@ addEventListener('blur', () => down.clear());
 const keyDown = (p, a) => (down.has(KEYMAP[p.index][a]) ? 1 : 0);
 const howDown = (p, a) => Math.max(keyDown(p, a), padValue(p, a));
 const wasPressed = (p, a) => pressed.has(KEYMAP[p.index][a]) || padPressed(p, a);
+// Numero appena premuto: il giocatore 1 ci salta tra le pagine del tablet.
+const digit = () => [1, 2, 3, 4, 5].find((n) => pressed.has(`Digit${n}`)) || 0;
 setInputHooks(howDown, wasPressed);
 
 // ---------- variabili di modulo ----------
@@ -180,6 +186,9 @@ function makePlayer(i, n) {
     who.textContent = `Giocatore ${i + 1}`;
     who.style.background = `#${SHIRT[i].toString(16).padStart(6, '0')}`;
   }
+  hud.style.setProperty('--mine', `#${SHIRT[i].toString(16).padStart(6, '0')}`);
+  const tablet = M.makeTablet(SHIRT[i]);
+  mesh.add(tablet);
   const mini = hud.querySelector('canvas.mini');
   return {
     index: i,
@@ -189,6 +198,8 @@ function makePlayer(i, n) {
     pitch: 0.1,          // sguardo in alto (+) o in basso (-)
     phase: 0,
     menu: null,
+    tablet: {},          // memoria del suo tablet: ultima pagina e ultima voce di ognuna
+    tabletMesh: tablet,
     game: null,          // minigioco in corso (minigame.js)
     driving: false,
     pad: null,           // gamepad assegnato (pad.js)
@@ -204,6 +215,8 @@ function makePlayer(i, n) {
     promptEl: hud.querySelector('.prompt'),
     toastsEl: hud.querySelector('.toasts'),
     raceEl: hud.querySelector('.race'),
+    tabEl: hud.querySelector('.tab'),
+    tabHtml: '',
     mini,
     miniCtx: mini.getContext('2d'),
   };
@@ -214,6 +227,7 @@ function nearestSpot(p) {
   let best = null, bd = Infinity;
   for (const s of W.SPOTS) {
     if (s.id === 'window' && !S.trouble.window) continue;
+    if (s.id === 'cousin' && !G.cousin.visible) continue;
     const d = Math.hypot(p.mesh.position.x - s.x, p.mesh.position.z - s.z);
     if (d < s.r && d < bd) { bd = d; best = s; }
   }
@@ -264,9 +278,13 @@ function update(dt) {
         gameStep(p, dt, wasPressed);
         continue;
       }
+      if (wasPressed(p, 'tablet') && !needsPad(p)) {
+        toggleTablet(p);
+        continue;
+      }
       if (p.menu) {
-        if (padPressed(p, 'cancel')) closeMenu(p);
-        else menuInput(p, wasPressed);
+        if (wasPressed(p, 'cancel')) closeMenu(p);
+        else menuInput(p, wasPressed, p.index === 0 ? digit() : 0);
         continue;
       }
       const fire = nearFire(p);
@@ -346,6 +364,15 @@ function hudFrame(p, dt) {
     p.promptEl.textContent = prompt;
   }
 
+  // Promemoria del tablet, con quante auto aspettano un pezzo da ordinare.
+  p.tabletMesh.visible = tabletOpen(p);
+  const todo = toOrder();
+  const tab = p.driving || p.menu || needsPad(p) ? '' : `${buttonName(p, 'tablet')} · Tablet${todo ? ` <b>${todo} da ordinare</b>` : ''}`;
+  if (tab !== p.tabHtml) {
+    p.tabHtml = tab;
+    p.tabEl.innerHTML = tab;
+  }
+
   const R = S.race;
   let info = '';
   if (R) {
@@ -398,7 +425,7 @@ function topBar() {
   const h = 8 + (12 * Math.min(S.t, DAY_LEN)) / DAY_LEN;
   const hh = Math.floor(h), mm = Math.floor((h - hh) * 60);
   const clock = S.phase === 'day' ? `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}${S.open ? '' : ' (chiuso)'}` : 'NOTTE';
-  const html = `Giorno <b>${S.day}</b> · ${clock} · Livello <b>${levelText()}</b> · Gare vinte <b>${S.wins}</b> · Puliti <b>${S.money} €</b> · Sporchi <b>${S.dirty} €</b>${S.safe ? ` (+${S.safe} in cassaforte)` : ''} · Sospetto <b>${Math.round(S.suspicion)}%</b> · Auto riparate <b>${S.cars}</b> · ${bossStatus()}`;
+  const html = `Giorno <b>${S.day}</b> · ${clock} · Puliti <b>${S.money} €</b> · Sporchi <b>${S.dirty} €</b>${S.safe ? ` (+${S.safe} in cassaforte)` : ''} · Sospetto <b>${Math.round(S.suspicion)}%</b> · ${bossStatus()}`;
   if (topEl.innerHTML !== html) topEl.innerHTML = html;
   const board = `${S.today.cars}/${S.cars}`;
   if (board !== painted) {

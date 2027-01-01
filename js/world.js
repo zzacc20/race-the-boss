@@ -21,11 +21,7 @@ export const LAYOUT = {
     { id: 'main', x: -7.5, z: -4 },
     { id: 'cust', x: -3.5, z: -4 },
   ],
-  desks: [
-    { id: 'market', x: -10.2, z: -6.5 },
-    { id: 'black', x: -10.2, z: 0.5 },
-  ],
-  cousin: { x: -7.6, z: 2.2 },
+  cousin: { x: -10.9, z: 1 },           // appoggiato al muro dell'officina
   counter: { x: 17.6, z: -0.6 },        // girato verso l'ingresso (-x)
   counterStand: { x: 16, z: -0.6 },     // dove sta chi è al banco
   // Scaffali del negozio. rot = 0 -> fronte verso +z; rot = -PI/2 -> fronte verso -x.
@@ -101,8 +97,7 @@ const addBox = (cx, cz, hx, hz) => addWallBox(cx - hx, cx + hx, cz - hz, cz + hz
 
 // Punti d'interazione (raggio in metri).
 export const SPOTS = [
-  { id: 'market', x: -8.4, z: -6.5, r: 1.9 },
-  { id: 'black', x: -8.4, z: 0.5, r: 1.9 },
+  { id: 'cousin', x: LAYOUT.cousin.x + 1, z: LAYOUT.cousin.z, r: 1.5 },   // solo quando c'è
   { id: 'counter', x: LAYOUT.counterStand.x, z: LAYOUT.counterStand.z, r: 1.9 },
   { id: 'bowl', x: LAYOUT.bowl.x, z: LAYOUT.bowl.z + 1.2, r: 1.9 },
   { id: 'window', x: LAYOUT.window.x - 1.2, z: 0.2, r: 1.5 },   // solo quando la vetrina è rotta
@@ -123,7 +118,7 @@ function placeShelf(s) {
 }
 LAYOUT.bays.forEach(placeBay);
 LAYOUT.shelves.forEach(placeShelf);
-for (const d of LAYOUT.desks) addBox(d.x, d.z, 0.6, 0.9);
+addBox(LAYOUT.cousin.x, LAYOUT.cousin.z, 0.3, 0.35);
 addBox(LAYOUT.counter.x + 0.25, LAYOUT.counter.z, 0.8, 1.6);
 addBox(LAYOUT.safe.x, LAYOUT.safe.z, 0.4, 0.45);
 addBox(LAYOUT.switch.x, LAYOUT.switch.z, 0.3, 0.2);
@@ -261,7 +256,7 @@ const open = {};
 
 // Muri e pavimenti nuovi di ogni ampliamento. Ponti e scaffali li aggiunge buildUpgrade.
 const WORKS = {
-  // A ovest dell'officina: si passa da un portone nel vecchio muro, tra il PC nero e la ciotola.
+  // A ovest dell'officina: si passa da un portone nel vecchio muro, accanto alla ciotola.
   capannone(group) {
     removeWall(group, open.west);
     wall(group, 'z', -12, -11, 11, RED, [[6, 10.6]]);
@@ -439,22 +434,9 @@ export function buildGarage(scene) {
   board.position.set(LAYOUT.board.x, 2.6, LAYOUT.board.z);
   group.add(board);
 
-  const kb = () => M.mesh(new THREE.BoxGeometry(0.7, 0.03, 0.25), 0x444850, 0, 0.88, -0.3);
-  const monTitles = { market: ['MERCATO NORMALE', '#1f6f8b'], black: ['MERCATO NERO', '#5a1020'] };
-  for (const d of LAYOUT.desks) {
-    const desk = M.makeDesk();
-    desk.position.set(d.x, 0, d.z);
-    desk.rotation.y = -Math.PI / 2;
-    const [title, col] = monTitles[d.id];
-    const mon = M.makeMonitor(title, col);
-    mon.position.set(0, 0, 0.3);
-    desk.add(mon, kb());
-    group.add(desk);
-  }
-
   const cousin = M.makeCousin();
   cousin.position.set(LAYOUT.cousin.x, 0, LAYOUT.cousin.z);
-  cousin.rotation.y = Math.PI / 2;
+  cousin.rotation.y = -Math.PI / 2;
   group.add(cousin);
 
   const counter = M.makeCounter();

@@ -1,7 +1,7 @@
 // Mouse: visuale del giocatore 1, menu e lettera cliccabili.
 // Camminando il mouse è catturato dal gioco; con un menu o la lettera aperti torna il puntatore.
 import { G, clamp } from './state.js';
-import { chooseItem, closeMenu, renderMenu } from './economy.js';
+import { hover, click } from './menu.js';
 import { closeModal } from './race.js';
 
 const SPEED = 0.0024;      // radianti per pixel
@@ -37,24 +37,12 @@ export function syncMouse() {
 
 // Eventi di un menu. Si ascolta il contenitore perché le voci vengono ridisegnate.
 export function bindMenuMouse(p) {
-  const itemAt = (e) => {
-    const el = e.target.closest('.mi');
-    return el && p.menu ? Number(el.dataset.i) : -1;
-  };
   p.menuEl.addEventListener('mousemove', (e) => {
     // Senza movimento vero non si tocca la scelta fatta da tastiera.
-    if (!e.movementX && !e.movementY) return;
-    const i = itemAt(e);
-    if (i >= 0 && i !== p.menu.sel) {
-      p.menu.sel = i;
-      renderMenu(p);
-    }
+    if (e.movementX || e.movementY) hover(p, e.target);
   });
   p.menuEl.addEventListener('mousedown', (e) => {
-    const i = itemAt(e);
-    if (e.button !== 0 || i < 0 || G.modal) return;
-    p.menu.sel = i;
-    chooseItem(p);
+    if (e.button === 0 && !G.modal) click(p, e.target);
   });
 }
 
@@ -89,11 +77,4 @@ addEventListener('mousedown', (e) => {
 
 document.getElementById('modal').addEventListener('click', (e) => {
   if (G.modal && e.target.closest('.btn')) closeModal();
-});
-
-// Con un menu aperto il mouse è libero, quindi Esc arriva al gioco e torna indietro di un menu.
-addEventListener('keydown', (e) => {
-  if (e.code !== 'Escape' || !G.players[0]) return;
-  G.players[0].game = null;
-  closeMenu(G.players[0]);
 });

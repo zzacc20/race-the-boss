@@ -37,12 +37,13 @@ export const NIGHT_SKY = new THREE.Color(0x1a1f3d);
 export const CUSTOM = ['turbo', 'fumo', 'slick', 'clacson'];
 export const CUSTOM_LABEL = { turbo: 'turbo', fumo: 'fumogeno', slick: 'olio lubrificante', clacson: 'clacson enorme' };
 export const BLACK_ITEMS = [
-  { id: 'turbo', tier: 1, price: 400, label: 'Turbo (tier 1)' },
-  { id: 'turbo', tier: 2, price: 900, label: 'Turbo (tier 2)' },
-  { id: 'fumo', tier: 1, price: 150, label: 'Fumogeno' },
-  { id: 'slick', tier: 1, price: 120, label: 'Olio lubrificante' },
-  { id: 'clacson', tier: 1, price: 80, label: 'Clacson enorme' },
+  { id: 'turbo', tier: 1, price: 400, name: 'Turbo', label: 'Turbo piccolo', text: 'più velocità' },
+  { id: 'turbo', tier: 2, price: 900, name: 'Turbo', label: 'Turbo grande', text: 'più velocità' },
+  { id: 'fumo', tier: 1, price: 150, name: 'Fumogeno', label: 'Fumogeno', text: 'rallenta la polizia vicina' },
+  { id: 'slick', tier: 1, price: 120, name: 'Olio lubrificante', label: 'Olio lubrificante', text: 'rallenta chi ci passa sopra' },
+  { id: 'clacson', tier: 1, price: 80, name: 'Clacson enorme', label: 'Clacson enorme', text: 'si fa sentire' },
 ];
+export const PATIENCE = 170;          // secondi di attesa di un cliente, nel posto auto e poi sul ponte
 export const PAPPA_COST = 3;
 export const CAR_COLORS = [0xe74c3c, 0x3498db, 0xf1c40f, 0x2ecc71, 0xecf0f1, 0x9b59b6, 0xff8fab];
 export const SHIRTS = [0xe67e22, 0x1abc9c, 0xfdcb6e, 0x6c5ce7, 0xe17055, 0x00b894];
@@ -99,7 +100,7 @@ export const S = {
   open: false,           // insegna accesa: la giornata è in corso
   skip: false,           // tasto K delle prove
   shopName: 'Officina Napoli',
-  orders: {},            // pezzi ordinati al PC, in arrivo con il furgone
+  orders: {},            // pezzi ordinati dal tablet, in arrivo con il furgone
   van: null,             // furgone in viaggio (delivery.js)
   today: newToday(),     // giornata vera: auto consegnate, vendite, soldi riciclati, ultimo pezzo montato
   covered: false,        // telo sull'auto da corsa

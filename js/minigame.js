@@ -1,6 +1,6 @@
 // Minigioco di tempismo, uno per giocatore: fermare la lancetta nel verde per tre volte.
 // Serve a riciclare (battere gli scontrini) e a distrarre i carabinieri (fare il caffè).
-import { buttonName, padPressed } from './pad.js';
+import { buttonName } from './pad.js';
 
 const ROUNDS = 3;
 const SPEED = [0.8, 1.05, 1.3];   // passate della barra al secondo, sempre più veloci
@@ -18,7 +18,7 @@ export function startGame(p, title, onEnd) {
 
 export function gameStep(p, dt, wasPressed) {
   const g = p.game;
-  if (padPressed(p, 'cancel')) {
+  if (wasPressed(p, 'cancel')) {
     p.game = null;
     return;
   }

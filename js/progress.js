@@ -10,7 +10,6 @@ export const level = () => LEVELS.filter((l) => S.xp >= l.xp).length;
 export const levelName = () => LEVELS[level() - 1].name;
 // Punti che servono per il prossimo livello, oppure null all'ultimo.
 export const nextXp = () => (LEVELS[level()] ? LEVELS[level()].xp : null);
-export const levelText = () => `${level()}${nextXp() === null ? '' : ` (${S.xp}/${nextXp()})`}`;
 
 export const openParts = () => PART_TYPES.filter((t) => PARTS[t].level <= level());
 export const openProducts = () => SHOP_TYPES.filter((t) => SHOP_ITEMS[t].level <= level());
@@ -26,7 +25,7 @@ export function addXp(n) {
   fanta('*miao!* (siamo saliti di livello)');
   toast(`Livello ${level()}: ${levelName()}!`, null, NEWS);
   const news = namesAt(level());
-  toast(news.length ? `Novità al PC: ${news.join(', ')}.` : 'Novità al PC, tra gli ampliamenti.', null, NEWS);
+  toast(news.length ? `Novità sul tablet: ${news.join(', ')}.` : 'Novità sul tablet, tra gli ampliamenti.', null, NEWS);
 }
 
 export function addWin() {

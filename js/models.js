@@ -346,32 +346,15 @@ export function makeCat() {
 }
 
 // ---------- arredo officina ----------
-export function makeDesk() {
+// Tablet in mano a un giocatore: lo vedono gli altri quando lo sta usando.
+export function makeTablet(color) {
   const g = new THREE.Group();
-  g.add(mesh(new THREE.BoxGeometry(1.8, 0.08, 1.2), 0x9c6b3c, 0, 0.8, 0));
-  for (const [x, z] of [[-0.8, -0.5], [0.8, -0.5], [-0.8, 0.5], [0.8, 0.5]]) {
-    g.add(mesh(new THREE.BoxGeometry(0.08, 0.8, 0.08), 0x6b4a2b, x, 0.4, z));
-  }
-  return g;
-}
-
-export function makeMonitor(title, color) {
-  const g = new THREE.Group();
-  g.add(mesh(new THREE.BoxGeometry(1.0, 0.7, 0.08), 0x2b2d33, 0, 1.2, 0));
-  const { tex } = canvasTex(256, 160, (c, w, h) => {
-    c.fillStyle = color;
-    c.fillRect(0, 0, w, h);
-    c.fillStyle = '#ffffff';
-    c.font = 'bold 26px Trebuchet MS, sans-serif';
-    c.textAlign = 'center';
-    c.fillText(title, w / 2, 60);
-    c.fillStyle = 'rgba(255,255,255,0.35)';
-    for (let i = 0; i < 5; i++) c.fillRect(30, 90 + i * 12, 60 + ((i * 53) % 120), 6);
-  });
-  const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.6), new THREE.MeshBasicMaterial({ map: tex }));
-  screen.position.set(0, 1.2, -0.045);
-  screen.rotation.y = Math.PI;
-  g.add(screen);
+  g.add(mesh(new THREE.BoxGeometry(0.62, 0.44, 0.04), 0x17132b));
+  g.add(mesh(new THREE.BoxGeometry(0.54, 0.36, 0.01), 0x9fe3ff, 0, 0, 0.025, { outline: false, emissive: 0x5cc8ff, emissiveIntensity: 0.6 }));
+  g.add(mesh(new THREE.BoxGeometry(0.64, 0.06, 0.05), color, 0, -0.22, 0, { outline: false }));
+  g.position.set(0, 1.5, -0.55);
+  g.rotation.x = -0.5;
+  g.visible = false;
   return g;
 }
 

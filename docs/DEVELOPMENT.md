@@ -40,11 +40,13 @@ GitHub Pages serves the `main` branch. Each push to `main` updates the online ga
 | `js/progress.js` | Points, levels, race wins, buying and building expansions |
 | `js/state.js` | Shared state, balance constants, car physics, walking collisions |
 | `js/world.js` | Site layout, parking spaces, obstacles, interaction spots, race track and city |
-| `js/economy.js` | Menus, money, fitting parts, laundering, hiding places |
+| `js/menu.js` | Menu component: lists, grids, pages, input |
+| `js/tablet.js` | The players' tablets: jobs, markets, expansions |
+| `js/economy.js` | Menus of each place on the site, money, fitting parts, laundering, hiding places |
 | `js/customers.js` | Cars to repair, shop customers, opening and closing |
 | `js/traffic.js` | How people and cars move, car routes, parking |
 | `js/nav.js` | Pathfinding for people and Fanta (A* on a half-metre grid) |
-| `js/delivery.js` | PC orders and the delivery van |
+| `js/delivery.js` | Tablet orders and the delivery van |
 | `js/inspection.js` | Carabinieri inspections |
 | `js/boss.js` | Boss visits, debt, the 15 steps, the fire |
 | `js/race.js` | Night, race, police, minimap, start of a new day |
@@ -64,7 +66,7 @@ Two objects in `state.js` are shared by every module:
 
 **Change prices and balance.** Prices, levels and expansions are in `js/catalog.js`. Other constants are at the top of `js/state.js`. Values for inspections and the boss are at the top of `js/inspection.js` and `js/boss.js`. Update the [gameplay guide](GAMEPLAY.md) and the table in `CLAUDE.md` too.
 
-**Add a shop product.** Add a line to `SHOP_ITEMS` in `js/catalog.js`, with its level and three purchase prices. The PC, the shelves and the customers read from it. `shopPrice` calculates the selling price.
+**Add a shop product.** Add a line to `SHOP_ITEMS` in `js/catalog.js`, with its level and three purchase prices. The tablet, the shelves and the customers read from it. `shopPrice` calculates the selling price.
 
 **Add a part.** Add a line to `PARTS` in `js/catalog.js`. Customers start asking for it at its level. To give it an effect on the race car, use it in `carPerf` in `js/state.js`.
 
@@ -74,7 +76,9 @@ Two objects in `state.js` are shared by every module:
 
 **Add scenery.** Put objects that never move in a group and pass it to `bake` in `js/models.js`. It merges them into two meshes, which keeps split screen fast.
 
-**Add a menu.** Call `openMenu(player, title, build)` from `js/economy.js`. `build` returns a list of `{ label, action }` items and runs on every frame, so the menu always shows the current state.
+**Add a menu.** Call `openMenu(player, title, build)` from `js/menu.js`. `build` returns the list of items and runs on every frame, so the menu always shows the current state. The item types, such as headings, notes, buttons and grid rows, are listed at the top of the file. Give items a `key` if the list can change while it is open.
+
+**Add a tablet page.** Add an entry to `TABS` in `js/tablet.js`.
 
 **Keep new data between days.** Add it to `js/save.js`. If the save format changes, raise `VERSION`, which makes older saves unreadable. Then check that both test games still start.
 

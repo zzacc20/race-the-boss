@@ -4,11 +4,17 @@
 import { G, toast } from './state.js';
 
 const DEAD = 0.18;                                        // zona morta delle levette
-const BUTTONS = { interact: 0, cancel: 1, trick: 2, horn: 3 };
+// Il tasto 3 fa da clacson in gara e da tablet a piedi.
+const BUTTONS = { interact: 0, cancel: 1, trick: 2, horn: 3, tablet: 3, prev: 4, next: 5 };
 const NAMES = {
-  xbox: { interact: 'A', cancel: 'B' },
-  ps: { interact: '✕', cancel: '○' },
+  xbox: { interact: 'A', cancel: 'B', tablet: 'Y', pages: 'LB/RB' },
+  ps: { interact: '✕', cancel: '○', tablet: '△', pages: 'L1/R1' },
 };
+const KEYS = [
+  { interact: 'E', cancel: 'Esc', tablet: 'Q', pages: '1-5' },
+  { interact: 'Invio', cancel: 'Backspace', tablet: '-', pages: '' },
+];
+const DIRS = ['up', 'down', 'left', 'right'];
 const REPEAT_FIRST = 0.35, REPEAT_NEXT = 0.1;             // scorrimento dei menu tenendo premuto
 
 const PAD_ORDER = [2, 3, 1, 0];                           // indici dei giocatori
@@ -88,20 +94,23 @@ function readPad(p, gp, dt) {
     interact: btn(0),      // tenuto premuto: estintore
   };
 
-  // Pressioni singole: tasti, più su/giù per i menu (croce o levetta).
+  // Pressioni singole: tasti, più le direzioni per i menu (croce o levetta).
   const held = {
     up: btn(12) > 0.5 || pad.move.y < -0.6,
     down: btn(13) > 0.5 || pad.move.y > 0.6,
+    left: btn(14) > 0.5 || pad.move.x < -0.6,
+    right: btn(15) > 0.5 || pad.move.x > 0.6,
   };
   for (const [name, i] of Object.entries(BUTTONS)) held[name] = btn(i) > 0.5;
   pad.pressed = {};
   for (const name of Object.keys(held)) pad.pressed[name] = held[name] && !pad.held[name] && !pad.fresh;
-  if (pad.pressed.up || pad.pressed.down) {
+  const dir = DIRS.find((d) => held[d]);
+  if (DIRS.some((d) => pad.pressed[d])) {
     pad.wait = REPEAT_FIRST;
-  } else if (held.up || held.down) {
+  } else if (dir) {
     pad.wait -= dt;
     if (pad.wait <= 0) {
-      pad.pressed[held.up ? 'up' : 'down'] = true;
+      pad.pressed[dir] = true;
       pad.wait = REPEAT_NEXT;
     }
   }
@@ -119,7 +128,7 @@ export const padPressed = (p, a) => !!(p.pad && p.pad.pressed[a]);
 
 // Nome del tasto da mostrare: quello del dispositivo usato per ultimo.
 export function buttonName(p, action) {
-  return p.usingPad && p.pad ? p.pad.names[action] : p.index === 0 ? 'E' : 'Invio';
+  return p.usingPad && p.pad ? p.pad.names[action] : KEYS[Math.min(p.index, 1)][action];
 }
 
 // Riga sullo stato dei pad nella schermata iniziale.

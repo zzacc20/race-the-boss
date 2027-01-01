@@ -5,6 +5,7 @@ import { LAYOUT, STALLS } from './world.js';
 import { S, G, PARTS, PART_TYPES, BLACK_ITEMS, CUSTOM_LABEL, partLabel, pick, toast, fanta } from './state.js';
 import { refreshMain, showPaper } from './race.js';
 import { clearSave } from './save.js';
+import { closeCounter } from './menu.js';
 import { sendTo, addPerson, addCar, carToStall, carAway } from './traffic.js';
 
 const VISIT_EVERY = 14;                       // giorni tra una visita e l'altra
@@ -72,16 +73,11 @@ function endVisit() {
   for (const n of V.npcs) sendTo(n, [{ x: car.x, z: car.z - 1.5 }], () => true);
 }
 
-// Le voci del banco cambiano: nessuno deve premere per sbaglio quella sbagliata.
-function closeMenus() {
-  for (const p of G.players) p.menu = null;
-}
-
 // Paga tutto il dovuto, solo con soldi puliti.
 function pay(amount) {
   if (S.money < amount) return toast(`Mancano ${amount - S.money} € puliti. Il boss non accetta soldi sporchi.`);
   S.money -= amount;
-  closeMenus();
+  closeCounter();
   if (S.boss.debt > 0) {
     S.boss.step = Math.max(0, S.boss.step - STEP_BACK);
     S.boss.debt = 0;
@@ -97,14 +93,14 @@ function payArrears(left) {
   S.money -= S.boss.debt;
   S.boss.step = Math.max(0, S.boss.step - STEP_BACK);
   S.boss.debt = left;
-  closeMenus();
+  closeCounter();
   toast(`Arretrato pagato: passo ${S.boss.step}. Restano ${left} €, e da domani la scala riparte.`);
   endVisit();
 }
 
 function refuse() {
   S.boss.debt = S.visit.amount;
-  closeMenus();
+  closeCounter();
   toast(`Non avete pagato. Da domani, un passo al giorno finché non saldate ${S.boss.debt} €.`);
   endVisit();
 }
@@ -237,7 +233,7 @@ const STEPS = [
     for (const sh of S.shelves) { lost += sh.items.length; sh.items = []; sh.fallen = true; }
     return [`Scaffali ribaltati. Merce persa: ${lost} pezzi.`, 'Rialzateli prima di rimettere la merce.'];
   },
-  () => { S.trouble.powerDay = S.day; return ['Luce tagliata: oggi ponti e PC sono fuori uso.', 'Il negozio può vendere lo stesso.']; },
+  () => { S.trouble.powerDay = S.day; return ['Luce tagliata: oggi i ponti sono fermi e il tablet è senza Wi-Fi.', 'Il negozio può vendere lo stesso.']; },
   () => {
     let n = 0;
     for (const k of Object.keys(S.inv)) if (PART_TYPES.includes(k.split(':')[0])) { n += S.inv[k]; S.inv[k] = 0; }
@@ -380,7 +376,7 @@ export function updateBoss(dt) {
   if (V.stage === 'walk' && V.npcs[0].idle) {
     V.stage = 'talk';
     // Chi aveva un menu aperto al banco non deve pagare o rifiutare per sbaglio.
-    closeMenus();
+    closeCounter();
   } else if (V.stage === 'talk') {
     V.t -= dt;
     if (V.t <= 0) refuse();

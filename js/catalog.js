@@ -72,7 +72,7 @@ export const LEVELS = [
 ];
 
 // ---------- ampliamenti ----------
-// Si comprano al PC con soldi puliti. wins: gare vinte richieste. needs: ampliamento che deve esserci già.
+// Si comprano dal tablet con soldi puliti. wins: gare vinte richieste. needs: ampliamento che deve esserci già.
 // Le forme (muri, ponti, scaffali) sono in world.js, con lo stesso id.
 export const UPGRADES = [
   { id: 'scaffale4', name: 'Quarto scaffale', text: 'lungo il muro del negozio', level: 2, wins: 0, price: 600 },

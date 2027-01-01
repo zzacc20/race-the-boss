@@ -2,7 +2,7 @@
 import * as M from './models.js';
 import { LAYOUT, shelfStand } from './world.js';
 import {
-  S, G, DAY_LEN, PARTS, TIER, CAR_COLORS, SHIRTS, SALE_RELIEF, XP_SALE, pick, toast, fanta, splitKey, productLabel, shopPrice,
+  S, G, DAY_LEN, PARTS, TIER, CAR_COLORS, SHIRTS, SALE_RELIEF, XP_SALE, PATIENCE, pick, toast, fanta, splitKey, productLabel, shopPrice,
 } from './state.js';
 import { startNight } from './race.js';
 import { updateInspection } from './inspection.js';
@@ -12,7 +12,6 @@ import { updateBoss, bossBusy, powerOut, stinks, walkinSlow, carSlow } from './b
 import { sendTo, addPerson, addCar, freeStall, carToBay, carToStall, carAway, sendCustomerAway } from './traffic.js';
 import { neonSwitch } from './audio.js';
 
-const PATIENCE = 170;   // secondi di attesa, nel posto auto e poi di nuovo sul ponte
 const CAR_SHARE = 0.7;  // quanti di chi compra arrivano in auto, se c'è posto
 
 const custBays = () => LAYOUT.bays.filter((b) => b.id !== 'main');
@@ -20,6 +19,8 @@ const custBays = () => LAYOUT.bays.filter((b) => b.id !== 'main');
 const freeBay = () => custBays().find((b) => !G.npcs.some((n) => n.bay === b.id));
 
 // ---------- auto da riparare ----------
+let lastId = 0;
+
 // Qualità minima richiesta: crescendo arrivano clienti più esigenti. Solo qualità già sbloccate.
 function pickNeed(type) {
   const r = Math.random(), L = level();
@@ -42,7 +43,7 @@ function spawnCustomer() {
   if (!bay && !stall) return;
   const type = pick(openParts());
   const need = pickNeed(type);
-  const c = { npc: addCar(M.makeNpcCar(pick(CAR_COLORS))), bay: null, type, need, state: 'arriving', waited: 0 };
+  const c = { id: ++lastId, npc: addCar(M.makeNpcCar(pick(CAR_COLORS))), bay: null, type, need, state: 'arriving', waited: 0 };
   S.customers.push(c);
   if (bay) takeBay(c, bay);
   else carToStall(c.npc, stall, () => { c.state = 'parked'; });
