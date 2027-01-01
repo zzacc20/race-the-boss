@@ -2,14 +2,18 @@
 // Ogni giorno di ritardo fa scattare un passo; pagare l'arretrato fa scendere di 5.
 import * as M from './models.js';
 import { LAYOUT, STALLS } from './world.js';
-import { S, G, PARTS, PART_TYPES, BLACK_ITEMS, CUSTOM_LABEL, partLabel, pick, toast, fanta } from './state.js';
+import { S, G, PARTS, PART_TYPES, BLACK_ITEMS, partLabel, pick, toast, fanta } from './state.js';
 import { refreshMain, showPaper } from './race.js';
 import { clearSave } from './save.js';
 import { closeCounter } from './menu.js';
 import { sendTo, addPerson, addCar, carToStall, carAway } from './traffic.js';
+import { boxCount, dropBox } from './delivery.js';
+import { level } from './progress.js';
+import { makeTips, learnTip, names, whenText } from './market.js';
+import { buySound } from './audio.js';
 
 const VISIT_EVERY = 14;                       // giorni tra una visita e l'altra
-const FEE_START = 3000, FEE_STEP = 1000, FEE_MAX = 8000;
+const FEE = { start: 1500, level: 400, built: 500, visit: 500, max: 15000 };   // il boss vede quanto siete cresciuti
 const VISIT_WAIT = 120;                       // secondi che il boss aspetta al banco
 const LAST_STEP = 15, STEP_BACK = 5;
 const LEG_DAYS = 3;                           // giorni di stampelle
@@ -18,7 +22,8 @@ export const WINDOW_COST = 150;
 const LOST_DELIVERY = 150;                    // se non ci sono ricambi da far sparire
 
 // ---------- pizzo ----------
-const fee = () => Math.min(FEE_MAX, FEE_START + FEE_STEP * S.boss.visits);
+const fee = () => Math.min(FEE.max, FEE.start + FEE.level * (level() - 1) + FEE.built * S.built.length + FEE.visit * S.boss.visits);
+export const FEE_PER_WORK = FEE.built;
 const visitDay = (d) => d > 1 && (d - 1) % VISIT_EVERY === 0;
 const visitPending = () => visitDay(S.day) && S.boss.visitedDay !== S.day;
 function daysToVisit() {
@@ -54,7 +59,7 @@ function beginVisit() {
   S.boss.visits++;
   const spot = STALLS.find((s) => s.kind === 'vip'), at = LAYOUT.counterStand;
   const car = addCar(M.makeNpcCar(0x2b1a30));
-  const V = { stage: 'drive', t: VISIT_WAIT, amount, car, npcs: [] };
+  const V = { stage: 'drive', t: VISIT_WAIT, amount, car, npcs: [], tips: makeTips() };
   S.visit = V;
   carToStall(car, spot, () => {
     V.npcs = [[M.makeBoss(), 0, at], [M.makeGoon(), 1.4, { x: at.x - 1.2, z: at.z + 1 }]].map(([obj, dx, to]) => {
@@ -105,6 +110,26 @@ function refuse() {
   endVisit();
 }
 
+// Le soffiate si comprano prima di pagare: poi il boss se ne va.
+const tipPrice = () => 250 + 100 * level();
+function buyTip(t) {
+  const price = tipPrice();
+  if (t.sold) return;
+  if (S.money < price) return toast(`Ti servono ${price} € puliti per la soffiata.`);
+  S.money -= price;
+  t.sold = true;
+  learnTip(t);
+  buySound();
+  toast(`«${t.text}» ${names(t.groups)}: prezzi ${t.f > 1 ? 'alle stelle' : 'a terra'} ${whenText(t.from)}. È nel giornale del tablet.`, null, 12);
+}
+function tipItems(V) {
+  return V.tips.map((t, i) => ({
+    key: `soffiata${i}`, label: t.sold ? `«${t.text}»` : `Compra la soffiata ${i + 1} · ${tipPrice()} €`,
+    sub: t.sold ? `${names(t.groups)}: ${t.f > 1 ? 'su' : 'giù'} ${whenText(t.from)}, fino al giorno ${t.to}.` : 'Una notizia che sul giornale non c’è, e che succederà di sicuro.',
+    dim: !t.sold && S.money < tipPrice(), action: t.sold ? null : () => { if (S.visit === V && V.stage === 'talk') buyTip(t); },
+  })).map((it) => (it.action ? it : { note: `<b>${it.label}</b><br>${it.sub}` }));
+}
+
 // Voci del boss nel menu del banco: in visita stanno in cima, l'arretrato in fondo.
 export function visitItems() {
   const V = S.visit;
@@ -122,7 +147,7 @@ export function visitItems() {
       action: () => { if (S.visit === V && V.stage === 'talk') payArrears(V.amount - debt); },
     });
   }
-  return items;
+  return [...items, { head: 'Soffiate, prima che se ne vada' }, ...tipItems(V)];
 }
 export function debtItems() {
   if (S.boss.debt <= 0 || S.visit) return [];
@@ -178,9 +203,7 @@ export function refreshBoss() {
   const here = G.npcs.filter((n) => n.watcher);
   if (watched() && !here.length) {
     // Ai due lati della porta del negozio.
-    for (const [x, ry] of [[6.6, Math.PI - 0.5], [10.6, Math.PI + 0.5]]) {
-      addPerson(M.makeGoon(), x, 2.3, { watcher: true }).obj.rotation.y = ry;
-    }
+    for (const w of LAYOUT.watchers) addPerson(M.makeGoon(), w.x, w.z, { watcher: true }).obj.rotation.y = w.h;
   } else if (!watched() && here.length) {
     for (const n of here) G.garage.remove(n.obj);
     G.npcs = G.npcs.filter((n) => !n.watcher);
@@ -210,7 +233,7 @@ function takeBestPart() {
     if (tier) best = better(best, { t, value: PARTS[t].prices[tier - 1], name: partLabel(t, tier) });
   }
   for (const b of BLACK_ITEMS) {
-    if (S.main[b.id] === b.tier) best = better(best, { t: b.id, value: b.price, name: CUSTOM_LABEL[b.id] });
+    if (S.main[b.id] === b.tier) best = better(best, { t: b.id, value: b.price, name: b.label });
   }
   if (best) S.main[best.t] = 0;
   return best && best.name;
@@ -237,6 +260,7 @@ const STEPS = [
   () => {
     let n = 0;
     for (const k of Object.keys(S.inv)) if (PART_TYPES.includes(k.split(':')[0])) { n += S.inv[k]; S.inv[k] = 0; }
+    for (const b of [...S.boxes]) { n += boxCount(b); dropBox(b); }   // anche i pacchi non ancora sistemati
     if (n) return [`Sparita la consegna di ricambi: ${n} pezzi dal magazzino.`];
     const paid = Math.min(S.money, LOST_DELIVERY);
     S.money -= paid;
@@ -287,10 +311,9 @@ export function newDayBoss() {
 const FIRE_TIME = 90, FIRE_SPREAD = 12, FIRE_MAX = 9, FIRE_RANGE = 2.2;
 const SPRAY = 0.55;                           // quanto si spegne al secondo, su una fiamma da 1
 const FIRE_LOSS = 300;
-const FIRE_AT = [[-1.5, 2], [-5.5, 2], [-9, 3.2], [-1, -6], [-5.6, 8], [-0.8, 8.3], [-10, -9], [-5.5, -8.5], [-1.2, -3], [-7.5, 5]];
 
 function addFire() {
-  const free = FIRE_AT.filter(([x, z]) => !S.fire.list.some((f) => f.x === x && f.z === z));
+  const free = LAYOUT.fires.filter(([x, z]) => !S.fire.list.some((f) => f.x === x && f.z === z));
   if (!free.length || S.fire.list.length >= FIRE_MAX) return;
   const [x, z] = pick(free);
   const obj = M.makeFire();

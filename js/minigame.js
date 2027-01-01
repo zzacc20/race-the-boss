@@ -1,6 +1,8 @@
 // Minigioco di tempismo, uno per giocatore: fermare la lancetta nel verde per tre volte.
 // Serve a riciclare (battere gli scontrini) e a distrarre i carabinieri (fare il caffè).
 import { buttonName } from './pad.js';
+import { wrenchSound, doneSound } from './audio.js';
+import { mountStep, stopMount } from './mount.js';
 
 const ROUNDS = 3;
 const SPEED = [0.8, 1.05, 1.3];   // passate della barra al secondo, sempre più veloci
@@ -16,12 +18,31 @@ export function startGame(p, title, onEnd) {
   p.game = { title, onEnd, hits: [], pos: 0, dir: 1, zone: newZone(), t: 0, age: 0, click: false };
 }
 
+// Montaggio di un pezzo: una barra che si riempie, con l'avvitatore. Annullando non si perde niente.
+// onEnd restituisce false se intanto il lavoro non si può più fare.
+export function startWork(p, title, secs, onEnd) {
+  p.menu = null;
+  p.game = { work: secs, title, onEnd, t: 0, beat: 0 };
+}
+
+function workStep(p, g, dt) {
+  g.t += dt;
+  g.beat -= dt;
+  if (g.beat <= 0) { g.beat = 0.62; wrenchSound(); }
+  if (g.t < g.work) return;
+  p.game = null;
+  if (g.onEnd() !== false) doneSound();
+}
+
 export function gameStep(p, dt, wasPressed) {
   const g = p.game;
   if (wasPressed(p, 'cancel')) {
+    if (g.mount) return stopMount(p);
     p.game = null;
     return;
   }
+  if (g.mount) return mountStep(p, dt, wasPressed);
+  if (g.work) return workStep(p, g, dt);
   g.age += dt;
   g.t += dt;
   g.pos += g.dir * SPEED[g.hits.length] * dt;
@@ -46,6 +67,22 @@ export function drawGame(p) {
   el.hidden = !g;
   if (!g) return;
   el.querySelector('.gt').textContent = g.title;
+  el.classList.toggle('work', !!g.work);
+  el.classList.toggle('mount', !!g.mount);
+  if (g.mount) {
+    const html = g.seq.map((k, i) => `<b class="${i < g.at ? 'did' : i === g.at ? (g.shake > 0 ? 'bad' : 'now') : ''}">${buttonName(p, k)}</b>`).join('');
+    const dots = el.querySelector('.dots');
+    if (dots.innerHTML !== html) dots.innerHTML = html;
+    el.querySelector('.gh').textContent = g.out ? 'Montato!' : `Premi i tasti nell’ordine · [${buttonName(p, 'cancel')}] lascia stare`;
+    return;
+  }
+  if (g.work) {
+    el.querySelector('.zone').style.left = '0';
+    el.querySelector('.zone').style.width = `${Math.min(100, (g.t / g.work) * 100)}%`;
+    el.querySelector('.dots').textContent = '';
+    el.querySelector('.gh').textContent = `[${buttonName(p, 'cancel')}] annulla`;
+    return;
+  }
   el.querySelector('.zone').style.left = `${g.zone * 100}%`;
   el.querySelector('.zone').style.width = `${ZONE * 100}%`;
   el.querySelector('.cur').style.left = `${g.pos * 100}%`;

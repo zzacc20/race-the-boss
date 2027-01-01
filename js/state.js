@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { miao } from './audio.js';
 import { LAYOUT, OBST } from './world.js';
-import { PARTS, PART_TYPES, SHOP_ITEMS, TIER } from './catalog.js';
+import { PARTS, PART_TYPES, SHOP_ITEMS, TIER, REP_WORK_MAX, JOBS, DECOR } from './catalog.js';
 
 export * from './catalog.js';   // pezzi, prodotti, qualità, livelli e ampliamenti
 
@@ -17,8 +17,7 @@ export const EMERGENCY_AMOUNT = 100; // una volta al giorno
 // Incasso per qualità del pezzo montato sull'auto del cliente (0 = non usato)...
 export const JOB_REWARD = [0, 120, 200, 380];
 export const JOB_PER_LEVEL = 0.1;   // ...+10% per ogni livello del pezzo sopra il primo
-export const REPUTATION_STEP = 0.02; // +2% incasso per auto riparata...
-export const REPUTATION_MAX = 0.8;   // ...fino a +80%
+export const REP_INCOME = 0.008;     // +0,8% di incasso per punto di reputazione: +80% a 100
 
 // ---------- sospetto e carabinieri ----------
 export const INSPECTION_AT = 40;       // sospetto (%) da cui arriva un controllo, al massimo uno al giorno
@@ -35,14 +34,30 @@ export const DAY_SKY = new THREE.Color(0xbfe9ff);
 export const NIGHT_SKY = new THREE.Color(0x1a1f3d);
 
 export const CUSTOM = ['turbo', 'fumo', 'slick', 'clacson'];
-export const CUSTOM_LABEL = { turbo: 'turbo', fumo: 'fumogeno', slick: 'olio lubrificante', clacson: 'clacson enorme' };
+// Mercato nero: tre versioni per pezzo. name e text valgono per tutte, label e info per la singola versione.
+// Numeri usati in gara (race.js). fumo: range = metri, slow = velocità che resta alla polizia.
+// slick: size = raggio della macchia, secs = quanto sbanda la polizia. clacson: range = metri, secs = quanto rallenta il rivale.
+// Il turbo è in carPerf: +10% di velocità per versione. wins: gare vinte che servono per comprarlo.
+const TURBO = { id: 'turbo', name: 'Turbo', text: 'più velocità' };
+const FUMO = { id: 'fumo', name: 'Fumogeno', text: 'rallenta la polizia vicina' };
+const SLICK = { id: 'slick', name: 'Olio', text: 'rallenta la polizia che ci passa sopra' };
+const CLACSON = { id: 'clacson', name: 'Clacson enorme', text: 'spaventa il rivale che hai davanti' };
 export const BLACK_ITEMS = [
-  { id: 'turbo', tier: 1, price: 400, name: 'Turbo', label: 'Turbo piccolo', text: 'più velocità' },
-  { id: 'turbo', tier: 2, price: 900, name: 'Turbo', label: 'Turbo grande', text: 'più velocità' },
-  { id: 'fumo', tier: 1, price: 150, name: 'Fumogeno', label: 'Fumogeno', text: 'rallenta la polizia vicina' },
-  { id: 'slick', tier: 1, price: 120, name: 'Olio lubrificante', label: 'Olio lubrificante', text: 'rallenta chi ci passa sopra' },
-  { id: 'clacson', tier: 1, price: 80, name: 'Clacson enorme', label: 'Clacson enorme', text: 'si fa sentire' },
+  { ...TURBO, tier: 1, price: 400, wins: 1, label: 'Turbo piccolo', info: '+10% di velocità' },
+  { ...TURBO, tier: 2, price: 900, wins: 4, label: 'Turbo grande', info: '+20% di velocità' },
+  { ...TURBO, tier: 3, price: 1600, wins: 7, label: 'Turbo esagerato', info: '+30% di velocità' },
+  { ...FUMO, tier: 1, price: 150, wins: 0, label: 'Fumogeno da compleanno', info: 'rallenta la polizia fino a 30 metri', range: 30, slow: 0.45 },
+  { ...FUMO, tier: 2, price: 320, wins: 3, label: 'Fumogeno da stadio', info: 'più denso, fino a 40 metri', range: 40, slow: 0.35 },
+  { ...FUMO, tier: 3, price: 600, wins: 6, label: 'Fumogeno Vesuvio', info: 'la polizia quasi si ferma, fino a 50 metri', range: 50, slow: 0.25 },
+  { ...SLICK, tier: 1, price: 120, wins: 0, label: 'Olio lubrificante', info: 'la polizia sbanda per 2 secondi', size: 2.2, secs: 2, color: 0x111111 },
+  { ...SLICK, tier: 2, price: 260, wins: 2, label: 'Olio di frittura', info: 'la polizia sbanda per 3 secondi', size: 2.8, secs: 3, color: 0x9a6a14 },
+  { ...SLICK, tier: 3, price: 500, wins: 5, label: 'Frittura di tre giorni', info: 'la polizia sbanda per 5 secondi', size: 3.4, secs: 5, color: 0x4a2c0a },
+  { ...CLACSON, tier: 1, price: 80, wins: 0, label: 'Clacson enorme', info: 'il rivale rallenta per 2 secondi, fino a 20 metri. Due colpi a gara', range: 20, secs: 2 },
+  { ...CLACSON, tier: 2, price: 220, wins: 2, label: 'Tromba da camion', info: 'il rivale rallenta per 3 secondi, fino a 30 metri. Due colpi a gara', range: 30, secs: 3 },
+  { ...CLACSON, tier: 3, price: 450, wins: 5, label: 'Sirena del traghetto', info: 'il rivale rallenta per 4 secondi, fino a 40 metri. Due colpi a gara', range: 40, secs: 4 },
 ];
+// La versione di un pezzo del cugino; senza 'tier', quella montata sull'auto da corsa (undefined se non c'è).
+export const custom = (id, tier = S.main[id]) => BLACK_ITEMS.find((b) => b.id === id && b.tier === tier);
 export const PATIENCE = 170;          // secondi di attesa di un cliente, nel posto auto e poi sul ponte
 export const PAPPA_COST = 3;
 export const CAR_COLORS = [0xe74c3c, 0x3498db, 0xf1c40f, 0x2ecc71, 0xecf0f1, 0x9b59b6, 0xff8fab];
@@ -64,11 +79,17 @@ export const partLabel = (t, tier) => `${PARTS[t].name} · ${TIER[tier - 1]}`;
 export const productLabel = (id, tier) => `${SHOP_ITEMS[id].name} · ${TIER[tier - 1]}`;
 export const splitKey = (k) => { const [id, tier] = k.split(':'); return [id, Number(tier)]; };
 
-// Incasso per un lavoro: base per qualità, livello del pezzo e reputazione (auto riparate).
-export function jobReward(type, tier) {
-  const rep = Math.min(REPUTATION_MAX, S.cars * REPUTATION_STEP);
-  return Math.round(JOB_REWARD[tier] * (1 + JOB_PER_LEVEL * (PARTS[type].level - 1)) * (1 + rep));
-}
+// Reputazione: lavoro fatto bene, più edificio e oggetti (decor.js).
+export const outsideRep = () => JOBS.reduce((n, j) => n + (S.works[j.id] >= 1 ? j.rep : 0), 0)
+  + DECOR.reduce((n, d) => n + d.rep * Math.min(d.max, S.decor.filter((x) => x.id === d.id).length), 0);
+export const reputation = () => Math.min(100, Math.round(S.rep + outsideRep()));
+export function addRep(n) { S.rep = clamp(S.rep + n, 0, REP_WORK_MAX); }
+
+// Incasso per un lavoro: base per qualità, livello del pezzo e reputazione.
+export const jobReward = (type, tier) => Math.round(JOB_REWARD[tier] * (1 + JOB_PER_LEVEL * (PARTS[type].level - 1)) * (1 + REP_INCOME * reputation()));
+
+// Gare vinte che servono per montare un pezzo sulla propria auto da corsa.
+export const raceWins = (type, tier) => (PARTS[type] ? PARTS[type].wins + tier - 1 : custom(type, tier).wins);
 
 export const newToday = () => ({ cars: 0, sales: 0, laundered: 0, lastPart: null });
 
@@ -79,6 +100,16 @@ export const S = {
   cars: 0,
   xp: 0,                 // punti dell'officina: decidono il livello (progress.js)
   wins: 0,               // gare vinte
+  rep: 0,                // reputazione guadagnata lavorando (0-60); il resto viene da works e decor
+  works: {},             // lavori sull'edificio: id -> quanto è fatto, da 0 a 1
+  decor: [],             // oggetti piazzati: { id, x, z, r, ... }
+  staff: {},             // dipendenti assunti: 'cassiere', 'magazziniere' -> true
+  reorder: false,        // il magazziniere riordina la merce venduta
+  market: null,          // prezzi, notizie e soffiate (market.js)
+  prices: {},            // fascia di prezzo scelta per ogni prodotto, da 0 (sconto) a 4; senza è 2
+  loyal: 0,              // clienti contenti (+) o scocciati (-), da -10 a 10: sposta un po' quanta gente viene
+  boxes: [],             // pacchi consegnati e non ancora sistemati: { items, x, z, ... } (delivery.js)
+  cousin: null,          // il cugino, quando lo si chiama (cousin.js)
   built: [],             // ampliamenti comprati, nell'ordine
   day: 1,
   t: 0,
@@ -89,7 +120,7 @@ export const S = {
   hunger: 40,
   custTimer: 12,
   walkTimer: 10,
-  customers: [],         // auto da riparare: { npc, bay, type, need, state, waited }
+  customers: [],         // auto da riparare: { npc, client, bay, type, need, state, waited, driver, marker }
                          // state: 'arriving' | 'parked' | 'moving' (verso il ponte) | 'waiting' (sul ponte)
   race: null,
   driverHistory: new Set(),
@@ -120,7 +151,7 @@ export const S = {
 
 // Riferimenti agli oggetti 3D e ai personaggi, impostati in main.js.
 export const G = {
-  scene: null, garage: null, city: null, board: null, arch: null, sw: null, stock: null, mainCar: null, cover: null, cousin: null, fish: null, window: null, cat: null, smoke: null,
+  scene: null, garage: null, city: null, board: null, calendar: null, arch: null, sw: null, stock: null, mainCar: null, cover: null, fish: null, window: null, cat: null, smoke: null,
   players: [], npcs: [], modal: null,
   // Stato di Fanta (IA che gira nell'edificio).
   fanta: { path: null, i: 0, wait: 2, stuckT: 0, lastX: 0, lastZ: 0 },
@@ -150,8 +181,7 @@ export function mainReady() {
 }
 
 // Prestazioni dell'auto da corsa: ogni pezzo montato conta, secondo la qualità (0-3).
-export function carPerf() {
-  const m = S.main;
+export function carPerf(m = S.main) {
   return {
     vmax: 24 * (1 + 0.08 * Math.max(0, m.motore - 1)) * (1 + 0.1 * m.turbo) * (1 + 0.005 * (m.cambio + m.iniettori + m.radiatore + m.pompa)),
     accel: 16 * (1 + 0.03 * (m.frizione + m.cambio + m.semiassi + m.iniettori) + 0.01 * m.cerchi),

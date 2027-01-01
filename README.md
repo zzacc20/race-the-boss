@@ -17,7 +17,8 @@ To see the boss without playing for three hours, use the [test game](https://zza
 ## What you do
 
 - **Day (12 minutes):** light the neon arch to open, repair customers' cars, stock the shop shelves, buy parts and launder the race money.
-- **Growth:** levels, race wins and clean money unlock 16 parts, 22 shop products in three qualities, and 8 expansions to the site.
+- **Growth:** levels, race wins and clean money unlock 16 parts, 22 shop products in three qualities, and 8 expansions to the site. You can also hire staff, paint the walls, decorate the yard and set your own prices.
+- **Market:** part prices change every day. Read the newspaper on the tablet, or buy a tip from the boss, and stock up before prices rise.
 - **Night:** one player races, with Fanta the cat as co-driver. He only says "miao"; the subtitles give the directions.
 - **Carabinieri:** if the shop looks too suspicious, they inspect it. Hide the evidence before they walk in.
 - **The boss:** pay him in clean money, or things get worse one step a day, for 15 steps. The last step ends the game.
@@ -28,13 +29,15 @@ To see the boss without playing for three hours, use the [test game](https://zza
 | --- | --- | --- | --- |
 | Move | WASD | Up / down arrows | Left stick |
 | Look | Mouse | Left / right arrows | Right stick |
-| Interact, choose | E or click | Enter | A / ✕ |
-| Open the tablet | Q | The key next to the period (- or /) | Y / △ |
-| Close a menu | Esc | Backspace | B / ○ |
+| Run | R | M | Press the left stick |
+| Interact, choose | E or click | Enter | A |
+| Open the tablet | Q | The key next to the period (- or /) | Y |
+| Close a menu | Esc | Backspace | B |
 | Accelerate, brake | W, S | Up, down arrows | RT / R2, LT / L2 |
 | Steer | A, D | Left, right arrows | Left stick |
-| Use a trick in a race | Space | Period (.) | X / □ |
-| Horn | F | Comma (,) | Y / △ |
+| Slap, push | Space, F | Period (.), comma (,) | X, RB |
+| Use a trick in a race | Space | Period (.) | X |
+| Horn | F | Comma (,) | Y |
 
 Press any button on a gamepad to activate it. Players 3 and 4 can only use gamepads, so they get them first, then player 2, then player 1. You need at least one gamepad for three players and two for four.
 

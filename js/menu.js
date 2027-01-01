@@ -4,9 +4,10 @@
 //   { cols: [..] }                    intestazione delle colonne di una griglia
 //   { note, bar? }                    testo da leggere, non si sceglie
 //   { label, sub?, action }           voce semplice
-//   { label, sub?, cells: [..] }      riga con più pulsanti: { label, sub?, action, lock?, dim?, ok? }
+//   th: classe della figurina (thumbs.js). chip: etichetta colorata. five: riga con cinque pulsanti sotto al nome.
+//   { label, sub?, cells: [..] }      riga con più pulsanti: { label, sub?, action, lock?, dim?, ok?, plain? }
 // key: nome fisso della voce, così la scelta la segue se la lista cambia. info: spiegazione in fondo.
-// bar: da 0 a 1. lock: non si può scegliere. dim: si vede spento ma si può provare (es. mancano i soldi).
+// plain: testo da confrontare, non un pulsante. bar: da 0 a 1. lock: non si può scegliere. dim: si vede spento ma si può provare (es. mancano i soldi).
 import { G } from './state.js';
 import { buttonName } from './pad.js';
 
@@ -65,24 +66,27 @@ export function renderMenu(p) {
     const cell = (it, c, i, j, cls) => {
       const on = !m.onTabs && m.key !== null && i === m.row && j === m.col;
       const free = c.action && !c.lock;
-      return `<div class="${cls}${on ? ' sel' : ''}${c.lock ? ' lock' : ''}${c.dim ? ' dim' : ''}${c.ok ? ' ok' : ''}"${free ? ` data-r="${i}" data-c="${j}"` : ''}>${c.label}${c.sub ? `<small>${c.sub}</small>` : ''}</div>`;
+      return `<div class="${cls}${on ? ' sel' : ''}${c.lock ? ' lock' : ''}${c.dim ? ' dim' : ''}${c.ok ? ' ok' : ''}${c.plain ? ' plain' : ''}"${free ? ` data-r="${i}" data-c="${j}"` : ''}>${c.label}${c.sub ? `<small>${c.sub}</small>` : ''}</div>`;
     };
     const bar = (it) => (it.bar === undefined ? '' : `<div class="mbar${it.bar < 0.3 && it.key ? ' low' : ''}"><i style="width:${Math.round(it.bar * 100)}%"></i></div>`);
     const rows = m.items.map((it, i) => {
       if (it.head) return `<div class="mhd">${it.head}</div>`;
-      if (it.cols) return `<div class="mg mcols"><div class="mgn"></div>${it.cols.map((c) => `<div class="mc">${c[0].toUpperCase()}${c.slice(1)}</div>`).join('')}</div>`;
+      const th = it.th ? `<i class="th ${it.th}"></i>` : '', chip = it.chip ? `<em class="chip ${it.chip[1]}">${it.chip[0]}</em>` : '';
+      if (it.cols) return `<div class="mg mcols${it.five ? ' five' : ''}">${it.five ? '' : '<div class="mgn"></div>'}${it.cols.map((c) => `<div class="mc">${c[0].toUpperCase()}${c.slice(1)}</div>`).join('')}</div>`;
       if (it.note) return `<div class="mnote">${it.note}${bar(it)}</div>`;
       if (!it.cells) return cell(it, it, i, 0, 'mi');
-      return `<div class="mg"><div class="mgn">${it.label}${it.sub ? `<small>${it.sub}</small>` : ''}${bar(it)}</div>${it.cells.map((c, j) => cell(it, c, i, j, 'mc')).join('')}</div>`;
+      return `<div class="mg${it.five ? ' five' : ''}${it.hot ? ' hot' : ''}"><div class="mgn${th ? ' pic' : ''}">${th}<div>${it.label}${chip}${it.sub ? `<small>${it.sub}</small>` : ''}${bar(it)}</div></div>${it.cells.map((c, j) => cell(it, c, i, j, 'mc')).join('')}</div>`;
     });
     const f = focused(m);
     const info = (f && (f.info || m.items[m.row].info)) || '';
+    // Nelle griglie lo spazio della spiegazione resta anche se è vuota: così i pulsanti non si spostano sotto il mouse.
+    const grid = m.items.some((it) => it.cols);
     html =
       `<div class="mtop"><span class="mt">${typeof m.title === 'function' ? m.title() : m.title}</span><span class="mx" data-close>✕</span></div>` +
       (m.head ? `<div class="mstat">${m.head()}</div>` : '') +
-      (m.tabs ? `<div class="mtabs${m.onTabs ? ' on' : ''}">${m.tabs().map((t) => `<div class="mtab${t.id === m.tab ? ' now' : ''}" data-tab="${t.id}">${t.name}${t.badge ? `<b>${t.badge}</b>` : ''}</div>`).join('')}</div>` : '') +
+      (m.tabs ? `<div class="mtabs${m.onTabs ? ' on' : ''}">${m.tabs().map((t) => `<div class="mtab${t.id === m.tab ? ' now' : ''}" data-tab="${t.id}">${t.icon ? `<i>${t.icon}</i>` : ''}${t.name}${t.badge ? `<b>${t.badge}</b>` : ''}</div>`).join('')}</div>` : '') +
       `<div class="mbody">${rows.join('')}</div>` +
-      (m.tabs || info ? `<div class="minfo">${info}</div>` : '') +
+      (m.tabs || grid || info ? `<div class="minfo">${info}</div>` : '') +
       `<div class="mhint">${hint(p)}</div>`;
   }
   if (html === p.menuHtml) return;
@@ -90,6 +94,9 @@ export function renderMenu(p) {
   p.menuHtml = html;
   p.menuEl.innerHTML = html;
   p.menuEl.classList.toggle('tablet', !!(m && m.tabs));
+  // Aspetto della pagina: 'shop' (vetrina chiara) o 'news' (giornale).
+  const look = (m && m.look && m.look(m)) || '';
+  for (const l of ['shop', 'news']) p.menuEl.classList.toggle(l, look === l);
   p.menuEl.classList.toggle('wide', !!(m && m.items.some((it) => it.cols)));
   if (body(p)) body(p).scrollTop = top;
 }
@@ -154,13 +161,16 @@ export function setTab(p, id, onTabs = false) {
 
 // Esegue la voce scelta; sulle pagine scende nella lista.
 function choose(p) {
-  const m = p.menu;
+  const m = p.menu, was = m.key;
+  if (performance.now() < (m.hold || 0)) return;
   if (m.onTabs) m.onTabs = false;
   else {
     const c = focused(m);
     if (c) c.action();
   }
   renderMenu(p);
+  // La voce appena usata non si può più scegliere e si è passati alla prossima: un doppio tocco non deve usare anche quella.
+  if (p.menu === m && m.key !== was) m.hold = performance.now() + 450;
 }
 
 // ---------- mouse (giocatore 1, mouse.js) ----------

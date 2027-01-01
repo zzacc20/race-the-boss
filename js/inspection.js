@@ -6,9 +6,10 @@ import { sendTo, addPerson, addCar, carToStall, carAway } from './traffic.js';
 import { siren } from './audio.js';
 import { openParts } from './progress.js';
 import { closeCounter } from './menu.js';
-import { S, G, DAY_LEN, PARTS, CUSTOM, CUSTOM_LABEL, INSPECTION_AT, pick, clamp, toast, fanta } from './state.js';
+import { S, G, DAY_LEN, PARTS, CUSTOM, custom, INSPECTION_AT, pick, clamp, splitKey, toast, fanta } from './state.js';
 import { refreshMain, showPaper } from './race.js';
 import { startGame } from './minigame.js';
+import { sendCousinAway } from './cousin.js';
 
 const WARN = 45;          // secondi per nascondere tutto prima che entrino
 const LOOK = 4;           // quanto guardano ogni cosa
@@ -20,10 +21,10 @@ const PER_MISTAKE = 10;   // ...meno questo per ogni cosa che non va
 
 // Dove si fermano i due carabinieri e dove guardano.
 const desk = LAYOUT.counterStand;
-const COUNTER = { at: [{ ...desk }, { x: desk.x - 1.1, z: desk.z + 1 }], face: -Math.PI / 2 };
+const COUNTER = { at: [{ ...desk }, { x: desk.x - 1.1, z: desk.z + 1.1 }], face: -Math.PI / 2 };
 const STOPS = {
-  car: { label: 'l’auto da corsa', at: [{ x: -7.5, z: 0.7 }, { x: -6.2, z: 1.1 }], face: 0 },
-  parts: { label: 'i ricambi in magazzino', at: [{ x: 7.7, z: -16.6 }, { x: 9.3, z: -16.4 }], face: 0 },
+  car: { label: 'l’auto da corsa', at: LAYOUT.checkCar, face: 0 },
+  parts: { label: 'i ricambi in magazzino', at: LAYOUT.checkParts, face: 0 },
   cash: { label: 'la cassa', ...COUNTER },
   coffee: COUNTER,
 };
@@ -43,7 +44,7 @@ function exposed() {
 }
 
 // ---------- stato, per gli altri moduli ----------
-// Da quando scatta l'avviso il cugino non c'è.
+// Da quando scatta l'avviso il cugino se ne va e non risponde (cousin.js).
 export const inspectionOn = () => !!S.inspection;
 export const officersInside = () => !!S.inspection && S.inspection.stage !== 'warn';
 export const asking = () => !!S.inspection && S.inspection.stage === 'ask';
@@ -77,7 +78,7 @@ function goTo(I, stop) {
 // Scendono dall'auto parcheggiata nel cortile.
 function makeOfficerNPC(i) {
   const { x, z } = S.inspection.car.obj.position;
-  return addPerson(M.makeOfficer(), x - 0.9 + i * 1.5, z - 1.5, { speed: 2.4 });
+  return addPerson(M.makeOfficer(), x - 0.9 + i * 1.5, z - 1.5, { speed: 3.2 });
 }
 
 // ---------- svolgimento ----------
@@ -89,10 +90,10 @@ function begin() {
     questions: ['cars', pick(S.today.lastPart ? ['sales', 'part'] : ['sales'])],
   };
   carToStall(S.inspection.car, STALLS.find((s) => s.kind === 'vip'));
-  G.cousin.visible = false;
+  sendCousinAway('');
   siren();
   fanta('*miao!!* Carabinieri!');
-  toast('Il cugino se l’è svignata. Auto: telo. Pezzi: botola. Soldi sporchi: cassaforte.');
+  toast('Nascondete tutto. Auto: telo. Pezzi: botola. Soldi sporchi: cassaforte.');
 }
 
 function note(ok, text) {
@@ -107,16 +108,16 @@ const CHECKS = {
     const parts = customParts();
     if (!parts.length) return note(true, 'Auto da corsa: di serie. Stavolta sul serio.');
     if (S.covered) return note(true, 'Auto da corsa: sotto un telo. «È una sorpresa per mia suocera.»');
-    const t = pick(parts);
+    const t = pick(parts), name = custom(t).label;
     S.main[t] = 0;
     refreshMain();
-    toast(`I carabinieri hanno sequestrato: ${CUSTOM_LABEL[t]}.`);
-    note(false, `Auto da corsa: in bella vista. Sequestrato: ${CUSTOM_LABEL[t]}.`);
+    toast(`I carabinieri hanno sequestrato: ${name}.`);
+    note(false, `Auto da corsa: in bella vista. Sequestrato: ${name}.`);
   },
   parts() {
     const keys = looseParts();
     if (!keys.length) return note(true, 'Ricambi: tutti con lo scontrino. Perfino le viti.');
-    const names = keys.map((k) => CUSTOM_LABEL[k.split(':')[0]]);
+    const names = keys.map((k) => custom(...splitKey(k)).label);
     for (const k of keys) S.inv[k] = 0;
     toast(`I carabinieri hanno sequestrato i pezzi: ${names.join(', ')}.`);
     note(false, `Ricambi senza fattura, tutti sequestrati: ${names.join(', ')}.`);
@@ -179,7 +180,7 @@ function finish() {
   S.suspicion = clamp(before - RELIEF + PER_MISTAKE * I.mistakes, 0, 100);
   const change = Math.round(S.suspicion - before);
   closeCounter();
-  for (const p of G.players) p.game = null;
+  for (const p of G.players) if (p.game && !p.game.work && !p.game.mount) p.game = null;
 
   I.stage = 'leave';
   const { x, z } = I.car.obj.position;
@@ -201,7 +202,8 @@ export function updateInspection(dt) {
   const next = () => (I.stops.length ? goTo(I, I.stops.shift()) : nextQuestion());
   switch (I.stage) {
     case 'warn':
-      if (I.t <= 0) {
+      // Scendono quando l'auto è parcheggiata. Se resta bloccata nel traffico, dopo un po' scendono lo stesso.
+      if (I.t <= 0 && (I.car.idle || I.t < -30)) {
         I.officers = [makeOfficerNPC(0), makeOfficerNPC(1)];
         toast('I carabinieri sono scesi dall’auto. Al banco potete offrire un caffè.');
         next();
@@ -229,7 +231,6 @@ export function updateInspection(dt) {
       if (!I.officers.some((n) => G.npcs.includes(n))) {
         carAway(I.car);
         S.inspection = null;
-        G.cousin.visible = true;
       }
       break;
   }

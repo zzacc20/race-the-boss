@@ -14,30 +14,35 @@ You choose the shop's name on the start screen. It lights up in neon on the arch
 
 | Place | What is there |
 | --- | --- |
-| Garage | The lifts, the cousin, Fanta's bowl |
-| Shop | Shelves, counter, safe |
+| Garage | The lifts, the calendar, the screen with today's deliveries |
+| Shop | Shelves, checkout, safe, Fanta's bowl |
 | Passage | Joins the garage, the shop and the storeroom |
 | Storeroom | Your stock, and the floor hatch |
-| Unloading area | Where the delivery van stops |
-| Courtyard | Parking, the arch and its switch |
+| Unloading area | Where the delivery van leaves your parcels |
+| Courtyard | Parking, flower beds, the arch and its switch |
 
 You can walk anywhere on the site, but not onto the road.
 
-**Parking.** Five angled spaces are for cars waiting for a lift. Seven are for shop customers, and one is reserved for visitors you would rather not have.
+**Parking.** Six spaces in front of the shop are for shoppers. Five on the right are for cars waiting for a lift, and one is reserved for visitors you would rather not have. Lanes are one-way, and cars take turns to manoeuvre.
+
+**Running.** Press the left stick (or R for player 1, M for player 2) to run until you stop.
 
 ## The tablet
 
-Each player has a tablet and can open it anywhere on the site. Press Q (player 1), the key next to the period (player 2) or Y / △ on a gamepad.
+Each player has a tablet and can open it anywhere on the site. Press Q (player 1), the key next to the period (player 2) or Y on a gamepad.
 
 | Page | What it is for |
 | --- | --- |
-| Lavori | Cars to serve, how long they will wait, orders on the van, your level, cat food |
-| Pezzi | Parts from the regular market |
-| Scaffali | Products for the shop shelves |
-| Cugino | Custom parts from the black market |
-| Ampliamenti | Expansions |
+| Lavori | Cars to serve, how long they will wait, orders and parcels, your level and reputation, cat food |
+| Ricambi | Parts from the regular market |
+| Bottega | Buy products for the shelves, or set their prices |
+| Cugino | Call the cousin and read his price list |
+| Locale | Staff, improvements and expansions |
+| Giornale | Price news, today's market and the tips you bought |
 
 The number next to *Lavori* is how many cars still need a part ordered. Each tablet remembers its last page. During a power cut it has no Wi-Fi, so you cannot order.
+
+On *Ricambi* and *Bottega* you can choose to order 1, 3 or 6 at a time. One item a day is 30% off.
 
 ## Growing the garage
 
@@ -56,9 +61,9 @@ Three things move the game forward: the garage's level, race wins and clean mone
 | 7 | 800 | Orgoglio del quartiere |
 | 8 | 1150 | Istituzione cittadina |
 
-**Race wins.** They unlock the *da corsa* quality and the larger expansions.
+**Race wins.** They unlock the *da corsa* quality, the larger expansions and the parts for your own race car.
 
-**Clean money.** It pays for expansions, on the tablet under *Ampliamenti*. They are built at once.
+**Clean money.** It pays for expansions, on the tablet under *Locale*. They are built at once, and the dividing wall disappears.
 
 | Expansion | Level | Race wins | Price | What you get |
 | --- | --- | --- | --- | --- |
@@ -66,12 +71,44 @@ Three things move the game forward: the garage's level, race wins and clean mone
 | Fifth shelf | 3 | 0 | 1000 € | One more shelf |
 | Garage hall | 3 | 1 | 4000 € | A larger garage with a second customer lift |
 | Third tier | 4 | 0 | 3000 € | Nine items per shelf instead of six |
-| Second shop room | 5 | 3 | 8000 € | A larger shop with two more shelves; it replaces four parking spaces |
+| Second shop room | 5 | 3 | 8000 € | A larger shop with two more shelves, on the empty lot next door |
 | Third customer lift | 6 | 4 | 10000 € | Needs the garage hall |
 | Two more shelves | 7 | 5 | 9000 € | Needs the second shop room |
 | Light totem | 8 | 7 | 15000 € | Customers arrive 25% more often |
 
-More lifts bring more cars, and more shelves bring more walk-in customers.
+More lifts bring more cars, and more shelves bring more walk-in customers. The flow also grows with the garage's level and with the number of players.
+
+### Reputation
+
+Reputation goes from 0 to 100. Each point adds 0.8% to what car owners pay and brings slightly more customers.
+
+- **Work, up to 60 points:** +2 for fitting exactly what the customer asked for, +1 for something better, -4 for something worse. You lose 2 when a car leaves unrepaired and 1 when a shopper gets tired of queuing.
+- **Improvements, up to 40 points:** buy them on the tablet under *Locale*.
+
+| Improvement | Price | Points |
+| --- | --- | --- |
+| Paint the garage, the shop or the storeroom | 250, 250, 200 € | 3, 3, 2 |
+| New asphalt | 1800 € | 5 |
+| Potted plant, up to 4 | 40 € | 1 each |
+| Flower box, up to 3 | 90 € | 2 each |
+| Bench, up to 2 | 120 € | 2 each |
+| Street lamp, up to 4 | 180 € | 1 each |
+| Fountain | 900 € | 4 |
+| Statue of Fanta | 1500 € | 5 |
+| Billboard, up to 2 | 450 € | 0, but 10% more shoppers each |
+| Discount sign | 150 € | 0, but 15% more shoppers while a product is discounted |
+| Inflatable tube man, up to 2 | 600 € | 0, but 12% more shoppers each |
+
+After buying paint, stand at the wall and hold interact. Objects appear in your hands: walk to a free spot and press interact to place them. You can move them later.
+
+### Staff
+
+You can hire staff from level 2. They work while the sign is on, and you pay them every morning in clean money. If you cannot pay, they leave.
+
+| Role | Daily wage | What they do |
+| --- | --- | --- |
+| Cashier | 50 € | Serves the queue at the checkout |
+| Storekeeper | 70 € | Stores parcels, fills the shelves and, if you turn it on, reorders what you sell |
 
 ## The day
 
@@ -84,13 +121,29 @@ The switch next to the arch starts and ends the working day.
 
 ### Repairing customers' cars
 
-1. A message says which part the arriving car needs and the lowest quality the customer accepts. The car drives to a free lift, or parks and waits for one.
-2. Order that part on the tablet: the *Lavori* page lists every car with its own order button. A van delivers orders in about 20 seconds, and you can use them as soon as it unloads.
-3. Fit it at the lift to get paid.
+1. A message says who is arriving, which part they need and in which quality. The car drives to a free lift, or parks and waits for one. The owner gets out and waits beside it.
+2. Order that part on the tablet: the *Lavori* page lists every car with its own order button. A van leaves a parcel in the unloading area in about 20 seconds.
+3. Carry the parcel to the storeroom shelves. Now you can use what is inside.
+4. Check the car at the lift. A thin ring shows the part to change, and the menu compares the three qualities. Choose one to take it in your hands.
+5. Carry it to the place on the car where it belongs, marked by a circle on the floor: the bonnet, a wheel, under the car or the exhaust. Press interact, then press the 4 to 6 buttons shown, in order. A mistake moves you back one step. A job without mistakes earns a 10% tip.
 
-Customers leave after waiting 170 seconds in the car park, or another 170 on the lift. As the garage grows, they ask for better quality.
+You can tell what people want from who they are:
 
-Pay depends on the quality you fit: 120 € for *pezzotto*, 200 € for *originale* and 380 € for *da corsa*. It rises by 10% for each level of the part above the first, and by 2% for each car you have repaired, up to 80%.
+| Customer | Wants |
+| --- | --- |
+| Broke student, stingy shopkeeper | Pezzotto |
+| Careful pensioner, taxi driver | Originale |
+| Sunday racer, in a striped car with a spoiler | Da corsa |
+
+Ordinary cars mostly need repairs, such as brakes, tyres and exhausts. Only Sunday racers ask for racing parts, and only once you have unlocked one.
+
+Customers leave after waiting 170 seconds in the car park, or another 170 on the lift.
+
+Pay depends on the quality they asked for: 120 € for *pezzotto*, 200 € for *originale* and 380 € for *da corsa*. It rises by 10% for each level of the part above the first, and with your reputation, up to 80%. A better part earns no more; a worse one earns only 60% of its own price.
+
+### Selling in the shop
+
+Shoppers take one item from a shelf and queue at the checkout. Stand behind the counter and press interact to serve the first in line. After 75 seconds they leave the item and go.
 
 ### The three qualities
 
@@ -158,19 +211,42 @@ If you have less than 30 €, the tablet offers a 100 € emergency grant once a
 
 ### Preparing the race car
 
-The car can race once it has an engine, brakes, shock absorbers and an exhaust. It already has *pezzotto* brakes, so the cheapest way to get ready costs 120 €. The other parts are optional and make it faster or easier to drive.
+The car can race once it has an engine, brakes, shock absorbers and an exhaust. It already has *pezzotto* brakes, so the cheapest way to get ready costs 120 €. The other parts are optional and make it faster or easier to drive. The menu at the lift shows what changes before you fit a part.
 
-The cousin sells custom parts on the black market (*mercato nero*), on the tablet's *Cugino* page. He only takes dirty money and hands the parts over at once.
+Race wins unlock the parts for your own car. The basic four start at 0 wins in *pezzotto*, 1 in *originale* and 2 in *da corsa*. Each later part starts higher, up to 10 wins for the racing gearbox.
 
-| Custom part | Price | Effect |
-| --- | --- | --- |
-| Small turbo | 400 € | Higher top speed |
-| Large turbo | 900 € | Even higher top speed |
-| Smoke | 150 € | Slows police close behind you |
-| Oil slick | 120 € | Slows police that drive over it |
-| Huge horn | 80 € | Louder horn, no other effect yet |
+The cousin sells custom parts on the black market (*mercato nero*). Call him from the tablet's *Cugino* page: he comes to the storeroom, next to the floor hatch, and waits 90 seconds. He sells only in person and only takes dirty money. Above 70% suspicion he does not come.
 
-If both smoke and oil are fitted, the trick button uses smoke.
+Each part comes in three versions. The stronger ones need race wins.
+
+| Custom part | Version 1 | Version 2 | Version 3 |
+| --- | --- | --- | --- |
+| Turbo: higher top speed | 400 €: +10% | 900 €: +20% | 1600 €: +30% |
+| Smoke: slows police close behind you | 150 €: up to 30 m | 320 €: up to 40 m, thicker | 600 €: up to 50 m, thickest |
+| Oil slick: slows police that drive over it | 120 €: 2 seconds | 260 €: 3 seconds | 500 €: 5 seconds |
+| Huge horn: scares the rival ahead, who drops to half speed | 80 €: 2 seconds, up to 20 m | 220 €: 3 seconds, up to 30 m | 450 €: 4 seconds, up to 40 m |
+
+If both smoke and oil are fitted, the trick button uses smoke. The horn has its own button and works twice per race. A hint appears at the top of the screen when the rival is in range. Honking out of range does not count.
+
+### Setting prices
+
+Each product has five price levels: *sconto*, *buono*, *giusto*, *caro* and *esoso*. Set them on the tablet or at the shelf, where you also see what the product costs to buy. Cheaper goods make customers happy, and happy customers bring more people. Expensive goods earn more per sale, but some people refuse and complain. When something is scarce, they accept higher prices.
+
+To refill a shelf, prepare a crate at the storeroom shelves and carry it there. The storekeeper can do it for you.
+
+### The market
+
+Buying prices change every day. The newspaper announces two rises or falls a day, and three out of four come true. Selling prices follow the market, so goods bought before a rise are worth more.
+
+When the boss visits, he sells two tips at the counter. Buy them before you pay him. They always come true, they are stronger than the news and they never appear in the paper.
+
+### People
+
+Customers speak in bubbles. A green border means they are happy, a red one that they are annoyed.
+
+You can slap or push anyone in front of you. Customers only grumble, but after three slaps they leave. The boss adds 100 € to your bill and a Carabiniere adds 3% suspicion.
+
+At the lift you can also try to steal a part from the customer's car. The more it is worth, the higher the risk. A teammate standing next to the customer halves it. If you are caught, you lose the customer, 5 reputation and gain 6% suspicion.
 
 ## The night
 
@@ -184,9 +260,9 @@ The race is two laps against one rival.
 | Second | 350 € in dirty money |
 | Caught by the police | Nothing |
 
-Each win makes the next rival faster and raises both prizes by 6%, up to the tenth win.
+Each win raises both prizes by 6% and makes the next rival faster, up to the tenth win. The rival starts at 18 to 21 m/s and gains 1.4 m/s per win. Losing does not make the rival faster, so if you fall behind, improve the car and try again. The boss's driver is 15% slower.
 
-**Fanta's directions.** When he is hungry, he sometimes says left instead of right. Feed him at his bowl before night; cat food costs 3 € on the tablet. The minimap is always correct.
+**Fanta's directions.** He sometimes says left instead of right: about one corner in ten, and almost one in two when he is hungry. Feed him at his bowl before night; cat food costs 3 € on the tablet. The minimap is always correct.
 
 **Police.** They appear in about 20% of races. Stay well ahead of them for five seconds and they give up. If they catch you:
 
@@ -234,7 +310,7 @@ The inspection lowers suspicion by 25%. Each problem they find adds 10% back and
 
 ## The boss
 
-He visits on day 15 and every 14 days after that. He waits at the counter for 120 seconds and accepts only clean money, paid in full. He asks for 3000 € the first time and 1000 € more on each visit, up to 8000 €.
+He visits on day 15 and every 14 days after that. He waits at the counter for 120 seconds and accepts only clean money, paid in full. The amount grows with your garage: 1500 €, plus 400 € for each level above the first, 500 € for each expansion and 500 € for each past visit, up to 15000 €.
 
 If you refuse or run out of time, the amount becomes a debt. From the next day, one step happens every morning until you pay it at the counter. Paying moves you back five steps.
 
@@ -247,7 +323,7 @@ If you refuse or run out of time, the amount becomes a debt. From the next day, 
 | 5 | Broken shop window, fewer walk-in customers | Repair it for 150 € |
 | 6 | Shelves knocked over, goods lost | Stand them up again |
 | 7 | No power: the lifts and the tablets' Wi-Fi stop working | Wait a day |
-| 8 | Your spare parts from the regular market disappear, or 150 € if you have none | Buy them again |
+| 8 | Your spare parts and unopened parcels disappear, or 150 € if you have none | Buy them again |
 | 9 | A player's leg is broken | 3 days on crutches: slow walking, no racing |
 | 10 | All your clean money is taken | Earn it again |
 | 11 | The car's most valuable part is taken | Replace it |
@@ -267,7 +343,10 @@ If he returns while you still owe him, he asks for the debt plus the new payment
 | Officina / Negozio | Garage / Shop |
 | Pezzotto, originale, da corsa | Knock-off, genuine, racing grade |
 | Livello / Gare vinte | Level / Race wins |
-| Ampliamenti | Expansions |
+| Locale / Ampliamenti | Premises / Expansions |
+| Dipendenti, cassiera, magazziniere | Staff, cashier, storekeeper |
+| Abbellimenti, reputazione | Improvements, reputation |
+| Pacco | Parcel |
 | Pezzi da montare / Prodotti da scaffale | Parts to fit / Shelf products |
 | Serve ora | Needed now |
 | Riempi lo scaffale | Fill the shelf |

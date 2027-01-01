@@ -4,13 +4,10 @@ import { LAYOUT } from './world.js';
 import { G, S, resolve } from './state.js';
 import { findPath, isFree } from './nav.js';
 
-// Dove gli piace stare: officina (due volte), negozio, passaggio, cortile, magazzino.
-const PLACES = [[-11, 0, -10, 10], [-11, 0, -10, 10], [7, 19, -10, 0.5], [2, 5, -10, 4], [3, 34, 4, 12.5], [-10, 20, -16.5, -12]];
-
 function pickTarget() {
-  if (S.hunger > 55 && Math.random() < 0.7) return { x: LAYOUT.bowl.x + 0.9, z: LAYOUT.bowl.z };
+  if (S.hunger > 55 && Math.random() < 0.7) return { x: LAYOUT.bowl.x - 0.9, z: LAYOUT.bowl.z };
   for (let k = 0; k < 40; k++) {
-    const [x0, x1, z0, z1] = PLACES[Math.floor(Math.random() * PLACES.length)];
+    const [x0, x1, z0, z1] = LAYOUT.roam[Math.floor(Math.random() * LAYOUT.roam.length)];
     const x = x0 + Math.random() * (x1 - x0), z = z0 + Math.random() * (z1 - z0);
     if (isFree(x, z)) return { x, z };
   }

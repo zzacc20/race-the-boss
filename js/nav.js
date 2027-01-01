@@ -2,7 +2,7 @@
 // Gli ostacoli sono quelli di world.js, quindi un ampliamento o un mobile nuovo non richiede altro.
 import { OBST, STALLS } from './world.js';
 
-const CELL = 0.5, X0 = -42, Z0 = -27, W = 172, H = 90;   // x da -42 a 44, z da -27 a 18
+const CELL = 0.5, X0 = -60, Z0 = -32, W = 244, H = 118;  // x da -60 a 62, z da -32 a 27
 const MARGIN = 0.42;                                     // ingombro di una persona
 let grid = null;
 
@@ -20,7 +20,7 @@ function build() {
     for (let i = 0; i < W; i++) {
       const x = cx(i), z = cz(j);
       // Le strade non si attraversano a piedi.
-      const road = z > 17.3 || x > 42.4 || (z < -18.4 && x > 2);
+      const road = z > 26.7 || x > 61.6 || (z < -20.2 && x > 4);
       const box = OBST.some((b) => !b.players && x > b.x0 - MARGIN && x < b.x1 + MARGIN && z > b.z0 - MARGIN && z < b.z1 + MARGIN);
       const stall = STALLS.some((s) => {
         const dx = x - s.x, dz = z - s.z, c = Math.cos(s.h), n = Math.sin(s.h);

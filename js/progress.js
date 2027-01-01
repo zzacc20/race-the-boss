@@ -1,7 +1,7 @@
 // Progressione: punti e livelli, gare vinte, ampliamenti dell'edificio.
-import { S, G, toast, fanta } from './state.js';
-import { PARTS, PART_TYPES, SHOP_ITEMS, SHOP_TYPES, LEVELS, UPGRADES } from './catalog.js';
-import { buildUpgrade, STALLS } from './world.js';
+import { S, G, BLACK_ITEMS, raceWins, toast, fanta } from './state.js';
+import { PARTS, PART_TYPES, TIER, SHOP_ITEMS, SHOP_TYPES, LEVELS, UPGRADES } from './catalog.js';
+import { buildUpgrade } from './world.js';
 import { navChanged } from './nav.js';
 
 const NEWS = 10;   // secondi: le novità sono lunghe da leggere
@@ -28,10 +28,24 @@ export function addXp(n) {
   toast(news.length ? `Novità sul tablet: ${news.join(', ')}.` : 'Novità sul tablet, tra gli ampliamenti.', null, NEWS);
 }
 
+// Pezzi dell'auto da corsa che si sbloccano alla vittoria numero n.
+export const unlocksAt = (n) => [
+  ...PART_TYPES.filter((t) => !PARTS[t].customersOnly).flatMap((t) => [1, 2, 3].filter((q) => raceWins(t, q) === n).map((q) => `${PARTS[t].name} ${TIER[q - 1]}`)),
+  ...BLACK_ITEMS.filter((b) => b.wins === n).map((b) => b.label),
+];
+
+// Lo stesso elenco in poche parole.
+export function unlockText(n) {
+  const all = unlocksAt(n);
+  return all.length > 4 ? `${all.slice(0, 3).join(', ')} e altri ${all.length - 3}` : all.join(', ');
+}
+
 export function addWin() {
   S.wins++;
-  const news = S.wins <= level() ? namesAt(S.wins) : [];
-  toast(`Gare vinte: ${S.wins}.${news.length ? ` Qualità da corsa sbloccata: ${news.join(', ')}.` : ''}`, null, NEWS);
+  const news = unlocksAt(S.wins);
+  toast(`Gare vinte: ${S.wins}.${news.length ? ` Sbloccati per la vostra auto: ${news.join(', ')}.` : ''}`, null, NEWS);
+  const shop = S.wins <= level() ? namesAt(S.wins) : [];
+  if (shop.length) toast(`Da vendere in qualità da corsa: ${shop.join(', ')}.`, null, NEWS);
 }
 
 // ---------- ampliamenti ----------
@@ -53,12 +67,6 @@ export function build(id) {
   S.built.push(id);
   for (const sh of buildUpgrade(G.garage, id)) S.shelves.push({ ...sh, items: [], fallen: false });
   navChanged();
-  // Auto rimaste dove ora c'è la seconda sala: il carro attrezzi è già passato.
-  for (const n of G.npcs.filter((x) => x.stall && !STALLS.some((s) => s.id === x.stall))) {
-    G.garage.remove(n.obj);
-    G.npcs = G.npcs.filter((x) => x !== n);
-    for (const p of G.npcs) if (p.car === n) { p.car = null; p.home = { x: -34, z: 15.5 }; }
-  }
 }
 
 export function buyUpgrade(u) {

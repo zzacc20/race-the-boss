@@ -7,69 +7,96 @@ export const ORIGIN = { x: 400, z: 0 };
 // ---------- LAYOUT: il locale di partenza è descritto qui; gli ampliamenti sono in EXTRA, più sotto ----------
 // Comprando un ampliamento, LAYOUT.bays, LAYOUT.shelves e LAYOUT.bounds crescono durante la partita.
 //
-//   zona scarico | strada in alto  ------------------------- fork (x 47)
-//   magazzino  (x -12..30, z -18.4..-11)                        |
-//   officina | passaggio | negozio | posti in alto | lisca      | strada a destra
-//   (x -12..1)  (1..6)    (6..20)    (20..32)     (36..41)       |
-//            cortile (z 1.5..13.6)                              |
-//   marciapiede, arco al neon (x 8.5..17.5) ------- strada in basso
+//   zona scarico | strada in alto (z -31..-20.6) ------------------------------- incrocio
+//   magazzino  (x -20..39, z -20..-11)                                              |
+//   officina  | passaggio | negozio | lotto libero |  corsie   | attesa | uscita -> | strada a destra
+//   (x -20..0)  (0..7)      (7..25)    (25..39)      (41..50)   (53..57)            | (x 62..72)
+//     z -11..13             z -11..3  una fila di posti dritti davanti (z 6.6)      |
+//   aiuole da arredare (z 17..22), arco al neon (x 4.5..17.5, z 22) -- strada in basso (z 27..37)
 export const LAYOUT = {
   // Dove possono camminare i giocatori: muri, recinti e strade li fermano prima (OBST).
-  bounds: { minX: -11.2, maxX: 41, minZ: -25.4, maxZ: 13.5 },
+  bounds: { minX: -19.2, maxX: 61.4, minZ: -30.4, maxZ: 21.5 },
   // Ponti: 'main' = auto da corsa, 'cust...' = auto dei clienti.
   bays: [
-    { id: 'main', x: -7.5, z: -4 },
-    { id: 'cust', x: -3.5, z: -4 },
+    { id: 'main', x: -14, z: -4.5 },
+    { id: 'cust', x: -7, z: -4.5 },
   ],
-  cousin: { x: -10.9, z: 1 },           // appoggiato al muro dell'officina
-  counter: { x: 17.6, z: -0.6 },        // girato verso l'ingresso (-x)
-  counterStand: { x: 16, z: -0.6 },     // dove sta chi è al banco
+  cousin: { x: -3.4, z: -14 },          // dove aspetta il cugino, in magazzino, quando lo si chiama
+  cousinFrom: { x: -18.5, z: -29 },     // arriva dalla zona di scarico
+  counter: { x: 22, z: -1.4 },          // girato verso l'ingresso (-x)
+  counterStand: { x: 20.3, z: -1.2 },   // davanti al banco
+  till: { x: 23.15, z: -1.4 },          // dietro al banco: chi batte gli scontrini
+  // Fila alla cassa, dal primo all'ultimo.
+  queue: [{ x: 20.7, z: -2.7 }, { x: 19.6, z: -3.2 }, { x: 18.5, z: -3.4 }, { x: 17.4, z: -3.4 }, { x: 16.3, z: -3.4 }],
   // Scaffali del negozio. rot = 0 -> fronte verso +z; rot = -PI/2 -> fronte verso -x.
   shelves: [
-    { id: 's1', x: 9, z: -10.2, rot: 0 },
-    { id: 's2', x: 12.6, z: -10.2, rot: 0 },
-    { id: 's3', x: 16.2, z: -10.2, rot: 0 },
+    { id: 's1', x: 10, z: -10.2, rot: 0 },
+    { id: 's2', x: 14, z: -10.2, rot: 0 },
+    { id: 's3', x: 18, z: -10.2, rot: 0 },
   ],
-  bowl: { x: -9.5, z: 5.6 },
-  hatch: { x: 0, z: -14.6 },            // botola nel magazzino: ci si cammina sopra
-  safe: { x: 19.35, z: -3.2 },
-  board: { x: -4.5, z: -10.6 },
-  window: { x: 14.2, z: 1.5 },          // vetrina del negozio, sul cortile
-  shopDoor: { x: 8.5, z: 2.6 },         // appena fuori dalla porta del negozio
-  arch: { x: 13, z: 13.6, w: 9.4 },     // ingresso principale
-  switch: { x: 7, z: 13.25 },           // interruttore dell'insegna
-  plants: [{ x: -11, z: 10.1 }, { x: 19.3, z: 0.9 }, { x: 4.2, z: 12.9 }, { x: 19.6, z: 13 }],
-  calendars: [
-    { x: -9, z: -10.65, color: 0xd94f3d },
-    { x: -1.2, z: -10.65, color: 0x2e86de },
-    { x: 6.9, z: -10.65, color: 0x27ae60 },
-  ],
+  bowl: { x: 21.9, z: 1.3 },            // in negozio, di fianco alla cassa
+  hatch: { x: 1, z: -15.5 },            // botola nel magazzino: ci si cammina sopra
+  safe: { x: 24.2, z: -4.4 },
+  store: { x: -2.7, z: -17.9 },         // dove si sistemano i pacchi
+  board: { x: -10.5, z: -10.75 },
+  calendar: { x: -3.5, z: -10.75 },
+  window: { x: 10.7, z: 3 },            // vetrina del negozio, sul cortile
+  shopDoor: { x: 15.7, z: 4.3 },        // appena fuori dalla porta del negozio
+  arch: { x: 11, z: 22, w: 13 },        // ingresso principale
+  switch: { x: 2.8, z: 21.5 },          // interruttore dell'insegna
+  sidewalk: 24.5,                       // z del marciapiede, da dove arriva chi è a piedi
+  plants: [{ x: -1, z: -10.2 }, { x: 24.2, z: 2.2 }, { x: 0.9, z: 14 }, { x: 19, z: 21.2 }],
+  watchers: [{ x: 13, z: 4.2, h: Math.PI - 0.5 }, { x: 18.6, z: 4.2, h: Math.PI + 0.5 }],   // i due «clienti» del boss
+  // Dove guardano i carabinieri.
+  checkCar: [{ x: -14, z: 0.2 }, { x: -12.4, z: 0.7 }],
+  checkParts: [{ x: 6.3, z: -18 }, { x: 7.9, z: -17.8 }],
+  fires: [[-3, 2], [-10.5, 2], [-17, 3], [-3, -8], [-10.5, 8], [-3, 8.5], [-18, -9], [-10.5, -8.5], [-17.5, 9], [-6, 5]],
+  // Dove gironzola Fanta: officina (due volte), negozio, passaggio, cortile, magazzino.
+  roam: [[-18, -1, -10, 12], [-18, -1, -10, 12], [8, 24, -10, 2], [1, 6, -10, 3], [2, 56, 4.5, 21], [-18, 36, -18, -12]],
+  // Pacchi lasciati dal furgone, lungo il muro del magazzino.
+  drops: [0, 1, 2, 3, 4, 5, 6].map((i) => ({ x: -5.6 + 1.35 * i, z: -21.5 })),
+  overview: { x: 19, y: 62, z: 44 },
 };
 
-// Posti auto. kind: 'shop' per chi compra, 'wait' a lisca per chi aspetta un ponte, 'vip' per boss e carabinieri.
+// Corsie (centro), usate dalle auto (traffic.js) e dalle frecce a terra. Si tiene la destra.
+export const LANE = {
+  enter: 14, leave: 8,            // x: sotto l'arco, dentro e fuori
+  west: 11.5, east: 15,           // z: cortile, verso l'officina e verso l'uscita
+  down: 43, up: 47.5,             // x: a destra, verso l'officina e verso l'uscita
+  exit: -8.5,                     // z: via di uscita
+  bayIn: 5.5, bayOut: 10,         // z: dentro l'officina
+  right: 64.5, bottom: 29.5, top: -28.5, topEast: -23.2,   // strade
+};
+
+// Posti auto, tutti dritti. kind: 'shop' per chi compra, 'wait' per chi aspetta un ponte, 'vip' per boss e carabinieri.
 export const STALLS = [
-  ...[12.6, 15.55, 18.5].map((x, i) => ({ id: `f${i}`, kind: 'shop', area: 'front', x, z: 4.5, h: 0 })),
-  ...[21.7, 24.7, 27.7, 30.7].map((x, i) => ({ id: `n${i}`, kind: 'shop', area: 'north', x, z: -8, h: 0 })),
-  ...[9.2, 5.5, 1.8, -1.9, -5.6].map((z, i) => ({ id: `w${i}`, kind: 'wait', area: 'wait', x: 38.2, z, h: -Math.PI / 4 })),
-  { id: 'vip', kind: 'vip', area: 'vip', x: 24, z: 12.3, h: -Math.PI / 2 },
+  ...[21.5, 25.1, 28.7, 32.3, 35.9, 39.5].map((x, i) => ({ id: `f${i}`, kind: 'shop', x, z: 6.6, h: 0 })),
+  ...[11.5, 7.9, 4.3, 0.7, -2.9].map((z, i) => ({ id: `w${i}`, kind: 'wait', x: 55, z, h: -Math.PI / 2 })),
+  { id: 'vip', kind: 'vip', x: 31, z: 17.4, h: -Math.PI / 2 },
+];
+
+// Dove non si possono piazzare oggetti (decor.js): corsie, porte, lotto della seconda sala. [x0, x1, z0, z1]
+export const KEEP_CLEAR = [
+  [4.5, 18.2, 3, 22], [0, 50.5, 9, 16.6], [41, 62, -11.5, 16.6], [26, 36.5, 16, 18.8], [0.8, 4.5, 2.5, 13.5], [19.4, 41.6, 4, 9],
+  [25, 39, -11.5, 3.4], [4, 160, -31, -20], [-40, 1.5, 1.2, 13], [0, 7, -2.6, 1.6], [1.4, 6.2, -13, -9], [-14, -6, -31, -18], [-20, 4, -31, -20.5],
 ];
 
 // ---------- ampliamenti (stessi id di UPGRADES in catalog.js) ----------
 const EXTRA = {
-  scaffale4: { shelves: [{ id: 's4', x: 10.4, z: -5.4, rot: 0 }] },
-  scaffale5: { shelves: [{ id: 's5', x: 14.2, z: -5.4, rot: 0 }] },
-  capannone: { bays: [{ id: 'cust2', x: -15.2, z: -4 }] },
+  scaffale4: { shelves: [{ id: 's4', x: 11.5, z: -5.6, rot: 0 }] },
+  scaffale5: { shelves: [{ id: 's5', x: 16, z: -5.6, rot: 0 }] },
+  capannone: { bays: [{ id: 'cust2', x: -21, z: -4.5 }] },
   sala: {
     shelves: [
-      { id: 's6', x: 23, z: -10.2, rot: 0 },
-      { id: 's7', x: 26.8, z: -10.2, rot: 0 },
+      { id: 's6', x: 28.5, z: -10.2, rot: 0 },
+      { id: 's7', x: 33, z: -10.2, rot: 0 },
     ],
   },
-  ponte3: { bays: [{ id: 'cust3', x: -19.2, z: -4 }] },
+  ponte3: { bays: [{ id: 'cust3', x: -28, z: -4.5 }] },
   scaffali89: {
     shelves: [
-      { id: 's8', x: 29.3, z: -4.5, rot: -Math.PI / 2 },
-      { id: 's9', x: 25, z: 0.9, rot: Math.PI },
+      { id: 's8', x: 38.2, z: -4, rot: -Math.PI / 2 },
+      { id: 's9', x: 32, z: 2.3, rot: Math.PI },
     ],
   },
   ripiani: {},
@@ -77,8 +104,8 @@ const EXTRA = {
 };
 
 // Dove comincia la giornata ogni giocatore: nel cortile, in riga, rivolti verso l'arco da accendere.
-export const START_HEADING = -2.43;
-export const playerStart = (i) => ({ x: 6.6 - 1.5 * i, z: 2.8 + 1.3 * i });
+export const START_HEADING = -2.84;
+export const playerStart = (i) => ({ x: 5.6 - 1.3 * i, z: 4.6 + 0.5 * i });
 
 // Punto davanti a uno scaffale, dove ci si mette per interagire.
 export function shelfStand(s) {
@@ -93,22 +120,32 @@ const addWallBox = (x0, x1, z0, z1, players = false) => {
   OBST.push(b);
   return b;
 };
-const addBox = (cx, cz, hx, hz) => addWallBox(cx - hx, cx + hx, cz - hz, cz + hz);
+export const addBox = (cx, cz, hx, hz) => addWallBox(cx - hx, cx + hx, cz - hz, cz + hz);
+export function removeBox(b) {
+  const i = OBST.indexOf(b);
+  if (i >= 0) OBST.splice(i, 1);
+}
 
-// Punti d'interazione (raggio in metri).
+// Punti d'interazione (raggio in metri). Pacchi e oggetti piazzati aggiungono i loro durante la partita.
 export const SPOTS = [
-  { id: 'cousin', x: LAYOUT.cousin.x + 1, z: LAYOUT.cousin.z, r: 1.5 },   // solo quando c'è
-  { id: 'counter', x: LAYOUT.counterStand.x, z: LAYOUT.counterStand.z, r: 1.9 },
-  { id: 'bowl', x: LAYOUT.bowl.x, z: LAYOUT.bowl.z + 1.2, r: 1.9 },
-  { id: 'window', x: LAYOUT.window.x - 1.2, z: 0.2, r: 1.5 },   // solo quando la vetrina è rotta
+  { id: 'cousin', x: LAYOUT.cousin.x, z: LAYOUT.cousin.z + 1, r: 1.9 },   // solo quando c'è
+  { id: 'counter', x: LAYOUT.counterStand.x, z: LAYOUT.counterStand.z, r: 1.8 },
+  { id: 'till', x: LAYOUT.till.x, z: LAYOUT.till.z, r: 1.1 },
+  { id: 'bowl', x: LAYOUT.bowl.x - 0.2, z: LAYOUT.bowl.z + 0.3, r: 1.2 },
+  { id: 'window', x: LAYOUT.window.x, z: 1.7, r: 1.5 },   // solo quando la vetrina è rotta
   { id: 'hatch', x: LAYOUT.hatch.x, z: LAYOUT.hatch.z, r: 1.5 },
-  { id: 'safe', x: LAYOUT.safe.x - 1, z: LAYOUT.safe.z, r: 1.4 },
+  { id: 'safe', x: LAYOUT.safe.x - 1, z: LAYOUT.safe.z, r: 1.3 },
   { id: 'switch', x: LAYOUT.switch.x, z: LAYOUT.switch.z - 1, r: 1.8 },
+  { id: 'store', x: LAYOUT.store.x, z: LAYOUT.store.z, r: 2.6 },          // solo con un pacco in mano
+  // Facciate da imbiancare: solo dopo aver comprato la vernice.
+  { id: 'paint:officina', x: 1.3, z: -6, r: 2 },
+  { id: 'paint:negozio', x: 12.9, z: 4.4, r: 1.6 },
+  { id: 'paint:magazzino', x: 0.5, z: -22.6, r: 2.2 },
 ];
 
 function placeBay(b) {
   addBox(b.x, b.z, 1.4, 2.8);
-  SPOTS.push({ id: `bay:${b.id}`, x: b.x, z: 0.4, r: 2.4 });
+  SPOTS.push({ id: `bay:${b.id}`, x: b.x, z: b.z + 4.4, r: 2.9 });
 }
 function placeShelf(s) {
   const quarter = Math.abs(Math.abs(s.rot) - Math.PI / 2) < 0.01;
@@ -118,20 +155,20 @@ function placeShelf(s) {
 }
 LAYOUT.bays.forEach(placeBay);
 LAYOUT.shelves.forEach(placeShelf);
-addBox(LAYOUT.cousin.x, LAYOUT.cousin.z, 0.3, 0.35);
-addBox(LAYOUT.counter.x + 0.25, LAYOUT.counter.z, 0.8, 1.6);
+addBox(LAYOUT.counter.x, LAYOUT.counter.z, 0.6, 1.75);           // banco...
+addBox(LAYOUT.counter.x + 2.2, LAYOUT.counter.z, 0.3, 1.7);      // ...e mobile alle spalle
 addBox(LAYOUT.safe.x, LAYOUT.safe.z, 0.4, 0.45);
 addBox(LAYOUT.switch.x, LAYOUT.switch.z, 0.3, 0.2);
 for (const p of LAYOUT.plants) addBox(p.x, p.z, 0.35, 0.35);
 
 // Scaffali del magazzino, lungo il muro in fondo. Si riempiono da soli con la merce in giacenza.
-const RACKS = [4.5, 7.7, 10.9, 14.1, 17.3, 20.5, 23.7].map((x) => ({ x, z: -17.8, rot: 0 }));
+const RACKS = [-4.5, -0.9, 2.7, 6.3, 9.9, 13.5, 17.1, 20.7].map((x) => ({ x, z: -19.4, rot: 0 }));
 for (const r of RACKS) addBox(r.x, r.z, 1.3, 0.35);
 
-// Confini con la strada: l'arco, l'uscita e la zona di scarico.
-addWallBox(8.3, 17.7, 13.5, 14, true);
-addWallBox(41.2, 41.6, -11, -7.8, true);
-addWallBox(2, 2.4, -26, -18.4, true);
+// Confini con la strada: l'arco, la via di uscita e la zona di scarico.
+addWallBox(4.7, 17.3, 21.9, 22.4, true);
+addWallBox(61.5, 62, -11.5, -5.2, true);
+addWallBox(4, 4.4, -31, -20, true);
 
 function wrapAngle(a) {
   return Math.atan2(Math.sin(a), Math.cos(a));
@@ -167,13 +204,46 @@ function ribbon(pts, halfW, y, color) {
 }
 
 // ---------- muri ----------
-const WALL = 0xf3e6c8, H = 4;
+const WALL = 0xd6c6a0, H = 4;                              // intonaco vecchio: si imbianca (setPaint)
 const RED = 0xd62828, BLUE = 0x1f6f8b, OCHRE = 0xe0a030;   // fascia in alto: officina, negozio, magazzino
+
+// Facciate: muri di ogni edificio, colore nuovo e macchie da coprire.
+const FACADES = {
+  officina: { band: RED, fresh: 0xffe2a8, meshes: [], stains: [] },
+  negozio: { band: BLUE, fresh: 0xe4f4ff, meshes: [], stains: [] },
+  magazzino: { band: OCHRE, fresh: 0xffd3b0, meshes: [], stains: [] },
+};
+const paintLevel = { officina: 0, negozio: 0, magazzino: 0 };
+const OLD = new THREE.Color(WALL), NEW = new THREE.Color();
+
+// k da 0 (intonaco vecchio) a 1 (imbiancato).
+export function setPaint(id, k) {
+  const f = FACADES[id];
+  paintLevel[id] = k;
+  NEW.set(f.fresh);
+  for (const m of f.meshes) m.material.color.copy(OLD).lerp(NEW, k);
+  f.stains.forEach((s, i) => { s.visible = (i + 0.5) / f.stains.length > k; });
+}
+
+// Macchia d'umido su un muro. rotY come i cartelli.
+function stain(group, id, x, y, z, rotY, s) {
+  const g = new THREE.Group();
+  for (const [dx, dy, r, c] of [[0, 0, 0.5, 0xa8946b], [0.42, -0.18, 0.34, 0xb5a27a], [-0.36, 0.2, 0.3, 0x9a875f]]) {
+    const m = new THREE.Mesh(new THREE.CircleGeometry(r * s, 9), new THREE.MeshToonMaterial({ color: c }));
+    m.position.set(dx * s, dy * s, r * 0.01);
+    g.add(m);
+  }
+  g.position.set(x, y, z);
+  g.rotation.y = rotY;
+  group.add(g);
+  FACADES[id].stains.push(g);
+}
 
 // Muro con porte. along: 'x' o 'z'; at: dove sta sull'altro asse; gaps: [da, a] di ogni porta.
 // Restituisce mesh e ingombri, per poterlo togliere quando si allarga da quella parte.
 function wall(group, along, at, from, to, color, gaps = []) {
   const made = { meshes: [], boxes: [] };
+  const id = Object.keys(FACADES).find((k) => FACADES[k].band === color), facade = FACADES[id];
   const block = (a, b, y0, y1, c, t) => {
     const len = b - a, mid = (a + b) / 2, y = (y0 + y1) / 2;
     const m = along === 'x'
@@ -181,6 +251,7 @@ function wall(group, along, at, from, to, color, gaps = []) {
       : M.mesh(new THREE.BoxGeometry(t, y1 - y0, len), c, at, y, mid, { outline: c === WALL });
     group.add(m);
     made.meshes.push(m);
+    if (c === WALL) facade.meshes.push(m);
   };
   let a = from;
   for (const [g0, g1] of [...gaps, [to, to]]) {
@@ -188,16 +259,17 @@ function wall(group, along, at, from, to, color, gaps = []) {
       block(a, g0, 0, H, WALL, 0.4);
       made.boxes.push(along === 'x' ? addWallBox(a, g0, at - 0.2, at + 0.2) : addWallBox(at - 0.2, at + 0.2, a, g0));
     }
-    if (g1 > g0) block(g0, g1, 2.9, H, WALL, 0.4);   // sopra la porta
+    if (g1 > g0) block(g0, g1, 3.1, H, WALL, 0.4);   // sopra la porta
     a = g1;
   }
   block(from, to, H - 0.45, H + 0.05, color, 0.5);
+  setPaint(id, paintLevel[id]);
   return made;
 }
 
 function removeWall(group, w) {
   for (const m of w.meshes) group.remove(m);
-  for (const b of w.boxes) OBST.splice(OBST.indexOf(b), 1);
+  for (const b of w.boxes) removeBox(b);
 }
 
 // Muretto del cortile.
@@ -231,11 +303,6 @@ function drawShelf(group, s) {
   group.add(sh);
   return { id: s.id, x: s.x, z: s.z, rot: s.rot, group: sh };
 }
-function drawCalendar(group, c) {
-  const cal = M.makeCalendar(c.color);
-  cal.position.set(c.x, 2.2, c.z);
-  group.add(cal);
-}
 function drawSign(group, text, color, x, z, rotY) {
   const tex = M.canvasTex(512, 128, (c, w, h) => {
     c.fillStyle = color;
@@ -246,41 +313,38 @@ function drawSign(group, text, color, x, z, rotY) {
     c.fillText(text, w / 2, 86);
   }).tex;
   const m = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.85), new THREE.MeshBasicMaterial({ map: tex }));
-  m.position.set(x, 3.3, z);
+  m.position.set(x, 3.45, z);
   m.rotation.y = rotY;
   group.add(m);
+  return m;
 }
 
-// Muri che spariscono quando si allarga da quella parte, e righe dei posti in alto.
+// Muri e oggetti che spariscono quando si allarga da quella parte.
 const open = {};
 
 // Muri e pavimenti nuovi di ogni ampliamento. Ponti e scaffali li aggiunge buildUpgrade.
 const WORKS = {
-  // A ovest dell'officina: si passa da un portone nel vecchio muro, accanto alla ciotola.
+  // A ovest dell'officina: il vecchio muro sparisce e resta un unico ambiente.
   capannone(group) {
     removeWall(group, open.west);
-    wall(group, 'z', -12, -11, 11, RED, [[6, 10.6]]);
-    floor(group, -22, -12, -11, 11, GARAGE_FLOOR);
-    wall(group, 'z', -22, -11, 11, RED);
-    wall(group, 'x', -11, -22, -12, RED);
-    wall(group, 'x', 11, -22, -12, RED);
-    drawCalendar(group, { x: -17.2, z: -10.65, color: 0xe67e22 });
-    LAYOUT.bounds.minX = -21.2;
+    floor(group, -36, -20, -11, 13, GARAGE_FLOOR);
+    wall(group, 'z', -36, -11, 13, RED);
+    wall(group, 'x', -11, -36, -20, RED);
+    wall(group, 'x', 13, -36, -20, RED);
+    LAYOUT.bounds.minX = -35.2;
   },
-  // A est del negozio: prende il posto dei parcheggi in alto.
+  // A est del negozio, sul lotto libero: anche qui nessun muro in mezzo.
   sala(group) {
     removeWall(group, open.east);
-    group.remove(open.stalls);
-    for (let i = STALLS.length - 1; i >= 0; i--) if (STALLS[i].area === 'north') STALLS.splice(i, 1);
-    wall(group, 'z', 20, -11, 1.5, BLUE, [[-8.5, -4.5]]);
-    floor(group, 20, 30, -11, 1.5, SHOP_FLOOR);
-    wall(group, 'z', 30, -11, 1.5, BLUE);
-    wall(group, 'x', 1.5, 20, 30, BLUE);
+    group.remove(open.lot);
+    floor(group, 25, 39, -11, 3, SHOP_FLOOR);
+    wall(group, 'z', 39, -11, 3, BLUE);
+    wall(group, 'x', 3, 25, 39, BLUE);
   },
   // Sul marciapiede, vicino all'incrocio.
   insegna(group) {
     const totem = M.makeTotem();
-    totem.position.set(39, 0, 15.6);
+    totem.position.set(56, 0, 24.5);
     totem.rotation.y = -0.5;
     group.add(totem);
   },
@@ -316,69 +380,82 @@ function paintArrow(group, x, z, h) {
   m.rotation.set(-Math.PI / 2, 0, h);
   group.add(m);
 }
-function dashes(group, x0, z0, x1, z1) {
+function dashes(group, x0, z0, x1, z1, y = -0.02) {
   const len = Math.hypot(x1 - x0, z1 - z0), ux = (x1 - x0) / len, uz = (z1 - z0) / len;
-  for (let d = 1; d < len - 2; d += 5) stripe(group, x0 + ux * d, z0 + uz * d, x0 + ux * (d + 2.4), z0 + uz * (d + 2.4), 0.22, 0xf5f0e0, -0.02);
+  for (let d = 1; d < len - 2; d += 5) stripe(group, x0 + ux * d, z0 + uz * d, x0 + ux * (d + 2.4), z0 + uz * (d + 2.4), 0.22, 0xf5f0e0, y);
 }
+
+// Cortile: asfalto vecchio, oppure nuovo con il lavoro 'asfalto' (decor.js).
+const ASPHALT = 0x6f737b, ASPHALT_NEW = 0x43474f;
+let yard = null;
+export const setAsphalt = (fresh) => { yard.material.color.set(fresh ? ASPHALT_NEW : ASPHALT); };
 
 function buildOutside(group) {
   const g = new THREE.Group();
-  const ASPHALT = 0x6f737b, ROAD = 0x4b4f58, PAVE = 0xc9c3b5;
-  floor(g, -120, 130, -90, 90, 0xb3a98f, -0.08);
-  // Strade: in alto fino alla zona di scarico, a destra, in basso.
-  floor(g, 2, 130, -26, -18.6, ROAD, -0.04);
-  floor(g, 43, 51, -18.6, 17.4, ROAD, -0.04);
-  floor(g, -120, 51, 17.4, 25.4, ROAD, -0.04);
-  dashes(g, 4, -22.3, 128, -22.3);
-  dashes(g, 47, -18, 47, 17);
-  dashes(g, 44, 21.4, -118, 21.4);
+  const ROAD = 0x4b4f58, PAVE = 0xc9c3b5;
+  const PI = Math.PI;
+  floor(g, -150, 160, -110, 110, 0xb3a98f, -0.08);
+  // Strade: in alto fino alla zona di scarico, a destra, in basso. Due corsie larghe 5 metri.
+  floor(g, 4, 160, -31, -20.6, ROAD, -0.04);
+  floor(g, 62, 72, -20.6, 27, ROAD, -0.04);
+  floor(g, -150, 72, 27, 37, ROAD, -0.04);
+  dashes(g, 6, -25.8, 158, -25.8);
+  dashes(g, 67, -20, 67, 27);
+  dashes(g, 62, 32, -148, 32);
   // Marciapiedi e passi carrabili.
-  floor(g, -60, 43, 13.6, 17.4, PAVE, -0.01);
-  floor(g, 41.4, 43, -18.6, 17.4, PAVE, -0.012);
-  floor(g, -60, 51, 25.4, 28, PAVE, -0.01);
-  floor(g, 51, 53.5, -18.6, 28, PAVE, -0.012);
-  floor(g, 8.5, 17.5, 13.5, 17.4, ASPHALT, -0.005);
-  floor(g, 41.3, 43, -11, -7.8, ASPHALT, -0.005);
-  // Cortile, passaggio e zona di scarico.
-  floor(g, 1, 41.4, -11, 13.6, ASPHALT, -0.02);
-  floor(g, -12, 2, -26, -18.4, 0x8b8f96, -0.01);
-  for (let x = -11; x < 1; x += 1.6) stripe(g, x, -25.4, x + 1.1, -24.2, 0.35, 0xffd23f);
-  stripe(g, 1.8, -26, 1.8, -18.6, 0.25, 0xffd23f);
+  floor(g, -80, 62, 22, 27, PAVE, -0.01);
+  floor(g, 58, 62, -20.6, 27, PAVE, -0.012);
+  floor(g, 39, 58, -20.6, -11.5, 0x9db27c, -0.014);
+  floor(g, -80, 72, 37, 39.6, PAVE, -0.01);
+  floor(g, 72, 74.6, -20.6, 39.6, PAVE, -0.012);
+  floor(g, 4.8, 17.2, 21.8, 27, ASPHALT, -0.005);
+  // Aiuole lungo il muretto: il posto giusto per fontana, panchine e statua.
+  for (const [x0, x1, z0] of [[18.6, 26.5, 17.2], [26.5, 36, 19.2], [36, 57.8, 17.2]]) floor(g, x0, x1, z0, 21.9, 0x9db27c, -0.006);
+  floor(g, 57.8, 62, -11.5, -5.2, ASPHALT, -0.005);
+  // Zona di scarico.
+  floor(g, -20, 4, -31, -20, 0x8b8f96, -0.01);
+  for (let x = -19; x < 3; x += 1.6) stripe(g, x, -30.4, x + 1.1, -29.4, 0.35, 0xffd23f);
+  stripe(g, 3.8, -31, 3.8, -20.6, 0.25, 0xffd23f);
+  for (const [x0, z0, x1, z1] of [[-6.4, -20.7, -6.4, -22.3], [3.2, -20.7, 3.2, -22.3], [-6.4, -22.3, 3.2, -22.3]]) stripe(g, x0, z0, x1, z1, 0.14, 0xffd23f);
 
-  // Posti auto: davanti al negozio, a lisca lungo la strada, posto "riservato" lungo il muretto.
-  for (const x of [11.1, 14.08, 17.02, 20]) stripe(g, x, 2.3, x, 6.8, 0.14);
-  for (let i = 0; i <= 5; i++) {
-    const z = 11.05 - 3.7 * i;
-    stripe(g, 36.4, z + 1.85, 40.1, z - 1.85, 0.14);
-  }
-  for (const [x0, z0, x1, z1] of [[21.4, 11, 26.6, 11], [21.4, 11, 21.4, 13.4], [26.6, 11, 26.6, 13.4]]) stripe(g, x0, z0, x1, z1, 0.14, 0xffd23f);
-  // Senso di marcia.
-  for (const [x, z, h] of [[15.2, 12, 0], [25, 9.4, -Math.PI / 2], [34, 3, 0], [34, -5, 0], [38.5, -9.4, -Math.PI / 2], [10.9, 12, Math.PI], [5, 8, Math.PI / 2], [26, 7.4, Math.PI / 2]]) paintArrow(g, x, z, h);
-  stripe(g, 8.6, 13.3, 12.8, 13.3, 0.3);
+  // Posti auto: davanti al negozio, in attesa lungo il muretto a destra, posto "riservato" in basso.
+  for (let i = 0; i <= 6; i++) stripe(g, 19.7 + 3.6 * i, 4.1, 19.7 + 3.6 * i, 9, 0.14);
+  for (let i = 0; i <= 5; i++) stripe(g, 52.5, 13.3 - 3.6 * i, 57.6, 13.3 - 3.6 * i, 0.14);
+  for (const [x0, z0, x1, z1] of [[28.4, 16.3, 33.6, 16.3], [28.4, 16.3, 28.4, 18.7], [33.6, 16.3, 33.6, 18.7]]) stripe(g, x0, z0, x1, z1, 0.14, 0xffd23f);
+  // Corsie e senso di marcia.
+  dashes(g, 19.5, 13.25, 42, 13.25, 0.012);
+  dashes(g, 45.25, 12, 45.25, -5, 0.012);
+  for (const [x, z, h] of [
+    [LANE.enter, 20, 0], [LANE.leave, 20, PI], [24, LANE.east, -PI / 2], [38, LANE.east, -PI / 2], [30, LANE.west, PI / 2], [3, LANE.bayIn, PI / 2], [3, LANE.bayOut, -PI / 2],
+    [LANE.up, 9, 0], [LANE.up, -1, 0], [LANE.down, 5, PI], [54, LANE.exit, -PI / 2], [59.5, LANE.exit, -PI / 2],
+  ]) paintArrow(g, x, z, h);
+  stripe(g, 5, 21.6, 10.8, 21.6, 0.3);
+  stripe(g, 57.7, -11, 57.7, -5.8, 0.3);
 
   // Recinto del cortile e della zona di scarico.
-  fence(g, 'z', 1, 11.2, 13.8);
-  fence(g, 'x', 13.6, 1, 8.1);
-  fence(g, 'x', 13.6, 17.9, 41.6);
-  fence(g, 'z', 41.4, -7.8, 13.6);
-  fence(g, 'x', -11, 30.2, 41.6);
-  fence(g, 'z', -12, -26, -18.6);
-  fence(g, 'x', -26, -12, 2);
+  fence(g, 'z', 0, 13.2, 22.2);
+  fence(g, 'x', 22, 0, 4.1);
+  fence(g, 'x', 22, 17.9, 58.2);
+  fence(g, 'z', 58, -5.2, 22);
+  fence(g, 'x', -5.2, 58, 61.6);
+  fence(g, 'x', -11.6, 39.2, 61.6);
+  fence(g, 'z', -20, -31, -20.2);
+  fence(g, 'x', -31, -20, 4);
 
-  for (const [x, z] of [[2.2, 12.6], [28.6, 12.7], [40.5, 12.6], [32.2, -10.2], [-11.2, -25.2], [-20, 15.5], [52.3, 0]]) {
+  for (const [x, z] of [[20.4, 21.3], [45, 21.3], [57.2, 15.5], [41, -10.8], [-19.2, -30.2], [-26, 24.5], [73.3, 0], [5.8, 2.2]]) {
     const lamp = M.makeLamp();
     lamp.position.set(x, 0, z);
     g.add(lamp);
   }
-  for (const [x, z] of [[-28, 15.6], [-10, 15.6], [30, 15.6], [42.3, 4], [42.3, -15], [-30, 26.8], [-8, 26.8], [14, 26.8], [36, 26.8], [52.4, 12], [52.4, -12]]) {
+  for (const [x, z] of [[-36, 24.6], [-12, 24.6], [26, 24.6], [42, 24.6], [60, 8], [60, -16], [44, -16], [52, -15], [-38, 38.4], [-10, 38.4], [16, 38.4], [44, 38.4], [73.4, 16], [73.4, -14]]) {
     const tree = M.makeTree();
     tree.position.set(x, 0, z);
     g.add(tree);
   }
   // Panchina e bidoni: il passaggio deve sembrare usato.
-  g.add(M.mesh(new THREE.BoxGeometry(0.5, 0.1, 1.8), 0x9c6b3c, 1.6, 0.5, -5.5), M.mesh(new THREE.BoxGeometry(0.4, 0.45, 1.5), 0x5b6b7a, 1.6, 0.22, -5.5, { outline: false }));
-  addBox(1.6, -5.5, 0.3, 0.9);
-  for (const [x, z, c] of [[5.3, -9.9, 0x2a9d8f], [4.4, -10, 0x566573]]) {
+  g.add(M.mesh(new THREE.BoxGeometry(0.5, 0.1, 1.8), 0x9c6b3c, 6.2, 0.5, -5.5), M.mesh(new THREE.BoxGeometry(0.4, 0.45, 1.5), 0x5b6b7a, 6.2, 0.22, -5.5, { outline: false }));
+  addBox(6.2, -5.5, 0.3, 0.9);
+  for (const [x, z, c] of [[6.3, -9.9, 0x2a9d8f], [6.3, -8.9, 0x566573]]) {
     g.add(M.mesh(new THREE.CylinderGeometry(0.36, 0.3, 1, 12), c, x, 0.5, z));
     addBox(x, z, 0.34, 0.34);
   }
@@ -390,58 +467,72 @@ function buildOutside(group) {
     b.position.set(x, h / 2, z);
     g.add(b);
   };
-  for (let i = 0; i < 12; i++) block(-68 + i * 12, 35 + (i % 3) * 1.5, 10.6, 11, 11 + ((i * 7) % 5) * 3.2, i);
-  for (let i = 0; i < 4; i++) block(61 + (i % 2), -9 + i * 11.5, 12, 10, 12 + ((i * 5) % 4) * 4, i + 3);
-  for (let i = 0; i < 15; i++) block(-68 + i * 12, -37 - (i % 2) * 2, 10.6, 12, 12 + ((i * 11) % 6) * 3, i + 1);
-  for (let i = 0; i < 3; i++) block(-34, -14 + i * 11.5, 9, 10, 9 + i * 4, i + 5);
+  for (let i = 0; i < 15; i++) block(-90 + i * 12, 47 + (i % 3) * 1.5, 10.6, 11, 11 + ((i * 7) % 5) * 3.2, i);
+  for (let i = 0; i < 5; i++) block(82 + (i % 2), -12 + i * 11.5, 12, 10, 12 + ((i * 5) % 4) * 4, i + 3);
+  for (let i = 0; i < 18; i++) block(-90 + i * 12, -42 - (i % 2) * 2, 10.6, 12, 12 + ((i * 11) % 6) * 3, i + 1);
+  for (let i = 0; i < 4; i++) block(-50, -18 + i * 11.5, 9, 10, 9 + i * 4, i + 5);
   group.add(M.bake(g));
+  // Asfalto di cortile e passaggio: a parte, perché si può rifare.
+  yard = floor(group, 0, 58, -11.5, 22, ASPHALT, -0.02);
 
-  // Righe dei posti in alto: spariscono con la seconda sala.
-  open.stalls = new THREE.Group();
-  for (const x of [20.3, 23.2, 26.2, 29.2, 32.2]) stripe(open.stalls, x, -10.6, x, -5.8, 0.14);
-  group.add(M.bake(open.stalls));
+  // Lotto libero accanto al negozio: prato e cartello, finché non ci si costruisce.
+  open.lot = new THREE.Group();
+  floor(open.lot, 25.2, 39, -11, 3, 0x9db27c, -0.005);
+  for (const [x, z] of [[28, -8.6], [36.4, -7.4], [31.5, -3.5]]) {
+    const t = M.makeTree();
+    t.position.set(x, 0, z);
+    t.scale.setScalar(0.8);
+    open.lot.add(t);
+  }
+  const sale = drawSign(open.lot, 'IN VENDITA', '#1f6f8b', 32, 2.4, 0);
+  sale.position.y = 1.7;
+  for (const x of [30.5, 33.5]) open.lot.add(M.mesh(new THREE.BoxGeometry(0.12, 1.5, 0.12), 0x7a5230, x, 0.75, 2.32));
+  group.add(open.lot);
 }
 
 export function buildGarage(scene) {
   const group = new THREE.Group();
   scene.add(group);
+  const PI = Math.PI;
 
-  // Officina: portone sul cortile e porta sul passaggio.
-  floor(group, -12, 1, -11, 11, GARAGE_FLOOR);
-  wall(group, 'x', -11, -12, 1, RED);
-  wall(group, 'x', 11, -12, 1, RED);
-  wall(group, 'z', 1, -11, 11, RED, [[-1.8, 0.4], [5.5, 10.5]]);
-  open.west = wall(group, 'z', -12, -11, 11, RED);
+  // Officina: portone largo sul cortile e porta sul passaggio.
+  floor(group, -20, 0, -11, 13, GARAGE_FLOOR);
+  wall(group, 'x', -11, -20, 0, RED);
+  wall(group, 'x', 13, -20, 0, RED);
+  wall(group, 'z', 0, -11, 13, RED, [[-2, 1], [3.2, 12.2]]);
+  open.west = wall(group, 'z', -20, -11, 13, RED);
   // Negozio: porta sul passaggio, di fronte a quella dell'officina, e porta sul cortile.
-  floor(group, 6, 20, -11, 1.5, SHOP_FLOOR);
-  wall(group, 'z', 6, -11, 1.5, BLUE, [[-1.8, 0.4]]);
-  wall(group, 'x', 1.5, 6, 20, BLUE, [[7, 10]]);
-  open.east = wall(group, 'z', 20, -11, 1.5, BLUE);
-  // Magazzino: porta sul passaggio e porta verso la zona di scarico.
-  floor(group, -12, 30, -18.4, -11, STORE_FLOOR);
-  wall(group, 'x', -11, 1, 30, OCHRE, [[2.2, 4.8]]);
-  wall(group, 'x', -18.4, -12, 30, OCHRE, [[-7, -3]]);
-  wall(group, 'z', -12, -18.4, -11, OCHRE);
-  wall(group, 'z', 30, -18.4, -11, OCHRE);
+  floor(group, 7, 25, -11, 3, SHOP_FLOOR);
+  wall(group, 'z', 7, -11, 3, BLUE, [[-2, 1]]);
+  wall(group, 'x', 3, 7, 25, BLUE, [[14, 17.5]]);
+  open.east = wall(group, 'z', 25, -11, 3, BLUE);
+  // Magazzino: porta sul passaggio e portone verso la zona di scarico.
+  floor(group, -20, 39, -20, -11, STORE_FLOOR);
+  wall(group, 'x', -11, 0, 39, OCHRE, [[2, 5.5]]);
+  wall(group, 'x', -20, -20, 39, OCHRE, [[-13, -7]]);
+  wall(group, 'z', -20, -20, -11, OCHRE);
+  wall(group, 'z', 39, -20, -11, OCHRE);
 
-  drawSign(group, 'OFFICINA', '#d62828', 1.3, 8, Math.PI / 2);
-  drawSign(group, 'NEGOZIO', '#1f6f8b', 8.5, 1.8, 0);
-  drawSign(group, 'MAGAZZINO', '#a8701c', 3.5, -10.7, 0);
-  drawSign(group, 'SCARICO MERCI', '#a8701c', -5, -18.7, Math.PI);
+  // Macchie d'umido, finché non si imbianca.
+  for (const [z, y, s] of [[-8.6, 1.2, 1.1], [-5.4, 2.3, 0.9], [-3.2, 0.9, 0.8], [2, 1.4, 0.7]]) stain(group, 'officina', 0.22, y, z, PI / 2, s);
+  for (const [x, y, s] of [[8.2, 1, 0.9], [13, 2.1, 0.7], [19.4, 1.3, 1.1], [22.6, 2.3, 0.9]]) stain(group, 'negozio', x, y, 3.22, 0, s);
+  for (const [x, y, s] of [[-17.5, 1.5, 1.1], [-4.6, 2.3, 0.9], [-1, 1.3, 1.1], [2.4, 2.1, 0.8]]) stain(group, 'magazzino', x, y, -20.22, PI, s);
 
-  for (const c of LAYOUT.calendars) drawCalendar(group, c);
+  drawSign(group, 'OFFICINA', '#d62828', 0.3, 7.7, PI / 2);
+  drawSign(group, 'NEGOZIO', '#1f6f8b', 15.75, 3.3, 0);
+  drawSign(group, 'MAGAZZINO', '#a8701c', 3.75, -10.7, 0);
+  drawSign(group, 'SCARICO MERCI', '#a8701c', -10, -20.3, PI);
+
+  const calendar = M.makeCalendar();
+  calendar.position.set(LAYOUT.calendar.x, 1.95, LAYOUT.calendar.z);
+  group.add(calendar);
   const board = M.makeCounterBoard();
   board.position.set(LAYOUT.board.x, 2.6, LAYOUT.board.z);
   group.add(board);
 
-  const cousin = M.makeCousin();
-  cousin.position.set(LAYOUT.cousin.x, 0, LAYOUT.cousin.z);
-  cousin.rotation.y = -Math.PI / 2;
-  group.add(cousin);
-
   const counter = M.makeCounter();
   counter.position.set(LAYOUT.counter.x, 0, LAYOUT.counter.z);
-  counter.rotation.y = -Math.PI / 2;
+  counter.rotation.y = -PI / 2;
   group.add(counter);
 
   for (const b of LAYOUT.bays) drawBay(group, b);
@@ -451,7 +542,7 @@ export function buildGarage(scene) {
   win.position.set(LAYOUT.window.x, 0, LAYOUT.window.z);
   group.add(win);
   const fish = M.makeFish();
-  fish.position.set(LAYOUT.counter.x - 0.1, 1.1, LAYOUT.counter.z + 0.7);
+  fish.position.set(LAYOUT.counter.x - 0.1, 1.12, LAYOUT.counter.z - 0.9);
   group.add(fish);
 
   const hatch = M.makeHatch();
@@ -481,11 +572,12 @@ export function buildGarage(scene) {
   const arch = M.makeArch(LAYOUT.arch.w);
   arch.position.set(LAYOUT.arch.x, 0, LAYOUT.arch.z);
   group.add(arch);
+  for (const s of [-1, 1]) addBox(LAYOUT.arch.x + (s * LAYOUT.arch.w) / 2, LAYOUT.arch.z, 0.45, 0.45);
   const sw = M.makeSwitch();
   sw.position.set(LAYOUT.switch.x, 0, LAYOUT.switch.z);
   group.add(sw);
 
-  return { group, board, shelves, cousin, fish, win, arch, sw, stock };
+  return { group, board, calendar, shelves, fish, win, arch, sw, stock };
 }
 
 export function buildCity(scene) {

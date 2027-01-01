@@ -4,7 +4,7 @@ import * as M from './models.js';
 import * as W from './world.js';
 import { ensureAudio } from './audio.js';
 import { S, G, PARTS, SHOP_ITEMS, DAY_LEN, DAY_SKY, NIGHT_SKY, toast, fanta, resolve, clamp } from './state.js';
-import { updateNight, closeModal, refreshMain, drawMini, setInputHooks } from './race.js';
+import { updateNight, closeModal, refreshMain, drawMini, hornReady, setInputHooks } from './race.js';
 import { activate, spotLabel, redrawShelf } from './economy.js';
 import { closeMenu, menuInput, renderMenu } from './menu.js';
 import { tabletOpen, toggleTablet, toOrder } from './tablet.js';
@@ -12,11 +12,18 @@ import { readSave, applySave, TEST } from './save.js';
 import { updateDay, signAlert } from './customers.js';
 import { tickNPCs } from './traffic.js';
 import { updateDelivery } from './delivery.js';
+import { updateCousin, cousinHere } from './cousin.js';
+import { updateStaff } from './staff.js';
+import { carryPrompt, useCarry, cancelCarry, updateCarry } from './carry.js';
+import { applyWorks, paint, painting, updateDecor } from './decor.js';
+import { newMarketDay } from './market.js';
 import { updateFanta } from './fanta.js';
 import { alertText } from './inspection.js';
 import { gameStep, drawGame } from './minigame.js';
 import { lockMouse, syncMouse, bindMenuMouse, mouseHeld, MAX_PITCH } from './mouse.js';
 import { bossAlert, bossStatus, refreshBoss, powerOut, hurt, nearFire, spray } from './boss.js';
+import { slap, push, updateSocial, personAhead } from './social.js';
+import { mountCamera } from './mount.js';
 import { needsPad, pollPads, padMove, padLook, padValue, padPressed, padStatus, buttonName } from './pad.js';
 
 // Strumenti di prova, solo sul server locale: window.__officina dà lo stato.
@@ -26,8 +33,8 @@ const DEV = ['localhost', '127.0.0.1'].includes(location.hostname);
 // ---------- tasti ----------
 // Niente Ctrl, Alt o Maiusc: insieme ai tasti dell'altro giocatore attivano comandi del browser o di Windows.
 const KEYMAP = [
-  { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', interact: 'KeyE', trick: 'Space', horn: 'KeyF', tablet: 'KeyQ', cancel: 'Escape' },
-  { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', interact: 'Enter', trick: 'Period', horn: 'Comma', tablet: 'Slash', cancel: 'Backspace' },
+  { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', interact: 'KeyE', trick: 'Space', horn: 'KeyF', tablet: 'KeyQ', cancel: 'Escape', run: 'KeyR', push: 'KeyF' },
+  { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', interact: 'Enter', trick: 'Period', horn: 'Comma', tablet: 'Slash', cancel: 'Backspace', run: 'KeyM', push: 'Comma' },
   {}, {}, // giocatori 3 e 4: solo pad
 ];
 // Tasti che nei menu si possono tenere premuti per scorrere.
@@ -36,12 +43,14 @@ const SCROLL = new Set(['KeyW', 'KeyS', 'ArrowUp', 'ArrowDown']);
 const PREVENT = new Set(['Space', 'Slash', 'Backspace', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 const down = new Set();
 const pressed = new Set();
+const again = new Set();   // ripetizioni di un tasto tenuto premuto: nei minigiochi non contano
 
 addEventListener('keydown', (e) => {
   if (e.target.id === 'shopname') return;   // si sta scrivendo il nome del negozio
   ensureAudio();
   if (PREVENT.has(e.code)) e.preventDefault();
   if (!e.repeat || SCROLL.has(e.code)) pressed.add(e.code);
+  if (e.repeat) again.add(e.code);
   down.add(e.code);
   for (const p of G.players) {
     if (Object.values(KEYMAP[p.index]).includes(e.code)) p.usingPad = false;
@@ -54,9 +63,12 @@ addEventListener('blur', () => down.clear());
 // Tastiera e pad insieme: comanda chi dei due è premuto di più.
 const keyDown = (p, a) => (down.has(KEYMAP[p.index][a]) ? 1 : 0);
 const howDown = (p, a) => Math.max(keyDown(p, a), padValue(p, a));
-const wasPressed = (p, a) => pressed.has(KEYMAP[p.index][a]) || padPressed(p, a);
+const wasPressed = (p, a) => {
+  const c = KEYMAP[p.index][a];
+  return (pressed.has(c) && !(p.game && again.has(c))) || (padPressed(p, a) && !(p.game && p.pad.again && ['up', 'down', 'left', 'right'].includes(a)));
+};
 // Numero appena premuto: il giocatore 1 ci salta tra le pagine del tablet.
-const digit = () => [1, 2, 3, 4, 5].find((n) => pressed.has(`Digit${n}`)) || 0;
+const digit = () => [1, 2, 3, 4, 5, 6].find((n) => pressed.has(`Digit${n}`)) || 0;
 setInputHooks(howDown, wasPressed);
 
 // ---------- variabili di modulo ----------
@@ -85,7 +97,7 @@ function init() {
   G.scene = scene;
   G.garage = built.group;
   G.board = built.board;
-  G.cousin = built.cousin;
+  G.calendar = built.calendar;
   G.fish = built.fish;
   G.window = built.win;
   G.arch = built.arch;
@@ -151,11 +163,13 @@ function start(n) {
     if (!resume) { S.t = TEST.t; S.open = !!TEST.open; }
     refreshMain();
     S.shelves.forEach(redrawShelf);
+    applyWorks();
     refreshBoss();
     toast(resume ? `Bentornato. Giorno ${S.day}: accendi l’insegna per aprire.` : 'Partita di prova. K salta alla notte.');
   } else {
-    toast('Giorno 1. Hai 500 €: per far correre l’auto bastano 120 € di pezzi pezzotti.');
+    toast(`Giorno 1. Hai ${S.money} €: per far correre l’auto bastano 120 € di pezzi pezzotti, ordinati dal tablet.`);
   }
+  if (!S.market) newMarketDay();
   // Il nome scelto adesso vale anche per una partita ripresa.
   S.shopName = document.getElementById('shopname').value.replace(/[<>&]/g, '').trim() || S.shopName;
   G.arch.userData.setName(S.shopName);
@@ -202,6 +216,8 @@ function makePlayer(i, n) {
     tabletMesh: tablet,
     game: null,          // minigioco in corso (minigame.js)
     driving: false,
+    run: false,          // sta correndo, finché non si ferma
+    carry: null,         // pacco o oggetto in mano (carry.js)
     pad: null,           // gamepad assegnato (pad.js)
     usingPad: false,     // ultimo dispositivo usato: decide quali tasti mostrare
     cam: new THREE.PerspectiveCamera(70, 1, 0.1, 900),
@@ -227,14 +243,22 @@ function nearestSpot(p) {
   let best = null, bd = Infinity;
   for (const s of W.SPOTS) {
     if (s.id === 'window' && !S.trouble.window) continue;
-    if (s.id === 'cousin' && !G.cousin.visible) continue;
+    if (s.id === 'cousin' && !cousinHere()) continue;
+    if (s.id.startsWith('paint:') && !painting(s.id.slice(6))) continue;
     const d = Math.hypot(p.mesh.position.x - s.x, p.mesh.position.z - s.z);
     if (d < s.r && d < bd) { bd = d; best = s; }
   }
   return best;
 }
 
+// Facciata da imbiancare proprio qui davanti, se la vernice è già comprata.
+function nearWall(p) {
+  const s = nearestSpot(p);
+  return s && s.id.startsWith('paint:') ? s.id.slice(6) : null;
+}
+
 // ---------- movimento a piedi in prima persona ----------
+const WALK = 4.6, RUN = 1.45;   // metri al secondo, e quanto si va più forte di corsa
 // Giocatore 1: guarda col mouse (mouse.js), A/D sono passi laterali.
 // Giocatore 2: non ha il mouse, quindi sinistra/destra girano la visuale.
 // Con il pad, per tutti: levetta sinistra per muoversi, destra per guardare.
@@ -255,12 +279,14 @@ function walk(p, dt) {
   // All'indietro si va più piano; con la levetta la velocità segue l'inclinazione.
   const amount = Math.min(1, len);
   // Con le stampelle si va a meno di metà velocità.
-  const speed = len === 0 ? 0 : (3.6 - 1.4 * Math.max(0, -fwd / len)) * amount * (hurt(p) ? 0.45 : 1);
+  if (wasPressed(p, 'run')) p.run = !p.run;
+  if (len < 0.3 || fwd < 0 || hurt(p)) p.run = false;
+  const speed = len === 0 ? 0 : (WALK - 1.6 * Math.max(0, -fwd / len)) * amount * (hurt(p) ? 0.45 : p.run ? RUN : 1);
   if (speed > 0) {
     const fx = -Math.sin(p.heading), fz = -Math.cos(p.heading);
     p.mesh.position.x += ((fx * fwd - fz * side) / len) * speed * dt;
     p.mesh.position.z += ((fz * fwd + fx * side) / len) * speed * dt;
-    p.phase += dt * 10 * amount;
+    p.phase += dt * 10 * amount * (p.run ? 1.4 : 1);
   }
   resolve(p.mesh.position, 0.35, p);
   p.mesh.rotation.y = p.heading;
@@ -287,9 +313,22 @@ function update(dt) {
         else menuInput(p, wasPressed, p.index === 0 ? digit() : 0);
         continue;
       }
+      const holding = howDown(p, 'interact') || (p.index === 0 && mouseHeld());
       const fire = nearFire(p);
       if (fire) {
-        if (howDown(p, 'interact') || (p.index === 0 && mouseHeld())) spray(fire, dt);
+        if (holding) spray(fire, dt);
+        continue;
+      }
+      if (p.carry) {
+        if (wasPressed(p, 'cancel')) cancelCarry(p);
+        else if (wasPressed(p, 'interact')) useCarry(p);
+        continue;
+      }
+      if (wasPressed(p, 'trick')) slap(p);
+      else if (wasPressed(p, 'push')) push(p);
+      const wall = nearWall(p);
+      if (wall) {
+        if (holding) paint(wall, dt);
         continue;
       }
       if (wasPressed(p, 'interact')) {
@@ -298,7 +337,12 @@ function update(dt) {
       }
     }
     for (const p of G.players) if (!p.driving && !p.menu && !p.game) walk(p, dt);
+    for (const p of G.players) if (p.carry) updateCarry(p, dt);
     updateFanta(dt);
+    updateStaff(redrawShelf);
+    updateCousin(dt);
+    updateSocial(dt);
+    updateDecor(dt);
     if (S.phase === 'day') updateDay(dt);
     else updateNight(dt);
     updateDelivery(dt);
@@ -310,6 +354,8 @@ function update(dt) {
   G.smoke.update(dt);
   G.arch.userData.update(dt, S.open && !powerOut());
   G.sw.userData.set(S.open);
+  G.calendar.userData.paint(S.day);
+  G.calendar.userData.update(dt);
   G.stock.count = Math.min(G.stock.instanceMatrix.count, stockCount());
 
   // Il motore rotto fa fumo nel box.
@@ -337,7 +383,7 @@ function update(dt) {
     if (S.subT <= 0) document.getElementById('subs').classList.remove('on');
   }
 
-  updateCameras();
+  updateCameras(dt);
   topBar();
 }
 
@@ -356,7 +402,10 @@ function hudFrame(p, dt) {
     prompt = 'Collega un pad e premi un tasto';
   } else if (!p.driving && !p.menu && !p.game && !G.modal) {
     const s = nearestSpot(p);
+    const wall = nearWall(p);
     if (nearFire(p)) prompt = `Tieni premuto [${buttonName(p, 'interact')}]: estintore`;
+    else if (p.carry) prompt = carryPrompt(p, (a) => buttonName(p, a));
+    else if (wall) prompt = `Tieni premuto [${buttonName(p, 'interact')}]: imbianca (${Math.round(S.works[wall] * 100)}%)`;
     else if (s) prompt = `[${buttonName(p, 'interact')}] ${spotLabel(s)}`;
   }
   if (prompt !== p.promptText) {
@@ -367,7 +416,7 @@ function hudFrame(p, dt) {
   // Promemoria del tablet, con quante auto aspettano un pezzo da ordinare.
   p.tabletMesh.visible = tabletOpen(p);
   const todo = toOrder();
-  const tab = p.driving || p.menu || needsPad(p) ? '' : `${buttonName(p, 'tablet')} · Tablet${todo ? ` <b>${todo} da ordinare</b>` : ''}`;
+  const tab = p.driving || p.menu || needsPad(p) ? '' : `${buttonName(p, 'tablet')} · Tablet${todo ? ` <b>${todo} da ordinare</b>` : ''}${!p.carry && !p.game && personAhead(p) ? ` · ${buttonName(p, 'trick')} sberla · ${buttonName(p, 'push')} spingi` : ''}`;
   if (tab !== p.tabHtml) {
     p.tabHtml = tab;
     p.tabEl.innerHTML = tab;
@@ -377,7 +426,7 @@ function hudFrame(p, dt) {
   let info = '';
   if (R) {
     info = p.driving
-      ? `${R.boss ? 'Per il boss: arriva primo · ' : ''}Giro ${Math.min(2, R.lap + 1)}/2${R.police ? ' · Polizia alle spalle!' : ''}`
+      ? `${R.boss ? 'Per il boss: arriva primo · ' : ''}Giro ${Math.min(2, R.lap + 1)}/2${R.police ? ' · Polizia alle spalle!' : ''}${R.state === 'run' && hornReady(R) ? ` · [${buttonName(p, 'horn')}] spaventa il rivale` : ''}`
       : `Stanotte guida ${R.driver.name}`;
   } else if (S.phase === 'night') {
     info = 'Notte: l’officina è chiusa';
@@ -395,7 +444,7 @@ function hudFrame(p, dt) {
 }
 
 // Prima persona in officina; in gara inseguimento dietro l'auto.
-function updateCameras() {
+function updateCameras(dt) {
   const k = 1 - Math.pow(0.002, 1 / 60);
   for (const p of G.players) {
     const R = S.race;
@@ -407,6 +456,9 @@ function updateCameras() {
       if (p.camMode !== 'chase') { p.camMode = 'chase'; p.cam.position.copy(desired); }
       p.cam.position.lerp(desired, k);
       p.cam.lookAt(look);
+    } else if (p.game && p.game.mount) {
+      mountCamera(p, dt);
+      p.camMode = 'mount';
     } else {
       // Occhi all'altezza del giocatore, sguardo nella direzione di 'heading'.
       const h = p.heading;
@@ -467,9 +519,9 @@ function renderAll() {
   // L'officina dall'alto: schermata iniziale, e quarto riquadro quando si gioca in 3.
   if (n === 0 || n === 3) {
     // Edifici e cortile; con il capannone la vista si sposta un po' a ovest.
-    const mid = (W.LAYOUT.bounds.minX + 41) / 2;
-    overview.position.set(mid, 46, 34);
-    overview.lookAt(mid, 0, -2);
+    const { y, z } = W.LAYOUT.overview, mid = (W.LAYOUT.bounds.minX + W.LAYOUT.bounds.maxX) / 2;
+    overview.position.set(mid, y, z);
+    overview.lookAt(mid, 0, -4);
     drawView(overview, n, cols, rows);
   }
 }
@@ -491,6 +543,7 @@ function frame(now) {
     else showPadStatus();
   } finally {
     pressed.clear();
+    again.clear();
   }
   renderAll();
 }

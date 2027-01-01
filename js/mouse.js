@@ -57,7 +57,7 @@ addEventListener('mousemove', (e) => {
   if (!p || !(locked() || dragging) || p.driving || p.game || needsPointer()) return;
   // Alcuni browser ogni tanto mandano salti enormi: si ignorano.
   if (Math.abs(e.movementX) > 300 || Math.abs(e.movementY) > 300) return;
-  p.usingPad = false;
+  // Un urto al mouse non basta per tornare ai tasti della tastiera: serve premere un tasto (main.js).
   p.heading -= e.movementX * SPEED;
   p.pitch = clamp(p.pitch - e.movementY * SPEED, -MAX_PITCH, MAX_PITCH);
 });

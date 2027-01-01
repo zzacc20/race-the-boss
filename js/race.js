@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import * as M from './models.js';
 import { honk, siren } from './audio.js';
 import {
-  S, G, LAPS, N, CUSTOM, CUSTOM_LABEL,
+  S, G, LAPS, N, CUSTOM, custom,
   carPerf, drive, nearest, shortestDiff, wrapN, toast, fanta, mainReady, pick, newToday,
 } from './state.js';
 import { LAYOUT, playerStart, START_HEADING } from './world.js';
@@ -11,14 +11,28 @@ import { clearNPCs } from './traffic.js';
 import { deliver } from './delivery.js';
 import { resetFanta } from './fanta.js';
 import { saveGame } from './save.js';
-import { needsPad } from './pad.js';
+import { needsPad, PAD_RACE } from './pad.js';
 import { hurt, newDayBoss } from './boss.js';
 import { addWin } from './progress.js';
+import { cancelCarry } from './carry.js';
+import { stopMount } from './mount.js';
+import { payStaff, sendStaffHome } from './staff.js';
+import { resetCousin } from './cousin.js';
+import { newMarketDay } from './market.js';
 
 const NO_PAD_WAIT = 30;   // secondi
 const PRIZE = [600, 350];  // soldi sporchi: primo, secondo
+// Quante volte Fanta scambia destra e sinistra: ogni tanto da sazio, spesso se ha fame.
+const WRONG = 0.1, WRONG_HUNGRY = 0.45;
+const HORN_SHOTS = 2;      // spaventi per gara: poi il rivale non ci casca più
+const SCARED = 0.5;        // velocità che resta al rivale spaventato
 // Vincendo, la voce gira: rivali più veloci e premi più alti, fino alla decima vittoria.
 const fame = () => Math.min(10, S.wins);
+// Velocità del rivale in m/s: da base a base + spread, più perWin a vittoria. Cresce insieme all'auto:
+// chi vince senza migliorarla prima o poi resta dietro. accel: quanto scatta in partenza.
+const RIVAL = { base: 18, spread: 3, perWin: 1.4, accel: 9 };
+const BOSS_RIVAL = 0.85;   // l'uomo del boss va più piano: perdere quella gara può costare la partita
+const rivalSpeed = () => (RIVAL.base + Math.random() * RIVAL.spread + RIVAL.perWin * fame()) * (S.boss.hostage ? BOSS_RIVAL : 1);
 const prize = (place) => Math.round((PRIZE[place] * (1 + 0.06 * fame())) / 10) * 10;
 
 const modalEl = () => document.getElementById('modal');
@@ -31,7 +45,7 @@ export function refreshMain() {
 export function startNight() {
   S.phase = 'night';
   S.nightT = 0;
-  for (const p of G.players) { p.menu = null; p.game = null; }
+  for (const p of G.players) { stopMount(p); p.menu = null; p.game = null; cancelCarry(p); }
   // Può guidare solo chi ha dei comandi: ai giocatori 3 e 4 serve il pad.
   // Chi ha le stampelle resta a terra.
   const able = G.players.filter((p) => !needsPad(p) && !hurt(p));
@@ -45,6 +59,7 @@ export function startNight() {
     refreshMain();
     toast(forBoss ? `Notte. ${driver.name} corre per il boss: serve il primo posto.` : `Notte. Stanotte guida ${driver.name}.`);
     beginRace(driver);
+    if (driver.usingPad) toast(PAD_RACE, driver, 10);
   } else {
     S.race = null;
     toast(!driver ? 'Niente gara: nessuno è in condizione di guidare.'
@@ -62,7 +77,7 @@ function beginRace(driver) {
     state: 'run',
     car: { x: start.x, z: start.z, h: city.heads[0], v: 0 },
     idx: 0, prevIdx: 0, lap: 0,
-    rival: { idx: 12, lap: 0, speed: 17 + Math.random() * 3 + 0.35 * fame(), done: false },
+    rival: { idx: 12, lap: 0, v: 0, speed: rivalSpeed(), scareT: 0, done: false },
     rivalMesh: null,
     boss: S.boss.hostage,
     // Quando si corre per il boss la polizia, stranamente, non si vede.
@@ -72,6 +87,7 @@ function beginRace(driver) {
     corners: city.corners.map((c) => ({ i: c.i, dir: c.dir, done: false })),
     oils: [],
     trickCD: 0,
+    horns: HORN_SHOTS,
     smokeT: 0,
     resultT: 0,
     noPadT: 0,
@@ -114,20 +130,22 @@ export function raceStep(R, dt) {
   G.mainCar.position.set(car.x, 0, car.z);
   G.mainCar.rotation.y = car.h;
 
-  if (wasPressedFor(d, 'horn')) honk(S.main.clacson > 0);
+  if (wasPressedFor(d, 'horn')) horn(R);
   if (wasPressedFor(d, 'trick')) trick(R);
 
   // Rivale: stesso tracciato, velocità propria.
   const r = R.rival;
-  r.idx += (r.speed * dt) / G.city.ds;
+  const scared = r.scareT > 0;
+  if (scared) r.scareT -= dt;
+  r.v = Math.min(r.speed, r.v + RIVAL.accel * dt);
+  r.idx += (r.v * (scared ? SCARED : 1) * dt) / G.city.ds;
   if (r.idx >= N) {
     r.idx -= N;
     r.lap++;
     if (r.lap >= LAPS) r.done = true;
   }
-  const rk = Math.floor(r.idx) % N;
-  R.rivalMesh.position.copy(G.city.samples[rk]);
-  R.rivalMesh.rotation.y = G.city.heads[rk];
+  onTrack(R.rivalMesh, r.idx);
+  if (scared) R.rivalMesh.rotation.y += Math.sin(R.t * 22) * 0.2;   // sbanda per lo spavento
 
   if (R.policeRoll && !R.policeSpawned && R.t > 18) spawnPolice(R);
   if (R.police) policeStep(R, dt);
@@ -145,6 +163,14 @@ export function raceStep(R, dt) {
   if (R.state === 'run' && R.lap >= LAPS) finishRace(R);
 }
 
+// Mette un'auto sul tracciato, tra un campione e l'altro: così avanza liscia anche da vicino.
+function onTrack(obj, idx) {
+  const a = Math.floor(idx) % N, b = (a + 1) % N, k = idx - Math.floor(idx);
+  const turn = G.city.heads[b] - G.city.heads[a];
+  obj.position.lerpVectors(G.city.samples[a], G.city.samples[b], k);
+  obj.rotation.y = G.city.heads[a] + Math.atan2(Math.sin(turn), Math.cos(turn)) * k;
+}
+
 // Gli input dei giocatori sono letti da main.js: qui li richiamiamo tramite hook.
 let isDownFor = () => 0;      // quanto è premuto un comando, da 0 a 1
 let wasPressedFor = () => false;
@@ -153,29 +179,47 @@ export function setInputHooks(isDownFn, wasPressedFn) {
   wasPressedFor = wasPressedFn;
 }
 
+// Il rivale è abbastanza vicino, davanti o di fianco, e il clacson del cugino ha ancora colpi?
+export function hornReady(R) {
+  const h = custom('clacson');
+  if (!h || !R.horns || R.rival.scareT > 0) return false;
+  const ahead = shortestDiff(R.idx, R.rival.idx) * G.city.ds;
+  return ahead > -4 && ahead < h.range;
+}
+
+// Il clacson di serie fa solo rumore. Un colpo a vuoto non si conta.
+function horn(R) {
+  honk(S.main.clacson);
+  if (!hornReady(R)) return;
+  R.rival.scareT = custom('clacson').secs;
+  R.horns--;
+  fanta(`*miao* (si è spaventato! ${R.horns ? `Ne resta ${R.horns}` : 'Era l’ultimo'})`);
+}
+
 function trick(R) {
   if (R.trickCD > 0) return;
   const car = R.car;
   const { cooldown } = carPerf();
   const bx = car.x + Math.sin(car.h) * 2.6;
   const bz = car.z + Math.cos(car.h) * 2.6;
-  if (S.main.fumo > 0) {
+  const smoke = custom('fumo'), slick = custom('slick');
+  if (smoke) {
     R.smokeT = 3;
     R.trickCD = 3 * cooldown;
-    G.smoke.emit(new THREE.Vector3(bx, 1, bz), 10, 3.5);
+    G.smoke.emit(new THREE.Vector3(bx, 1, bz), 6 + 4 * smoke.tier, 2.5 + smoke.tier);
     fanta('*miao* (cortina di fumo!)');
     return;
   }
-  if (S.main.slick > 0) {
+  if (slick) {
     R.trickCD = 2 * cooldown;
     const oil = new THREE.Mesh(
-      new THREE.CircleGeometry(2.2, 16),
-      new THREE.MeshBasicMaterial({ color: 0x111111, transparent: true, opacity: 0.75 })
+      new THREE.CircleGeometry(slick.size, 16),
+      new THREE.MeshBasicMaterial({ color: slick.color, transparent: true, opacity: 0.75 })
     );
     oil.rotation.x = -Math.PI / 2;
     oil.position.set(bx, 0.03, bz);
     G.scene.add(oil);
-    R.oils.push({ i: R.idx, t: 25, mesh: oil });
+    R.oils.push({ i: R.idx, t: 25, secs: slick.secs, mesh: oil });
     fanta('*miao* (olio sulla strada!)');
     return;
   }
@@ -192,8 +236,7 @@ function fantaCue(R) {
       c.done = true;
       const right = c.dir < 0;
       let say = right ? 'gira a destra' : 'gira a sinistra';
-      // Fanta sbaglia di più quando ha fame.
-      if (S.hunger > 50 && Math.random() < 0.45) say = right ? 'gira a sinistra' : 'gira a destra';
+      if (Math.random() < (S.hunger > 50 ? WRONG_HUNGRY : WRONG)) say = right ? 'gira a sinistra' : 'gira a destra';
       fanta(`*miao* (${say})`);
     }
   }
@@ -203,7 +246,7 @@ function spawnPolice(R) {
   R.policeSpawned = true;
   const obj = M.makeCar(0xf4f4f4, { police: true });
   G.scene.add(obj);
-  R.police = { obj, idx: wrapN(R.idx - 12), slowT: 0, caughtT: 0, escT: 0, flash: 0 };
+  R.police = { obj, idx: wrapN(R.idx - 12), slowT: 0, slow: 1, caughtT: 0, escT: 0, flash: 0 };
   fanta('*miao!!* Polizia!');
   siren();
   toast('Polizia alle calcagna!');
@@ -218,13 +261,11 @@ function removePolice(R) {
 function policeStep(R, dt) {
   const P = R.police;
   let sp = 21;
-  if (P.slowT > 0) { sp *= 0.45; P.slowT -= dt; }
+  if (P.slowT > 0) { sp *= P.slow; P.slowT -= dt; }
   const diff = shortestDiff(P.idx, R.idx);
   const step = Math.sign(diff) * Math.min(Math.abs(diff), (sp * dt) / G.city.ds);
   P.idx = wrapN(P.idx + step);
-  const k = Math.floor(P.idx) % N;
-  P.obj.position.copy(G.city.samples[k]);
-  P.obj.rotation.y = G.city.heads[k];
+  onTrack(P.obj, P.idx);
 
   P.flash += dt;
   const on = Math.floor(P.flash * 6) % 2 === 1;
@@ -233,9 +274,10 @@ function policeStep(R, dt) {
 
   const gap = Math.abs(diff) * G.city.ds;
   for (const o of R.oils) {
-    if (Math.abs(shortestDiff(o.i, P.idx)) < 2.5) P.slowT = Math.max(P.slowT, 1.8);
+    if (Math.abs(shortestDiff(o.i, P.idx)) < 2.5) { P.slowT = Math.max(P.slowT, o.secs); P.slow = 0.45; }
   }
-  if (R.smokeT > 0 && gap < 30) P.slowT = Math.max(P.slowT, 0.2);
+  const smoke = custom('fumo');
+  if (R.smokeT > 0 && smoke && gap < smoke.range) { P.slowT = Math.max(P.slowT, 0.2); P.slow = smoke.slow; }
 
   if (gap < 4) {
     P.caughtT += dt;
@@ -262,7 +304,7 @@ function impound(R) {
   let lost = 'nessuno';
   if (customs.length) {
     const t = pick(customs);
-    lost = CUSTOM_LABEL[t];
+    lost = custom(t).label;
     S.main[t] = 0;
     refreshMain();
   }
@@ -287,7 +329,7 @@ export function showPaper(title, lines, remark, button) {
       <h2>${title}</h2>
       ${lines.map((l) => `<p>${l}</p>`).join('')}
       <p class="nota">Nota: <i>${remark}</i></p>
-      <p class="btn">${button} (clic, E, Invio, oppure A o ✕ sul pad)</p>
+      <p class="btn">${button} (clic, E, Invio, oppure A sul pad)</p>
     </div>`;
   el.style.display = 'flex';
 }
@@ -380,8 +422,11 @@ export function endNight() {
     p.mesh.position.set(s.x, 0, s.z);
     p.heading = START_HEADING;
   }
-  // Il cortile si svuota e quello che era in viaggio arriva durante la notte.
+  // Il cortile si svuota e quello che era in viaggio arriva durante la notte, in pacchi.
+  for (const p of G.players) cancelCarry(p);
+  sendStaffHome();
   clearNPCs();
+  resetCousin();
   S.van = null;
   deliver();
   S.race = null;
@@ -389,10 +434,14 @@ export function endNight() {
   S.t = 0;
   S.day++;
   S.today = newToday();
+  const pay = payStaff();
+  newMarketDay();
+  S.loyal *= 0.8;   // le antipatie passano
   // Passo del boss: si salva dopo, così ricaricare la pagina non lo evita. A partita persa non si salva.
   if (newDayBoss()) return;
   const saved = saveGame();
   toast(`Giorno ${S.day}. Accendete l’insegna per aprire. ${saved ? 'Partita salvata.' : 'Salvataggio non riuscito: il browser lo blocca.'}`);
+  if (pay) toast(pay);
 }
 
 export function drawMini(c, R) {
