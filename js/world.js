@@ -4,13 +4,14 @@ import * as M from './models.js';
 export const TRACK_N = 360;
 export const ORIGIN = { x: 400, z: 0 };
 
-// ---------- LAYOUT: tutto l'edificio è descritto qui (per espanderlo basta aggiungere voci) ----------
+// ---------- LAYOUT: l'edificio di partenza è descritto qui; gli ampliamenti sono in EXTRA, più sotto ----------
+// Comprando un ampliamento, LAYOUT.bays, LAYOUT.shelves e LAYOUT.bounds crescono durante la partita.
 // Officina a ovest (x < 1), negozio a est (x > 1), collegati dall'apertura nel muro divisorio.
 export const LAYOUT = {
   bounds: { minX: -11.2, maxX: 11.2, minZ: -10.2, maxZ: 10.2 },
   divider: { x: 1, gapZ0: -1.5, gapZ1: 2.5 },
   doors: { officina: -6, negozio: 6, halfW: 2 },
-  // Ponti: 'main' = auto da corsa, 'cust' = auto dei clienti. Nuovi ponti = nuove voci.
+  // Ponti: 'main' = auto da corsa, 'cust...' = auto dei clienti.
   bays: [
     { id: 'main', x: -7.5, z: -4 },
     { id: 'cust', x: -3.5, z: -4 },
@@ -22,10 +23,11 @@ export const LAYOUT = {
   cousin: { x: -7.6, z: 2.2 },
   counter: { x: 7, z: 3 },
   // Scaffali del negozio. rot = 0 -> fronte verso +z; rot = -PI/2 -> fronte verso -x.
+  // via: punti da cui passa chi compra, per girare attorno al banco.
   shelves: [
-    { id: 's1', x: 4, z: -7, rot: 0 },
-    { id: 's2', x: 8.5, z: -7, rot: 0 },
-    { id: 's3', x: 10.9, z: -2.5, rot: -Math.PI / 2 },
+    { id: 's1', x: 4, z: -7, rot: 0, via: [{ x: 3.5, z: 5 }] },
+    { id: 's2', x: 8.5, z: -7, rot: 0, via: [{ x: 9.8, z: 5 }] },
+    { id: 's3', x: 10.9, z: -2.5, rot: -Math.PI / 2, via: [{ x: 9.8, z: 5 }] },
   ],
   bowl: { x: -9.5, z: 6 },
   hatch: { x: -1.2, z: 5.5 },   // botola nel pavimento: ci si cammina sopra
@@ -39,6 +41,29 @@ export const LAYOUT = {
     { x: 5, z: -10.65, rotY: 0, color: 0x27ae60 },
   ],
   spawn: { carX: -6, walkinX: 6, frontZ: 12.5 },
+};
+
+// ---------- ampliamenti (stessi id di UPGRADES in catalog.js) ----------
+const ROOM2 = [{ x: 9.8, z: 5 }, { x: 13, z: 5 }];   // strada per la seconda sala del negozio
+const EXTRA = {
+  scaffale4: { shelves: [{ id: 's4', x: 1.6, z: -5, rot: Math.PI / 2, via: [{ x: 3.5, z: 5 }] }] },
+  scaffale5: { shelves: [{ id: 's5', x: 10.9, z: -5.6, rot: -Math.PI / 2, via: [{ x: 9.8, z: 5 }] }] },
+  capannone: { bays: [{ id: 'cust2', x: -15.2, z: -4 }] },
+  sala: {
+    shelves: [
+      { id: 's6', x: 14.8, z: -1.35, rot: 0, via: ROOM2 },
+      { id: 's7', x: 18.6, z: -1.35, rot: 0, via: ROOM2 },
+    ],
+  },
+  ponte3: { bays: [{ id: 'cust3', x: -19.2, z: -4 }] },
+  scaffali89: {
+    shelves: [
+      { id: 's8', x: 20.85, z: 4.5, rot: -Math.PI / 2, via: ROOM2 },
+      { id: 's9', x: 16.5, z: 10.3, rot: Math.PI, via: ROOM2 },
+    ],
+  },
+  ripiani: {},
+  insegna: {},
 };
 
 // Dove comincia la giornata ogni giocatore: due file da due vicino alla porta dell'officina,
@@ -56,18 +81,8 @@ export function shelfStand(s) {
 
 // Ingombri a scatola (x0,x1,z0,z1) che i giocatori e Fanta non attraversano.
 export const OBST = [];
-function addBox(cx, cz, hx, hz) { OBST.push({ x0: cx - hx, x1: cx + hx, z0: cz - hz, z1: cz + hz }); }
-for (const b of LAYOUT.bays) addBox(b.x, b.z, 1.4, 2.8);
-for (const d of LAYOUT.desks) addBox(d.x, d.z, 0.6, 0.9);
-addBox(LAYOUT.counter.x, LAYOUT.counter.z, 1.6, 0.5);
-addBox(LAYOUT.safe.x, LAYOUT.safe.z, 0.4, 0.45);
-for (const s of LAYOUT.shelves) {
-  const quarter = Math.abs(Math.abs(s.rot) - Math.PI / 2) < 0.01;
-  quarter ? addBox(s.x, s.z, 0.35, 1.3) : addBox(s.x, s.z, 1.3, 0.35);
-}
-for (const p of LAYOUT.plants) addBox(p.x, p.z, 0.35, 0.35);
-OBST.push({ x0: LAYOUT.divider.x - 0.2, x1: LAYOUT.divider.x + 0.2, z0: -10.9, z1: LAYOUT.divider.gapZ0 });
-OBST.push({ x0: LAYOUT.divider.x - 0.2, x1: LAYOUT.divider.x + 0.2, z0: LAYOUT.divider.gapZ1, z1: 10.9 });
+const addWallBox = (x0, x1, z0, z1) => OBST.push({ x0, x1, z0, z1 });
+const addBox = (cx, cz, hx, hz) => addWallBox(cx - hx, cx + hx, cz - hz, cz + hz);
 
 // Punti d'interazione (raggio in metri).
 export const SPOTS = [
@@ -78,12 +93,26 @@ export const SPOTS = [
   { id: 'window', x: 9.3, z: 9.4, r: 1.5 },   // solo quando la vetrina è rotta
   { id: 'hatch', x: LAYOUT.hatch.x, z: LAYOUT.hatch.z, r: 1.5 },
   { id: 'safe', x: LAYOUT.safe.x - 1, z: LAYOUT.safe.z, r: 1.6 },
-  ...LAYOUT.bays.map((b) => ({ id: `bay:${b.id}`, x: b.x, z: 0.4, r: 2.4 })),
-  ...LAYOUT.shelves.map((s) => {
-    const st = shelfStand(s);
-    return { id: `shelf:${s.id}`, x: st.x, z: st.z, r: 1.6 };
-  }),
 ];
+
+function placeBay(b) {
+  addBox(b.x, b.z, 1.4, 2.8);
+  SPOTS.push({ id: `bay:${b.id}`, x: b.x, z: 0.4, r: 2.4 });
+}
+function placeShelf(s) {
+  const quarter = Math.abs(Math.abs(s.rot) - Math.PI / 2) < 0.01;
+  quarter ? addBox(s.x, s.z, 0.35, 1.3) : addBox(s.x, s.z, 1.3, 0.35);
+  const st = shelfStand(s);
+  SPOTS.push({ id: `shelf:${s.id}`, x: st.x, z: st.z, r: 1.6 });
+}
+LAYOUT.bays.forEach(placeBay);
+LAYOUT.shelves.forEach(placeShelf);
+for (const d of LAYOUT.desks) addBox(d.x, d.z, 0.6, 0.9);
+addBox(LAYOUT.counter.x, LAYOUT.counter.z, 1.6, 0.5);
+addBox(LAYOUT.safe.x, LAYOUT.safe.z, 0.4, 0.45);
+for (const p of LAYOUT.plants) addBox(p.x, p.z, 0.35, 0.35);
+addWallBox(LAYOUT.divider.x - 0.2, LAYOUT.divider.x + 0.2, -10.9, LAYOUT.divider.gapZ0);
+addWallBox(LAYOUT.divider.x - 0.2, LAYOUT.divider.x + 0.2, LAYOUT.divider.gapZ1, 10.9);
 
 function wrapAngle(a) {
   return Math.atan2(Math.sin(a), Math.cos(a));
@@ -120,31 +149,110 @@ function ribbon(pts, halfW, y, color) {
 
 function wall(group, x0, x1, z0, z1, h = 4) {
   const w = x1 - x0, d = z1 - z0;
-  group.add(M.mesh(new THREE.BoxGeometry(w, h, d), 0xf3e6c8, (x0 + x1) / 2, h / 2, (z0 + z1) / 2));
+  const m = M.mesh(new THREE.BoxGeometry(w, h, d), 0xf3e6c8, (x0 + x1) / 2, h / 2, (z0 + z1) / 2);
+  group.add(m);
+  return m;
+}
+
+// Pavimenti: officina grigio-sabbia, negozio azzurro.
+const GARAGE_FLOOR = 0xd8c7a0, SHOP_FLOOR = 0xbfd8e6;
+function floor(group, x0, x1, z0, z1, color) {
+  const m = M.mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), color, (x0 + x1) / 2, 0, (z0 + z1) / 2, { outline: false });
+  m.rotation.x = -Math.PI / 2;
+  group.add(m);
+}
+
+function drawBay(group, b) {
+  const bay = M.makeBay();
+  bay.position.set(b.x, 0, b.z);
+  group.add(bay);
+}
+function drawShelf(group, s) {
+  const sh = M.makeShelf();
+  sh.position.set(s.x, 0, s.z);
+  sh.rotation.y = s.rot;
+  group.add(sh);
+  return { id: s.id, x: s.x, z: s.z, rot: s.rot, via: s.via, group: sh };
+}
+function drawCalendar(group, c) {
+  const cal = M.makeCalendar(c.color);
+  cal.position.set(c.x, 2.2, c.z);
+  group.add(cal);
+}
+
+// Muri esterni che spariscono quando si allarga da quella parte.
+const sideWalls = {};
+
+// Muri e pavimenti nuovi di ogni ampliamento. Ponti e scaffali li aggiunge buildUpgrade.
+const WORKS = {
+  // A ovest: si passa da un varco nel vecchio muro, tra il PC nero e la ciotola.
+  capannone(group) {
+    group.remove(sideWalls.west);
+    for (const [z0, z1] of [[-11, 2.2], [7.5, 11]]) {
+      wall(group, -12.1, -11.9, z0, z1);
+      addWallBox(-12.2, -11.8, z0, z1);
+    }
+    floor(group, -22, -12, -10.9, 10.9, GARAGE_FLOOR);
+    wall(group, -22.1, -21.9, -11, 11);
+    wall(group, -22.1, -11.9, -11.1, -10.7);
+    wall(group, -22.1, -11.9, 10.7, 11.1);
+    drawCalendar(group, { x: -17.2, z: -10.65, color: 0xe67e22 });
+    LAYOUT.bounds.minX = -21.2;
+  },
+  // A est: sala più corta, perché il fondo (z < -2) resta fuori dall'edificio.
+  sala(group) {
+    group.remove(sideWalls.east);
+    for (const [z0, z1] of [[-11, 3], [7.5, 11]]) {
+      wall(group, 11.9, 12.1, z0, z1);
+      addWallBox(11.8, 12.2, z0, z1);
+    }
+    floor(group, 12, 21.4, -2, 10.9, SHOP_FLOOR);
+    wall(group, 21.3, 21.5, -2.2, 11);
+    wall(group, 12.1, 21.5, -2.2, -1.8);
+    wall(group, 11.9, 21.5, 10.7, 11.1);
+    addWallBox(12, 21.6, -11, -1.8);
+    LAYOUT.bounds.maxX = 20.9;
+  },
+  // Sopra il muro davanti, si legge sia da dentro sia da fuori.
+  insegna(group) {
+    const sign = M.makeNeonSign('OFFICINA · NAPOLI');
+    sign.position.set(0, 5, 10.9);
+    group.add(sign);
+  },
+};
+
+// Costruisce un ampliamento già pagato. Restituisce gli scaffali nuovi, da collegare allo stato.
+export function buildUpgrade(group, id) {
+  const { bays = [], shelves = [] } = EXTRA[id];
+  if (WORKS[id]) WORKS[id](group);
+  for (const b of bays) {
+    LAYOUT.bays.push(b);
+    placeBay(b);
+    drawBay(group, b);
+  }
+  return shelves.map((s) => {
+    LAYOUT.shelves.push(s);
+    placeShelf(s);
+    return drawShelf(group, s);
+  });
 }
 
 export function buildGarage(scene) {
   const group = new THREE.Group();
   scene.add(group);
-  const B = LAYOUT.bounds;
   const D = LAYOUT.divider;
-
-  // Pavimenti: officina grigio-sabbia, negozio azzurro.
-  const fl1 = M.mesh(new THREE.PlaneGeometry(D.x - B.minX, B.maxZ - B.minZ), 0xd8c7a0, (B.minX + D.x) / 2, 0, 0, { outline: false });
-  fl1.rotation.x = -Math.PI / 2;
-  const fl2 = M.mesh(new THREE.PlaneGeometry(B.maxX - D.x, B.maxZ - B.minZ), 0xbfd8e6, (B.maxX + D.x) / 2, 0, 0, { outline: false });
-  fl2.rotation.x = -Math.PI / 2;
-  group.add(fl1, fl2);
+  floor(group, -12, D.x, -10.9, 10.9, GARAGE_FLOOR);
+  floor(group, D.x, 12, -10.9, 10.9, SHOP_FLOOR);
 
   // Muri esterni con le due porte sul davanti.
   const dh = LAYOUT.doors.halfW;
   const dO = LAYOUT.doors.officina, dN = LAYOUT.doors.negozio;
-  wall(group, B.minX - 0.2, B.maxX + 0.2, -11.1, -10.7);
-  wall(group, -12.1, -11.9, -11, 11);
-  wall(group, 11.9, 12.1, -11, 11);
-  wall(group, B.minX, dO - dh, 10.7, 11.1);
+  wall(group, -12.1, 12.1, -11.1, -10.7);
+  sideWalls.west = wall(group, -12.1, -11.9, -11, 11);
+  sideWalls.east = wall(group, 11.9, 12.1, -11, 11);
+  wall(group, -12.1, dO - dh, 10.7, 11.1);
   wall(group, dO + dh, dN - dh, 10.7, 11.1);
-  wall(group, dN + dh, B.maxX, 10.7, 11.1);
+  wall(group, dN + dh, 12.1, 10.7, 11.1);
   // Muro divisorio con apertura.
   wall(group, D.x - 0.2, D.x + 0.2, -10.9, D.gapZ0);
   wall(group, D.x - 0.2, D.x + 0.2, D.gapZ1, 10.9);
@@ -165,11 +273,7 @@ export function buildGarage(scene) {
   sign('OFFICINA · NAPOLI', '#d62828', dO);
   sign('NEGOZIO', '#1f6f8b', dN);
 
-  for (const c of LAYOUT.calendars) {
-    const cal = M.makeCalendar(c.color);
-    cal.position.set(c.x, 2.2, c.z);
-    group.add(cal);
-  }
+  for (const c of LAYOUT.calendars) drawCalendar(group, c);
   const board = M.makeCounterBoard();
   board.position.set(LAYOUT.board.x, 2.6, LAYOUT.board.z);
   group.add(board);
@@ -196,19 +300,8 @@ export function buildGarage(scene) {
   counter.position.set(LAYOUT.counter.x, 0, LAYOUT.counter.z);
   group.add(counter);
 
-  for (const b of LAYOUT.bays) {
-    const bay = M.makeBay();
-    bay.position.set(b.x, 0, b.z);
-    group.add(bay);
-  }
-
-  const shelves = LAYOUT.shelves.map((s) => {
-    const sh = M.makeShelf();
-    sh.position.set(s.x, 0, s.z);
-    sh.rotation.y = s.rot;
-    group.add(sh);
-    return { id: s.id, x: s.x, z: s.z, rot: s.rot, group: sh };
-  });
+  for (const b of LAYOUT.bays) drawBay(group, b);
+  const shelves = LAYOUT.shelves.map((s) => drawShelf(group, s));
 
   const win = M.makeWindow();
   win.position.set(LAYOUT.window.x, 0, LAYOUT.window.z);

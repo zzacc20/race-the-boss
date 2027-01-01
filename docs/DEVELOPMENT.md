@@ -16,9 +16,12 @@ Then open http://localhost:8080.
 
 | Tool | Where it works | What it does |
 | --- | --- | --- |
-| K key | Locally, and in the test game | Skips to the night |
+| K key | Locally, and in the test games | Skips to the night |
 | `window.__officina` | Locally only | Gives the console access to the state (`S`), the 3D references (`G`) and the renderer |
-| `?prova=boss` | Everywhere | Starts the test game: day 14 at 17:00, with a separate save |
+| `?prova=boss` | Everywhere | Starts a test game on day 14 at 17:00, just before the boss's first visit |
+| `?prova=crescita` | Everywhere | Starts a test game at level 7 with 7 race wins and 60000 €, to try the expansions |
+
+Each test game has its own save and never touches the real one.
 
 There are no automated tests. Play through every action you change, to the end, before publishing.
 
@@ -33,6 +36,8 @@ GitHub Pages serves the `main` branch. Each push to `main` updates the online ga
 | `index.html` | Page, CSS, HUD template, start screen |
 | `icon.svg`, `icon.png` | Game icon; the PNG is a 512 px render of the SVG |
 | `js/main.js` | Startup, keyboard input, first-person view, split screen, HUD, main loop |
+| `js/catalog.js` | Parts, products, qualities, levels and expansions: data only |
+| `js/progress.js` | Points, levels, race wins, buying and building expansions |
 | `js/state.js` | Shared state, balance constants, car physics, walking collisions |
 | `js/world.js` | Building layout, obstacles, interaction spots, race track and city |
 | `js/economy.js` | Menus, money, fitting parts, laundering, hiding places |
@@ -45,7 +50,7 @@ GitHub Pages serves the `main` branch. Each push to `main` updates the online ga
 | `js/models.js` | 3D models generated in code |
 | `js/audio.js` | Synthesised sounds |
 | `js/mouse.js`, `js/pad.js` | Mouse and gamepad input |
-| `js/save.js` | Saving, loading, the test game's starting data |
+| `js/save.js` | Saving, loading, the test games' starting data |
 
 Two objects in `state.js` are shared by every module:
 
@@ -54,19 +59,23 @@ Two objects in `state.js` are shared by every module:
 
 ## Common changes
 
-**Change prices and balance.** Edit the constants at the top of `js/state.js`. Values for inspections and the boss are at the top of `js/inspection.js` and `js/boss.js`. Update the [gameplay guide](GAMEPLAY.md) and the table in `CLAUDE.md` too.
+**Change prices and balance.** Prices, levels and expansions are in `js/catalog.js`. Other constants are at the top of `js/state.js`. Values for inspections and the boss are at the top of `js/inspection.js` and `js/boss.js`. Update the [gameplay guide](GAMEPLAY.md) and the table in `CLAUDE.md` too.
 
-**Add a shop item.** Add an entry to `SHOP_ITEMS` in `js/state.js`. The PC, the shelves and the customers read from it.
+**Add a shop product.** Add a line to `SHOP_ITEMS` in `js/catalog.js`, with its level and three purchase prices. The PC, the shelves and the customers read from it. `shopPrice` calculates the selling price.
 
-**Add a shelf.** Add an entry to `LAYOUT.shelves` in `js/world.js`. Obstacles and interaction spots are built from the layout.
+**Add a part.** Add a line to `PARTS` in `js/catalog.js`. Customers start asking for it at its level. To give it an effect on the race car, use it in `carPerf` in `js/state.js`.
+
+**Add an expansion.** Add an entry to `UPGRADES` in `js/catalog.js` and one with the same id to `EXTRA` in `js/world.js`, listing its new lifts and shelves. If it changes walls or floors, add a function with that id to `WORKS`. Shelves need `via`: the points customers walk through to reach them.
 
 **Add a menu.** Call `openMenu(player, title, build)` from `js/economy.js`. `build` returns a list of `{ label, action }` items and runs on every frame, so the menu always shows the current state.
 
-**Keep new data between days.** Add it to `js/save.js`. If the save format changes, raise `VERSION`, which makes older saves unreadable. Then check that `?prova=boss` still starts.
+**Keep new data between days.** Add it to `js/save.js`. If the save format changes, raise `VERSION`, which makes older saves unreadable. Then check that both test games still start.
 
 ## Saves
 
-Saves are in `localStorage`, under `officina-napoli:save` and `officina-napoli:prova`. These keys keep the game's original name so that existing saves still load.
+Saves are in `localStorage`, under `officina-napoli:save`, `officina-napoli:prova` and `officina-napoli:prova-crescita`. These keys keep the game's original name so that existing saves still load.
+
+Stock and shelves use keys such as `olio:2`: the item and its quality, from 1 to 3. Older saves without qualities or levels still load. Their shelf goods count as *pezzotto*, and their points come from the cars already repaired.
 
 The game saves only at the start of a new day, after the boss's step has been applied. Reloading the page therefore does not undo a step.
 

@@ -2,7 +2,7 @@
 // Ogni giorno di ritardo fa scattare un passo; pagare l'arretrato fa scendere di 5.
 import * as M from './models.js';
 import { LAYOUT } from './world.js';
-import { S, G, PARTS, PART_TYPES, TIER, BLACK_ITEMS, CUSTOM_LABEL, pick, toast, fanta } from './state.js';
+import { S, G, PARTS, PART_TYPES, BLACK_ITEMS, CUSTOM_LABEL, partLabel, pick, toast, fanta } from './state.js';
 import { refreshMain, showPaper } from './race.js';
 import { clearSave } from './save.js';
 
@@ -179,7 +179,7 @@ export function refreshBoss() {
   const T = S.trouble;
   G.mainCar.visible = !S.boss.hostage || !!S.race;
   setFlat(G.mainCar, T.flat);
-  if (S.customer) setFlat(S.customer.npc.obj, !!S.customer.flat);
+  for (const c of S.customers) setFlat(c.npc.obj, !!c.flat);
   G.fish.visible = T.fish;
   G.window.userData.setBroken(T.window);
   for (const sh of S.shelves) {
@@ -227,7 +227,7 @@ function takeBestPart() {
   let best = null;
   for (const t of PART_TYPES) {
     const tier = S.main[t];
-    if (tier) best = better(best, { t, value: PARTS[t].prices[tier - 1], name: `${PARTS[t].name} ${TIER[tier - 1]}` });
+    if (tier) best = better(best, { t, value: PARTS[t].prices[tier - 1], name: partLabel(t, tier) });
   }
   for (const b of BLACK_ITEMS) {
     if (S.main[b.id] === b.tier) best = better(best, { t: b.id, value: b.price, name: CUSTOM_LABEL[b.id] });
@@ -245,7 +245,7 @@ const STEPS = [
   () => { S.trouble.watchDay = S.day; return ['Due «clienti» fissano chi entra, tutto il giorno. Non comprano niente.', 'Oggi arriverà meno gente.']; },
   () => {
     S.trouble.flat = true;
-    if (S.customer) S.customer.flat = true;
+    for (const c of S.customers) c.flat = true;
     return ['Gomme a terra a tutte le auto in officina.', 'Gonfiatele dal ponte, o stanotte non si corre.'];
   },
   () => { S.trouble.window = true; return ['Vetrina rotta: meno gente entra in negozio.', `Si ripara accanto alla vetrina, per ${WINDOW_COST} €.`]; },

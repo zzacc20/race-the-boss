@@ -8,43 +8,121 @@ Keep the shop open, improve your one race car, and have enough clean money ready
 
 You start with 500 €. All players share the money, the stock and the car.
 
+## Growing the garage
+
+Three things move the game forward: the garage's level, race wins and clean money.
+
+**Level.** You earn 5 points for each customer car and 1 point for each shop sale. Each level unlocks new parts and products.
+
+| Level | Points | Name |
+| --- | --- | --- |
+| 1 | 0 | Garage sotto casa |
+| 2 | 30 | Officina di quartiere |
+| 3 | 90 | Officina di fiducia |
+| 4 | 180 | Officina con la fila |
+| 5 | 320 | Centro quasi autorizzato |
+| 6 | 520 | Officina di grido |
+| 7 | 800 | Orgoglio del quartiere |
+| 8 | 1150 | Istituzione cittadina |
+
+**Race wins.** They unlock the *da corsa* quality and the larger expansions.
+
+**Clean money.** It pays for expansions, on the PC under *Ampliamenti*. They are built at once.
+
+| Expansion | Level | Race wins | Price | What you get |
+| --- | --- | --- | --- | --- |
+| Fourth shelf | 2 | 0 | 600 € | One more shelf |
+| Fifth shelf | 3 | 0 | 1000 € | One more shelf |
+| Garage hall | 3 | 1 | 4000 € | A larger garage with a second customer lift |
+| Third tier | 4 | 0 | 3000 € | Nine items per shelf instead of six |
+| Second shop room | 5 | 3 | 8000 € | A larger shop with two more shelves |
+| Third customer lift | 6 | 4 | 10000 € | Needs the garage hall |
+| Two more shelves | 7 | 5 | 9000 € | Needs the second shop room |
+| Neon sign | 8 | 7 | 15000 € | Customers arrive 25% more often |
+
+More lifts bring more cars, and more shelves bring more walk-in customers.
+
 ## The day
 
 A day lasts 12 minutes of real time, from 8:00 to 20:00 on the game clock. Night waits until any inspection, boss visit or fire is over.
 
 ### Repairing customers' cars
 
-1. A car arrives on the customer lift, and a message says which part it needs.
-2. Buy that part on the PC (*mercato normale*), at the requested quality or better.
-3. Fit it at the customer lift to get paid.
+1. A car arrives on a customer lift, and a message says which part it needs and the lowest quality the customer accepts.
+2. Buy that part on the PC (*mercato normale*). Parts a waiting car needs and you do not have are listed first.
+3. Fit it at the lift to get paid.
 
-Customers leave after waiting 170 seconds.
+Customers leave after waiting 170 seconds. As the garage grows, they ask for better quality.
 
-| Part | Economy | Standard | Premium |
-| --- | --- | --- | --- |
-| Engine | 60 € | 140 € | 300 € |
-| Brakes | 30 € | 80 € | 160 € |
-| Suspension | 40 € | 90 € | 180 € |
-| Exhaust | 20 € | 50 € | 110 € |
-| **You are paid** | **120 €** | **200 €** | **380 €** |
+Pay depends on the quality you fit: 120 € for *pezzotto*, 200 € for *originale* and 380 € for *da corsa*. It rises by 10% for each level of the part above the first, and by 2% for each car you have repaired, up to 80%.
 
-Pay depends on the quality you fit, not on the part. It rises by 2% for each repaired car, up to 80%.
+### The three qualities
+
+Every part and every shop product comes in three qualities.
+
+| Italian | Meaning | How to unlock it |
+| --- | --- | --- |
+| Pezzotto | Cheap knock-off | With the part's level |
+| Originale | Genuine | With the part's level |
+| Da corsa | Racing grade | With as many race wins as the part's level |
+
+### Parts
+
+| Level | Part | Pezzotto | Originale | Da corsa | Effect on the race car |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Engine | 60 € | 140 € | 300 € | Top speed |
+| 1 | Brake discs and calipers | 30 € | 80 € | 160 € | Braking |
+| 1 | Shock absorbers and springs | 40 € | 90 € | 180 € | Steering |
+| 1 | Catalytic converter and exhaust | 20 € | 50 € | 110 € | Needed to race |
+| 2 | Tyres | 50 € | 110 € | 220 € | Grip, also off the road |
+| 2 | Wheel rims | 60 € | 130 € | 260 € | Acceleration, new rim colour |
+| 3 | Radiator | 55 € | 120 € | 240 € | Top speed |
+| 3 | Alternator | 50 € | 115 € | 230 € | Tricks recharge faster |
+| 4 | Water pump | 45 € | 100 € | 200 € | Top speed |
+| 4 | Suspension arms | 40 € | 95 € | 190 € | Steering |
+| 5 | Injectors | 70 € | 150 € | 300 € | Acceleration and top speed |
+| 5 | Drive shafts | 65 € | 140 € | 280 € | Acceleration |
+| 6 | Clutch and flywheel | 80 € | 170 € | 340 € | Acceleration |
+| 6 | Steering box | 75 € | 165 € | 330 € | Steering |
+| 7 | Gearbox | 110 € | 230 € | 450 € | Acceleration and top speed |
+| 7 | Turbocharger | 100 € | 220 € | 430 € | Customer cars only |
 
 ### Running the shop
 
-Buy goods on the PC and put them on the shelves. Each shelf holds six items. Walk-in customers pick an item and pay at the counter.
+Buy goods on the PC and put them on the shelves. Each shelf holds six items, or nine with the third tier. Walk-in customers pick an item and pay at the counter. The coloured tag shows the quality: grey, blue or gold.
 
-| Item | Cost | Price |
-| --- | --- | --- |
-| Motor oil | 5 € | 12 € |
-| Car air freshener | 2 € | 6 € |
-| Naples keyring | 3 € | 9 € |
+Each cell shows what you pay and what the customer pays.
+
+| Level | Product | Pezzotto | Originale | Da corsa |
+| --- | --- | --- | --- | --- |
+| 1 | Motor oil | 5 → 12 € | 12 → 22 € | 25 → 40 € |
+| 1 | Windscreen washer fluid | 3 → 9 € | 7 → 15 € | 14 → 25 € |
+| 1 | Car air freshener | 2 → 8 € | 5 → 12 € | 10 → 19 € |
+| 1 | Naples keyring | 3 → 9 € | 7 → 15 € | 14 → 25 € |
+| 2 | Oil filter | 6 → 13 € | 14 → 25 € | 28 → 44 € |
+| 2 | Air filter | 7 → 15 € | 16 → 27 € | 32 → 50 € |
+| 2 | Wiper blades | 8 → 16 € | 18 → 30 € | 36 → 55 € |
+| 3 | Cabin filter | 9 → 18 € | 20 → 33 € | 40 → 61 € |
+| 3 | Coolant | 9 → 18 € | 20 → 33 € | 42 → 64 € |
+| 3 | Headlight bulbs | 10 → 19 € | 22 → 36 € | 45 → 68 € |
+| 4 | Brake fluid | 10 → 19 € | 24 → 39 € | 48 → 72 € |
+| 4 | Fuel filter | 12 → 22 € | 27 → 43 € | 55 → 82 € |
+| 4 | Spark plugs | 14 → 25 € | 32 → 50 € | 65 → 96 € |
+| 5 | Brake pads | 20 → 33 € | 45 → 68 € | 90 → 131 € |
+| 5 | Serpentine belt | 22 → 36 € | 50 → 75 € | 100 → 145 € |
+| 5 | Battery | 35 → 54 € | 75 → 110 € | 140 → 201 € |
+| 6 | Brake discs | 30 → 47 € | 65 → 96 € | 130 → 187 € |
+| 6 | Exhaust tip | 28 → 44 € | 62 → 92 € | 125 → 180 € |
+| 6 | Shock absorbers | 38 → 58 € | 85 → 124 € | 165 → 236 € |
+| 7 | Clutch kit | 50 → 75 € | 110 → 159 € | 210 → 299 € |
+| 7 | Boxed alternator | 48 → 72 € | 105 → 152 € | 200 → 285 € |
+| 7 | Starter motor | 45 → 68 € | 100 → 145 € | 190 → 271 € |
 
 If you have less than 30 €, the PC offers a 100 € emergency grant once a day.
 
 ### Preparing the race car
 
-The car can race once it has an engine, brakes, suspension and an exhaust. It already has economy brakes, so the cheapest way to get ready costs 120 €.
+The car can race once it has an engine, brakes, shock absorbers and an exhaust. It already has *pezzotto* brakes, so the cheapest way to get ready costs 120 €. The other parts are optional and make it faster or easier to drive.
 
 The cousin sells custom parts on the second PC (*mercato nero*). He only takes dirty money.
 
@@ -66,9 +144,11 @@ The race is two laps against one rival.
 
 | Result | Prize |
 | --- | --- |
-| First | 600 € in dirty money |
+| First | 600 € in dirty money, and one race win |
 | Second | 350 € in dirty money |
 | Caught by the police | Nothing |
+
+Each win makes the next rival faster and raises both prizes by 6%, up to the tenth win.
 
 **Fanta's directions.** When he is hungry, he sometimes says left instead of right. Feed him at his bowl before night; cat food costs 3 € on the PC. The minimap is always correct.
 
@@ -131,7 +211,7 @@ If you refuse or run out of time, the amount becomes a debt. From the next day, 
 | 5 | Broken shop window, fewer walk-in customers | Repair it for 150 € |
 | 6 | Shelves knocked over, goods lost | Stand them up again |
 | 7 | No power: the PC and the lifts stop working | Wait a day |
-| 8 | Your standard spare parts disappear, or 150 € if you have none | Buy them again |
+| 8 | Your spare parts from the regular market disappear, or 150 € if you have none | Buy them again |
 | 9 | A player's leg is broken | 3 days on crutches: slow walking, no racing |
 | 10 | All your clean money is taken | Earn it again |
 | 11 | The car's most valuable part is taken | Replace it |
@@ -149,8 +229,12 @@ If he returns while you still owe him, he asks for the debt plus the new payment
 | Italian | English |
 | --- | --- |
 | Officina / Negozio | Garage / Shop |
-| Motore, freni, sospensioni, marmitta | Engine, brakes, suspension, exhaust |
-| Economico, standard, premium | Economy, standard, premium |
+| Pezzotto, originale, da corsa | Knock-off, genuine, racing grade |
+| Livello / Gare vinte | Level / Race wins |
+| Ampliamenti | Expansions |
+| Pezzi da montare / Prodotti da scaffale | Parts to fit / Shelf products |
+| Serve ora | Needed now |
+| Riempi lo scaffale | Fill the shelf |
 | Mercato normale / Mercato nero | Regular market / Black market |
 | Banco | Shop counter |
 | Scaffale | Shelf |

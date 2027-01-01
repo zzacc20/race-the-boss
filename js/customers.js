@@ -2,11 +2,12 @@
 import * as M from './models.js';
 import { LAYOUT, shelfStand } from './world.js';
 import {
-  S, G, DAY_LEN, PARTS, PART_TYPES, TIER, CAR_COLORS, SHIRTS, SHOP_ITEMS, SALE_RELIEF, pick, toast, resolve,
+  S, G, DAY_LEN, PARTS, TIER, CAR_COLORS, SHIRTS, SALE_RELIEF, XP_SALE, pick, toast, resolve, splitKey, productLabel, shopPrice,
 } from './state.js';
 import { startNight } from './race.js';
 import { updateInspection } from './inspection.js';
 import { redrawShelf, sendCustomerAway } from './economy.js';
+import { level, openParts, tierOpen, has, addXp } from './progress.js';
 import { updateBoss, bossBusy, powerOut, stinks, walkinSlow, carSlow } from './boss.js';
 
 // Stadi: 'go' (segue il percorso) -> 'wait' (fermo) -> 'leave' (esce e viene rimosso).
@@ -67,28 +68,39 @@ export function updateNPC(n, dt) {
   return false;
 }
 
-function spawnCustomer() {
+const custBays = () => LAYOUT.bays.filter((b) => b.id !== 'main');
+// Ponte clienti libero: nessuna auto sopra, né in arrivo o in uscita.
+const freeBay = () => custBays().find((b) => !G.npcs.some((n) => n.bay === b.id));
+
+// Qualità minima richiesta: crescendo arrivano clienti più esigenti. Solo qualità già sbloccate.
+function pickNeed(type) {
+  const r = Math.random(), L = level();
+  const race = L >= 6 ? 0.25 : L >= 4 ? 0.15 : 0;
+  if (r < race && tierOpen(PARTS[type], 3)) return 3;
+  return r < race + 0.4 ? 2 : 1;
+}
+
+function spawnCustomer(bay) {
   const { carX } = LAYOUT.spawn;
   const car = M.makeCar(pick(CAR_COLORS));
   car.position.set(carX, 0, 13);
   G.garage.add(car);
-  const bay = LAYOUT.bays.find((b) => b.id === 'cust');
-  const type = pick(PART_TYPES);
-  const need = Math.random() < 0.4 ? 2 : 1;
+  const type = pick(openParts());
+  const need = pickNeed(type);
   const npc = {
-    obj: car,
-    path: [{ x: carX, z: 5 }, { x: bay.x, z: 5 }, { x: bay.x, z: bay.z }],
-    leavePath: [{ x: bay.x, z: 5 }, { x: carX, z: 5 }, { x: carX, z: 13 }],
+    obj: car, bay: bay.id,
+    path: [{ x: carX, z: 4.6 }, { x: bay.x, z: 4.6 }, { x: bay.x, z: bay.z }],
+    leavePath: [{ x: bay.x, z: 4.6 }, { x: carX, z: 4.6 }, { x: carX, z: 13 }],
     i: 0, speed: 4.5, stage: 'go', timer: 0, waitTime: Infinity, isPerson: false,
   };
-  const c = { npc, type, need, state: 'arriving', waited: 0 };
+  const c = { bay: bay.id, npc, type, need, state: 'arriving', waited: 0 };
   npc.onArrive = () => {
-    if (S.customer === c) c.state = 'waiting';
+    if (S.customers.includes(c)) c.state = 'waiting';
     return false;
   };
-  S.customer = c;
+  S.customers.push(c);
   G.npcs.push(npc);
-  toast(`Cliente in arrivo: ${PARTS[type].name}, serve ${TIER[need - 1]} o meglio.`);
+  toast(`Cliente in arrivo: ${PARTS[type].name}, qualità ${TIER[need - 1]}${need < 3 ? ' o meglio' : ''}.`);
 }
 
 // Acquirente: prende un oggetto dallo scaffale più vicino con merce, paga al banco.
@@ -101,7 +113,6 @@ function spawnWalkin() {
   person.position.set(walkinX, 0, frontZ);
   G.garage.add(person);
 
-  const via = sh.x < 6 ? { x: 3.5, z: 5 } : { x: 9.8, z: 5 };
   const stand = shelfStand(sh);
   const counter = { x: 7, z: 4.6 };
   const entry = { x: walkinX, z: 7 };
@@ -111,17 +122,18 @@ function spawnWalkin() {
     obj: person,
     shelf: sh,
     carry: null,
-    path: [sniff, via, { ...stand, act: (n) => takeFromShelf(n) }, via, counter],
+    path: [sniff, ...sh.via, { ...stand, act: (n) => takeFromShelf(n) }, ...[...sh.via].reverse(), counter],
     leavePath: exitPath,
     i: 0, speed: 2.4, stage: 'go', timer: 0, waitTime: 0, isPerson: true, phase: 0,
   };
   npc.onArrive = (n) => {
     if (n.carry) {
-      const price = SHOP_ITEMS[n.carry].price;
+      const [id, tier] = splitKey(n.carry), price = shopPrice(id, tier);
       S.money += price;
       S.today.sales++;
       S.suspicion = Math.max(0, S.suspicion - SALE_RELIEF);
-      toast(`Cliente: ${SHOP_ITEMS[n.carry].name} venduto (+${price} €)`);
+      toast(`Venduto: ${productLabel(id, tier)} (+${price} €)`);
+      addXp(XP_SALE);
       n.carry = null;
     }
     n.stage = 'leave';
@@ -161,20 +173,26 @@ export function tickNPCs(dt) {
 
 export function updateDay(dt) {
   S.t += dt;
+  const neon = has('insegna') ? 1.25 : 1;
   S.custTimer -= dt;
   if (S.custTimer <= 0) {
-    if (!S.customer && !powerOut() && !S.fire) spawnCustomer();
-    S.custTimer = (45 + Math.random() * 35) * carSlow();
+    const bay = freeBay();
+    if (bay && !powerOut() && !S.fire) spawnCustomer(bay);
+    // Più ponti, più auto.
+    S.custTimer = ((45 + Math.random() * 35) * carSlow()) / (1 + 0.6 * (custBays().length - 1)) / neon;
   }
   S.walkTimer -= dt;
   if (S.walkTimer <= 0) {
-    if (G.npcs.filter((n) => n.shelf).length < 2 && !S.fire) spawnWalkin();
-    S.walkTimer = (20 + Math.random() * 14) * walkinSlow();
+    // Più scaffali, più gente in negozio.
+    const extra = S.shelves.length - 3;
+    if (G.npcs.filter((n) => n.shelf).length < 2 + Math.floor(extra / 2) && !S.fire) spawnWalkin();
+    S.walkTimer = ((20 + Math.random() * 14) * walkinSlow()) / (1 + 0.1 * extra) / neon;
   }
-  if (S.customer && S.customer.state === 'waiting') {
-    S.customer.waited += dt;
-    if (S.customer.waited > 170) {
-      sendCustomerAway(S.customer);
+  for (const c of [...S.customers]) {
+    if (c.state !== 'waiting') continue;
+    c.waited += dt;
+    if (c.waited > 170) {
+      sendCustomerAway(c);
       toast('Il cliente si stanca di aspettare e se ne va.');
     }
   }

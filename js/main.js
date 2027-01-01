@@ -5,8 +5,9 @@ import * as W from './world.js';
 import { ensureAudio } from './audio.js';
 import { S, G, DAY_LEN, DAY_SKY, NIGHT_SKY, toast, fanta, resolve, clamp } from './state.js';
 import { updateNight, closeModal, refreshMain, drawMini, setInputHooks } from './race.js';
-import { activate, menuInput, renderMenu, spotLabel, redrawShelf } from './economy.js';
-import { readSave, applySave, TEST, TEST_START, TEST_T } from './save.js';
+import { levelText } from './progress.js';
+import { activate, closeMenu, menuInput, renderMenu, spotLabel, redrawShelf } from './economy.js';
+import { readSave, applySave, TEST } from './save.js';
 import { updateDay, tickNPCs } from './customers.js';
 import { updateFanta } from './fanta.js';
 import { alertText } from './inspection.js';
@@ -108,11 +109,13 @@ function init() {
 // Schermata iniziale: si riprende dal salvataggio, se c'è, salvo scegliere "Nuova partita".
 // Il vecchio salvataggio resta finché la nuova partita non arriva al giorno 2.
 function showSaveChoice() {
+  const first = TEST ? TEST.start.day : 1;
   document.getElementById('testinfo').hidden = !TEST;
+  if (TEST) document.getElementById('testinfo').textContent = `Partita di prova, separata dalla tua: ${TEST.info} K salta alla notte.`;
   document.getElementById('save').hidden = !saved;
   if (!saved) return;
   document.getElementById('saveinfo').textContent = newGame
-    ? `Nuova partita dal giorno ${TEST ? 14 : 1}. Al giorno ${TEST ? 15 : 2} sostituirà quella salvata (giorno ${saved.day}).`
+    ? `Nuova partita dal giorno ${first}. Al giorno ${first + 1} sostituirà quella salvata (giorno ${saved.day}).`
     : `Riprendi dal giorno ${saved.day} · ${saved.money} € puliti · ${saved.cars} auto riparate`;
   document.getElementById('bnew').textContent = newGame ? 'Torna alla partita salvata' : 'Nuova partita';
 }
@@ -131,14 +134,14 @@ function start(n) {
   started = true;
   const resume = saved && !newGame;
   if (resume || TEST) {
-    applySave(resume ? saved : TEST_START);
-    if (!resume) S.t = TEST_T;
+    applySave(resume ? saved : TEST.start);
+    if (!resume) S.t = TEST.t;
     refreshMain();
     S.shelves.forEach(redrawShelf);
     refreshBoss();
-    toast(resume ? `Bentornato in officina. Giorno ${S.day}.` : 'Partita di prova: domani passa il boss. K salta alla notte.');
+    toast(resume ? `Bentornato in officina. Giorno ${S.day}.` : 'Partita di prova. K salta alla notte.');
   } else {
-    toast('Giorno 1. Hai 500 €: l’auto da corsa costa circa 150 € in pezzi economici.');
+    toast('Giorno 1. Hai 500 €: per far correre l’auto bastano 120 € di pezzi pezzotti.');
   }
   fanta('*miao* Si comincia.');
 }
@@ -252,7 +255,7 @@ function update(dt) {
         continue;
       }
       if (p.menu) {
-        if (padPressed(p, 'cancel')) p.menu = null;
+        if (padPressed(p, 'cancel')) closeMenu(p);
         else menuInput(p, wasPressed);
         continue;
       }
@@ -377,7 +380,7 @@ function topBar() {
   const h = 8 + (12 * Math.min(S.t, DAY_LEN)) / DAY_LEN;
   const hh = Math.floor(h), mm = Math.floor((h - hh) * 60);
   const clock = S.phase === 'day' ? `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}` : 'NOTTE';
-  const html = `Giorno <b>${S.day}</b> · ${clock} · Puliti <b>${S.money} €</b> · Sporchi <b>${S.dirty} €</b>${S.safe ? ` (+${S.safe} in cassaforte)` : ''} · Sospetto <b>${Math.round(S.suspicion)}%</b> · Auto riparate <b>${S.cars}</b> · ${bossStatus()}`;
+  const html = `Giorno <b>${S.day}</b> · ${clock} · Livello <b>${levelText()}</b> · Gare vinte <b>${S.wins}</b> · Puliti <b>${S.money} €</b> · Sporchi <b>${S.dirty} €</b>${S.safe ? ` (+${S.safe} in cassaforte)` : ''} · Sospetto <b>${Math.round(S.suspicion)}%</b> · Auto riparate <b>${S.cars}</b> · ${bossStatus()}`;
   if (topEl.innerHTML !== html) topEl.innerHTML = html;
   const board = `${S.today.cars}/${S.cars}`;
   if (board !== painted) {
@@ -418,8 +421,10 @@ function renderAll() {
   G.city.group.visible = false;
   // L'officina dall'alto: schermata iniziale, e quarto riquadro quando si gioca in 3.
   if (n === 0 || n === 3) {
-    overview.position.set(0, 22, 24);
-    overview.lookAt(0, 0, 0);
+    // Con gli ampliamenti la vista si allontana e resta centrata sull'edificio.
+    const { minX, maxX } = W.LAYOUT.bounds, zoom = 0.5 + (maxX - minX) / 44.8, mid = (minX + maxX) / 2;
+    overview.position.set(mid, 22 * zoom, 24 * zoom);
+    overview.lookAt(mid, 0, 0);
     drawView(overview, n, cols, rows);
   }
 }

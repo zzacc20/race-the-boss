@@ -2,6 +2,9 @@
 import * as THREE from 'three';
 import { miao } from './audio.js';
 import { LAYOUT, OBST } from './world.js';
+import { PARTS, PART_TYPES, SHOP_ITEMS, TIER } from './catalog.js';
+
+export * from './catalog.js';   // pezzi, prodotti, qualità, livelli e ampliamenti
 
 export const DAY_LEN = 720;          // secondi reali di una giornata (12 min)
 export const LAPS = 2;
@@ -11,8 +14,9 @@ export const N = 360;                // campioni del tracciato
 export const START_MONEY = 500;
 export const EMERGENCY_BELOW = 30;   // sotto questa cifra il sussidio è disponibile
 export const EMERGENCY_AMOUNT = 100; // una volta al giorno
-// Incasso per tier di pezzo montato sull'auto del cliente (0 = non usato).
+// Incasso per qualità del pezzo montato sull'auto del cliente (0 = non usato)...
 export const JOB_REWARD = [0, 120, 200, 380];
+export const JOB_PER_LEVEL = 0.1;   // ...+10% per ogni livello del pezzo sopra il primo
 export const REPUTATION_STEP = 0.02; // +2% incasso per auto riparata...
 export const REPUTATION_MAX = 0.8;   // ...fino a +80%
 
@@ -30,16 +34,8 @@ export const HATCH_MAX = 6;            // pezzi che stanno nella botola
 export const DAY_SKY = new THREE.Color(0xbfe9ff);
 export const NIGHT_SKY = new THREE.Color(0x1a1f3d);
 
-export const PARTS = {
-  motore: { name: 'Motore', prices: [60, 140, 300] },
-  freni: { name: 'Freni', prices: [30, 80, 160] },
-  sospensioni: { name: 'Sospensioni', prices: [40, 90, 180] },
-  marmitta: { name: 'Marmitta', prices: [20, 50, 110] },
-};
-export const PART_TYPES = Object.keys(PARTS);
-export const TIER = ['economico', 'standard', 'premium'];
 export const CUSTOM = ['turbo', 'fumo', 'slick', 'clacson'];
-export const CUSTOM_LABEL = { turbo: 'turbina', fumo: 'fumogeno', slick: 'olio lubrificante', clacson: 'clacson enorme' };
+export const CUSTOM_LABEL = { turbo: 'turbo', fumo: 'fumogeno', slick: 'olio lubrificante', clacson: 'clacson enorme' };
 export const BLACK_ITEMS = [
   { id: 'turbo', tier: 1, price: 400, label: 'Turbo (tier 1)' },
   { id: 'turbo', tier: 2, price: 900, label: 'Turbo (tier 2)' },
@@ -47,13 +43,6 @@ export const BLACK_ITEMS = [
   { id: 'slick', tier: 1, price: 120, label: 'Olio lubrificante' },
   { id: 'clacson', tier: 1, price: 80, label: 'Clacson enorme' },
 ];
-// Oggetti semplici: si comprano al PC e si vendono dallo scaffale.
-export const SHOP_ITEMS = {
-  olio: { name: 'Olio motore', cost: 5, price: 12, color: 0x8a2a1c, size: [0.18, 0.3, 0.18] },
-  deo: { name: 'Deodorante per auto', cost: 2, price: 6, color: 0x2a9d8f, size: [0.14, 0.2, 0.14] },
-  portachiavi: { name: 'Portachiavi Napoli', cost: 3, price: 9, color: 0xffd23f, size: [0.2, 0.12, 0.05] },
-};
-export const SHELF_SLOTS = 6;
 export const PAPPA_COST = 3;
 export const CAR_COLORS = [0xe74c3c, 0x3498db, 0xf1c40f, 0x2ecc71, 0xecf0f1, 0x9b59b6, 0xff8fab];
 export const SHIRTS = [0xe67e22, 0x1abc9c, 0xfdcb6e, 0x6c5ce7, 0xe17055, 0x00b894];
@@ -69,10 +58,15 @@ export function shortestDiff(a, b) {
   return d;
 }
 
-// Incasso per un lavoro: base per tier + reputazione (auto riparate).
-export function jobReward(tier) {
+// Nomi da mostrare: 'Radiatore · originale'.
+export const partLabel = (t, tier) => `${PARTS[t].name} · ${TIER[tier - 1]}`;
+export const productLabel = (id, tier) => `${SHOP_ITEMS[id].name} · ${TIER[tier - 1]}`;
+export const splitKey = (k) => { const [id, tier] = k.split(':'); return [id, Number(tier)]; };
+
+// Incasso per un lavoro: base per qualità, livello del pezzo e reputazione (auto riparate).
+export function jobReward(type, tier) {
   const rep = Math.min(REPUTATION_MAX, S.cars * REPUTATION_STEP);
-  return Math.round(JOB_REWARD[tier] * (1 + rep));
+  return Math.round(JOB_REWARD[tier] * (1 + JOB_PER_LEVEL * (PARTS[type].level - 1)) * (1 + rep));
 }
 
 export const newToday = () => ({ cars: 0, sales: 0, laundered: 0, lastPart: null });
@@ -82,16 +76,19 @@ export const S = {
   dirty: 0,
   suspicion: 0,
   cars: 0,
+  xp: 0,                 // punti dell'officina: decidono il livello (progress.js)
+  wins: 0,               // gare vinte
+  built: [],             // ampliamenti comprati, nell'ordine
   day: 1,
   t: 0,
   phase: 'day',          // 'day' | 'night'
   mix: 0,                // 0 giorno .. 1 notte (per i colori)
   inv: {},               // 'motore:2', 'olio:1' -> quantità
-  main: { motore: 0, freni: 1, sospensioni: 0, marmitta: 0, turbo: 0, fumo: 0, slick: 0, clacson: 0 },
+  main: { ...Object.fromEntries(PART_TYPES.map((t) => [t, 0])), freni: 1, turbo: 0, fumo: 0, slick: 0, clacson: 0 },
   hunger: 40,
   custTimer: 12,
   walkTimer: 10,
-  customer: null,        // { npc, type, need, state, waited }
+  customers: [],         // un'auto per ponte: { bay, npc, type, need, state, waited }
   race: null,
   driverHistory: new Set(),
   letters: 0,
@@ -111,7 +108,7 @@ export const S = {
   visit: null,           // visita del boss in corso
   fire: null,            // incendio in corso
   emergencyDay: 0,      // ultimo giorno in cui è stato usato il sussidio
-  shelves: LAYOUT.shelves.map((s) => ({ id: s.id, items: [], x: s.x, z: s.z, rot: s.rot, group: null, fallen: false })),
+  shelves: LAYOUT.shelves.map((s) => ({ id: s.id, items: [], x: s.x, z: s.z, rot: s.rot, via: s.via, group: null, fallen: false })),
 };
 
 // Riferimenti agli oggetti 3D e ai personaggi, impostati in main.js.
@@ -145,22 +142,26 @@ export function mainReady() {
   return m.motore > 0 && m.freni > 0 && m.sospensioni > 0 && m.marmitta > 0;
 }
 
+// Prestazioni dell'auto da corsa: ogni pezzo montato conta, secondo la qualità (0-3).
 export function carPerf() {
   const m = S.main;
   return {
-    vmax: 24 * (1 + 0.08 * Math.max(0, m.motore - 1)) * (1 + 0.1 * m.turbo),
-    brake: 14 + 6 * m.freni,
-    steer: 1.5 + 0.3 * Math.min(3, m.sospensioni),
+    vmax: 24 * (1 + 0.08 * Math.max(0, m.motore - 1)) * (1 + 0.1 * m.turbo) * (1 + 0.005 * (m.cambio + m.iniettori + m.radiatore + m.pompa)),
+    accel: 16 * (1 + 0.03 * (m.frizione + m.cambio + m.semiassi + m.iniettori) + 0.01 * m.cerchi),
+    brake: 14 + 6 * m.freni + m.pneumatici,
+    steer: 1.5 + 0.3 * m.sospensioni + 0.04 * (m.sterzo + m.braccetti + m.pneumatici),
+    offroad: 1.4 - 0.25 * m.pneumatici,       // quanto si rallenta fuori strada
+    cooldown: 1 - 0.15 * m.alternatore,       // attesa tra un trucco e l'altro
   };
 }
 
 // Fisica semplice dell'auto da corsa. I comandi vanno da 0 a 1 (il pad è graduale).
 export function drive(car, inp, dt, off, pf) {
-  if (inp.up) car.v += 16 * inp.up * dt * (1 - Math.max(car.v, 0) / pf.vmax);
+  if (inp.up) car.v += pf.accel * inp.up * dt * (1 - Math.max(car.v, 0) / pf.vmax);
   if (inp.down) car.v -= (car.v > 0 ? pf.brake : 6) * inp.down * dt;
   if (!inp.up && !inp.down) car.v *= 1 - 0.6 * dt;
   car.v = clamp(car.v, -8, pf.vmax);
-  if (off) car.v *= 1 - 1.4 * dt;
+  if (off) car.v *= 1 - pf.offroad * dt;
   if (Math.abs(car.v) > 0.5) {
     const s = inp.left - inp.right;
     car.h += s * pf.steer * dt * Math.sign(car.v) * Math.min(1, Math.abs(car.v) / 9);
@@ -248,8 +249,8 @@ export function resolve(pos, r, skip) {
 }
 
 // ---------- messaggi ----------
-export function toast(text, only = null) {
-  for (const p of (only ? [only] : G.players)) p.toasts.push({ text, t: 4 });
+export function toast(text, only = null, seconds = 4) {
+  for (const p of (only ? [only] : G.players)) p.toasts.push({ text, t: seconds });
 }
 
 export function fanta(text) {

@@ -1,28 +1,50 @@
 // Salvataggio nel browser: uno solo, scritto all'inizio di ogni nuovo giorno.
 // Durante la giornata e la gara non si salva: chi chiude la pagina riparte dal mattino.
-import { S, SHOP_ITEMS, SHELF_SLOTS } from './state.js';
+import { S, SHOP_ITEMS, XP_CAR } from './state.js';
+import { build, shelfSlots } from './progress.js';
 
-// Partita di prova (?prova=boss): parte dalla sera prima della visita del boss e ha un salvataggio suo,
-// quindi non legge né tocca mai quello della partita vera.
-export const TEST = new URLSearchParams(location.search).get('prova') === 'boss';
-
-// Il gioco ora si chiama Race the Boss: la chiave resta quella vecchia per non perdere i salvataggi.
-const KEY = TEST ? 'officina-napoli:prova' : 'officina-napoli:save';
 const VERSION = 1;
 
-export const TEST_T = 540;   // secondi già passati: sono le 17:00, mancano 3 minuti alla notte
-export const TEST_START = {
-  version: VERSION, day: 14, money: 3500, dirty: 600, suspicion: 15, cars: 20, hunger: 20, mainCounted: true,
-  inv: { 'motore:1': 1, 'freni:1': 1, 'sospensioni:1': 1, 'marmitta:1': 1, 'olio:1': 4, 'pappa:1': 2 },
-  main: { motore: 2, freni: 2, sospensioni: 1, marmitta: 1, turbo: 1, fumo: 1, slick: 0, clacson: 0 },
-  drivers: [],
-  shelves: { s1: ['olio', 'olio', 'deo'], s2: ['portachiavi', 'deo'], s3: [] },
+// Partite di prova (?prova=boss, ?prova=crescita): hanno un salvataggio loro, quindi non leggono
+// né toccano mai quello della partita vera. t: secondi già passati nella prima giornata.
+const TESTS = {
+  boss: {
+    info: 'parte dal giorno 14, con il boss in arrivo.',
+    key: 'officina-napoli:prova',
+    t: 540,   // sono le 17:00, mancano 3 minuti alla notte
+    start: {
+      version: VERSION, day: 14, money: 3500, dirty: 600, suspicion: 15, cars: 20, xp: 190, wins: 2, hunger: 20, mainCounted: true,
+      built: ['scaffale4', 'capannone'],
+      inv: { 'motore:1': 1, 'freni:1': 1, 'sospensioni:1': 1, 'marmitta:1': 1, 'olio:1': 4, 'pappa:1': 2 },
+      main: { motore: 2, freni: 2, sospensioni: 1, marmitta: 1, turbo: 1, fumo: 1, slick: 0, clacson: 0 },
+      drivers: [],
+      shelves: { s1: ['olio:1', 'olio:2', 'deo:1'], s2: ['portachiavi:1', 'deo:2'], s3: [] },
+    },
+  },
+  crescita: {
+    info: 'livello 7, 7 gare vinte e 60000 € per provare gli ampliamenti.',
+    key: 'officina-napoli:prova-crescita',
+    t: 0,
+    start: {
+      version: VERSION, day: 8, money: 60000, dirty: 1500, suspicion: 5, cars: 20, xp: 1130, wins: 7, hunger: 20, mainCounted: true,
+      built: [],
+      inv: { 'olio:3': 3, 'filtroOlio:1': 3, 'cinghia:2': 3, 'batteria:2': 3, 'dischi:3': 3, 'ammortizzatori:1': 3, 'pappa:1': 2 },
+      main: { motore: 2, freni: 2, sospensioni: 2, marmitta: 1, turbo: 1, fumo: 0, slick: 0, clacson: 0 },
+      drivers: [],
+      shelves: { s1: ['olio:1', 'lavavetri:2', 'kitFrizione:3'], s2: [], s3: [] },
+    },
+  },
 };
-const FIELDS = ['money', 'dirty', 'suspicion', 'cars', 'day', 'hunger', 'letters', 'mainCounted', 'emergencyDay', 'covered', 'safe', 'inspections'];
+export const TEST = TESTS[new URLSearchParams(location.search).get('prova')] || null;
+
+// Il gioco ora si chiama Race the Boss: le chiavi restano quelle vecchie per non perdere i salvataggi.
+const KEY = TEST ? TEST.key : 'officina-napoli:save';
+
+const FIELDS = ['money', 'dirty', 'suspicion', 'cars', 'xp', 'wins', 'day', 'hunger', 'letters', 'mainCounted', 'emergencyDay', 'covered', 'safe', 'inspections'];
 
 // Restituisce false se il browser non permette di salvare.
 export function saveGame() {
-  const data = { version: VERSION, inv: S.inv, hatch: S.hatch, main: S.main, boss: S.boss, trouble: S.trouble, drivers: [...S.driverHistory], shelves: {} };
+  const data = { version: VERSION, inv: S.inv, hatch: S.hatch, main: S.main, built: S.built, boss: S.boss, trouble: S.trouble, drivers: [...S.driverHistory], shelves: {} };
   for (const f of FIELDS) data[f] = S[f];
   for (const sh of S.shelves) data.shelves[sh.id] = sh.items;
   data.fallen = S.shelves.filter((sh) => sh.fallen).map((sh) => sh.id);
@@ -55,6 +77,9 @@ export function clearSave() {
 
 export function applySave(data) {
   for (const f of FIELDS) if (data[f] !== undefined) S[f] = data[f];
+  // Salvataggi di prima dei livelli: i punti si ricavano dalle auto già riparate.
+  if (data.xp === undefined) S.xp = S.cars * XP_CAR;
+  for (const id of data.built || []) build(id);
   S.inv = { ...data.inv };
   S.hatch = { ...data.hatch };
   Object.assign(S.main, data.main);
@@ -64,6 +89,7 @@ export function applySave(data) {
   for (const sh of S.shelves) {
     const items = (data.shelves && data.shelves[sh.id]) || [];
     sh.fallen = (data.fallen || []).includes(sh.id);
-    sh.items = items.filter((id) => SHOP_ITEMS[id]).slice(0, SHELF_SLOTS);
+    // Prima delle tre qualità c'era solo il nome: vale come pezzotto.
+    sh.items = items.map((k) => (k.includes(':') ? k : `${k}:1`)).filter((k) => SHOP_ITEMS[k.split(':')[0]]).slice(0, shelfSlots());
   }
 }

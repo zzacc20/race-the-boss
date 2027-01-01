@@ -11,8 +11,13 @@ import { resetFanta } from './fanta.js';
 import { saveGame } from './save.js';
 import { needsPad } from './pad.js';
 import { hurt, newDayBoss } from './boss.js';
+import { addWin } from './progress.js';
 
 const NO_PAD_WAIT = 30;   // secondi
+const PRIZE = [600, 350];  // soldi sporchi: primo, secondo
+// Vincendo, la voce gira: rivali più veloci e premi più alti, fino alla decima vittoria.
+const fame = () => Math.min(10, S.wins);
+const prize = (place) => Math.round((PRIZE[place] * (1 + 0.06 * fame())) / 10) * 10;
 
 const modalEl = () => document.getElementById('modal');
 
@@ -55,7 +60,7 @@ function beginRace(driver) {
     state: 'run',
     car: { x: start.x, z: start.z, h: city.heads[0], v: 0 },
     idx: 0, prevIdx: 0, lap: 0,
-    rival: { idx: 12, lap: 0, speed: 17 + Math.random() * 3, done: false },
+    rival: { idx: 12, lap: 0, speed: 17 + Math.random() * 3 + 0.35 * fame(), done: false },
     rivalMesh: null,
     boss: S.boss.hostage,
     // Quando si corre per il boss la polizia, stranamente, non si vede.
@@ -149,17 +154,18 @@ export function setInputHooks(isDownFn, wasPressedFn) {
 function trick(R) {
   if (R.trickCD > 0) return;
   const car = R.car;
+  const { cooldown } = carPerf();
   const bx = car.x + Math.sin(car.h) * 2.6;
   const bz = car.z + Math.cos(car.h) * 2.6;
   if (S.main.fumo > 0) {
     R.smokeT = 3;
-    R.trickCD = 3;
+    R.trickCD = 3 * cooldown;
     G.smoke.emit(new THREE.Vector3(bx, 1, bz), 10, 3.5);
     fanta('*miao* (cortina di fumo!)');
     return;
   }
   if (S.main.slick > 0) {
-    R.trickCD = 2;
+    R.trickCD = 2 * cooldown;
     const oil = new THREE.Mesh(
       new THREE.CircleGeometry(2.2, 16),
       new THREE.MeshBasicMaterial({ color: 0x111111, transparent: true, opacity: 0.75 })
@@ -265,7 +271,7 @@ function impound(R) {
   showPaper(`Verbale di dissequestro n. ${46 + S.letters}`, [
     'Veicolo: utilitaria "di serie", a detta del proprietario',
     `Svincolo: 35 €${paid < 35 ? ` (pagati ${paid} €)` : ''}`,
-    `Pezzo trattenuto: ${lost === 'nessuno' ? 'nessuno (auto di serie)' : `${lost}, "trovata lì per caso"`}`,
+    `Pezzo trattenuto: ${lost === 'nessuno' ? 'nessuno (auto di serie)' : `${lost}, "era lì per caso"`}`,
     'Sospetto sul negozio: +5%',
   ], 'il conducente sostiene che stava andando a messa. Alle 2:40.', 'Ritira l’auto');
 }
@@ -303,12 +309,14 @@ function finishRace(R) {
     if (!R.rival.done) S.boss.hostage = false;
     toast(R.rival.done ? 'Secondo. Il boss si tiene l’auto.' : 'Primo! Il boss è di parola: l’auto torna in officina.');
     fanta(R.rival.done ? '*miao* (mi dispiace)' : '*miao* (vittoria!)');
+    if (!R.rival.done) addWin();
     return;
   }
-  const reward = R.rival.done ? 350 : 600;
+  const reward = prize(R.rival.done ? 1 : 0);
   S.dirty += reward;
   toast(R.rival.done ? `Arrivato secondo: +${reward} € sporchi` : `Primo al traguardo: +${reward} € sporchi`);
-  fanta('*miao* (vittoria!)');
+  fanta(R.rival.done ? '*miao* (secondi, ma pagati)' : '*miao* (vittoria!)');
+  if (!R.rival.done) addWin();
 }
 
 export function updateNight(dt) {

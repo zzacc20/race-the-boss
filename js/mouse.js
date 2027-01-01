@@ -1,7 +1,7 @@
 // Mouse: visuale del giocatore 1, menu e lettera cliccabili.
 // Camminando il mouse è catturato dal gioco; con un menu o la lettera aperti torna il puntatore.
 import { G, clamp } from './state.js';
-import { chooseItem, renderMenu } from './economy.js';
+import { chooseItem, closeMenu, renderMenu } from './economy.js';
 import { closeModal } from './race.js';
 
 const SPEED = 0.0024;      // radianti per pixel
@@ -91,7 +91,9 @@ document.getElementById('modal').addEventListener('click', (e) => {
   if (G.modal && e.target.closest('.btn')) closeModal();
 });
 
-// Con un menu aperto il mouse è libero, quindi Esc arriva al gioco e chiude il menu.
+// Con un menu aperto il mouse è libero, quindi Esc arriva al gioco e torna indietro di un menu.
 addEventListener('keydown', (e) => {
-  if (e.code === 'Escape' && G.players[0]) G.players[0].menu = G.players[0].game = null;
+  if (e.code !== 'Escape' || !G.players[0]) return;
+  G.players[0].game = null;
+  closeMenu(G.players[0]);
 });

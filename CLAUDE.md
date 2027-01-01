@@ -23,13 +23,22 @@ Fonte: pagina Notion privata "Videogioco officina a Napoli". Le scelte in quella
 ## Officina e negozio
 - L'officina è aperta al pubblico e vende prodotti.
 - Le auto si riparano e si modificano in ogni parte.
-- Ogni pezzo ha almeno 3 ricambi diversi tra cui scegliere.
+- Ogni pezzo e ogni prodotto da scaffale ha 3 qualità: pezzotto, originale, da corsa.
 - L'auto principale è un solo modello molto dettagliato. Le auto dei clienti hanno pezzi in comune tra loro.
 - Uno schermetto in officina conta le auto riparate.
 - Alle pareti ci sono i calendari.
 - Il PC dell'officina ha due mercati:
   - mercato normale: prodotti per le auto dei clienti;
   - mercato nero: pezzi custom per l'auto da corsa.
+
+### Progressione (`js/catalog.js`, `js/progress.js`)
+- Tre cose fanno crescere l'officina: livelli, gare vinte e soldi puliti.
+- Livelli: 8. Ogni auto consegnata vale 5 punti, ogni vendita 1. Soglie: 0, 30, 90, 180, 320, 520, 800, 1150. Ogni livello sblocca pezzi e prodotti.
+- Gare vinte: sbloccano la qualità da corsa (tante vittorie quanto il livello del pezzo) e gli ampliamenti grandi. Il rivale diventa più veloce e i premi crescono del 6% a vittoria, fino a 10 vittorie.
+- Pezzi da montare: 16, cioè il motore più i 15 dell'elenco di Andrea. Sull'auto da corsa ognuno ha un effetto, tranne la turbina, che è solo per i clienti (il turbo lo vende il cugino). Per correre bastano motore, freni, ammortizzatori e scarico.
+- Prodotti da scaffale: 22, cioè i 20 dell'elenco di Andrea più deodorante e portachiavi.
+- Ampliamenti, al PC con soldi puliti (livello, vittorie, prezzo): quarto scaffale (2, 0, 600 €), quinto scaffale (3, 0, 1000 €), capannone con secondo ponte clienti (3, 1, 4000 €), terzo ripiano da 9 posti (4, 0, 3000 €), seconda sala con due scaffali (5, 3, 8000 €), terzo ponte clienti (6, 4, 10000 €), altri due scaffali (7, 5, 9000 €), insegna al neon con il 25% di clienti in più (8, 7, 15000 €).
+- Più ponti portano più auto, più scaffali più gente. I clienti chiedono la qualità da corsa dal livello 4, se è sbloccata.
 
 ### Il cugino losco
 - Gestisce il mercato nero.
@@ -97,9 +106,9 @@ Fonte: pagina Notion privata "Videogioco officina a Napoli". Le scelte in quella
 ## Edificio e layout
 - Un solo edificio con due sezioni comunicanti: officina a ovest, negozio a est, collegati da un'apertura nel muro divisorio.
 - Due porte sul davanti: porta officina (auto dei clienti) e porta negozio (acquirenti a piedi).
-- Ponti: `LAYOUT.bays` (`main` = auto da corsa, `cust` = auto dei clienti). Espansione futura = nuove voci nell'array.
-- Scaffali: `LAYOUT.shelves`, 6 posti ciascuno. Oggetti semplici in vendita: olio motore, deodorante per auto, portachiavi Napoli.
-- Espansione negozio futura: nuove sezioni e scaffali nel `LAYOUT`, muro divisorio spostabile.
+- Ponti: `LAYOUT.bays` (`main` = auto da corsa, `cust`, `cust2`, `cust3` = auto dei clienti).
+- Scaffali: `LAYOUT.shelves`, da 3 a 9, con 6 posti ciascuno (9 con il terzo ripiano).
+- `LAYOUT` è l'edificio di partenza. Gli ampliamenti comprati aggiungono ponti e scaffali da `EXTRA` e muri da `WORKS` (`js/world.js`): il capannone a ovest, la seconda sala a est.
 
 ## Prima persona e Fanta
 - In officina ogni giocatore vede con gli occhi del suo personaggio.
@@ -112,28 +121,31 @@ Fonte: pagina Notion privata "Videogioco officina a Napoli". Le scelte in quella
 
 ## Bilancio di partenza (tabella di controllo)
 - Soldi iniziali: 500 €.
-- Auto da corsa, minimo per essere pronta: motore economico 60 + freni economici 30 + sospensioni economiche 40 + marmitta economica 20 = 150 €. Restano 350 €.
-- Incasso per auto del cliente (base): tier 1 = 120 €, tier 2 = 200 €, tier 3 = 380 €. Cresce con la reputazione: +2% per auto riparata, fino a +80%.
-- Margine tipico: economico 60 € di pezzo → 120 € incasso. Standard 140 € di pezzo → 200 € incasso.
+- Auto da corsa, minimo per essere pronta: motore 60 + ammortizzatori 40 + scarico 20, tutti pezzotto = 120 €. I freni pezzotto ci sono già. Restano 380 €.
+- Incasso per auto del cliente (base): pezzotto 120 €, originale 200 €, da corsa 380 €, +10% per ogni livello del pezzo sopra il primo. Cresce con la reputazione: +2% per auto riparata, fino a +80%.
+- Margine tipico (motore): pezzotto 60 € di pezzo → 120 € incasso. Originale 140 € di pezzo → 200 € incasso.
 - Sospetto: -0,5% a ogni vendita; +5% a ogni sequestro in gara; il riciclaggio dipende dalla copertura.
 - Copertura del giorno: 150 € per auto consegnata + 40 € per vendita. Riciclare dentro la copertura costa 0,5% di sospetto ogni 100 €, oltre costa 5%.
 - Minigioco degli scontrini: 3 colpi riusciti dimezzano quel sospetto, 2 lo lasciano uguale, 1 lo porta a 1,5 volte, 0 lo raddoppia.
-- Oggetti del negozio: olio 5 € → 12 €; deodorante 2 € → 6 €; portachiavi 3 € → 9 €.
+- Prodotti del negozio: si vendono a costo × 1,4 + 5 €. I costi sono in `js/catalog.js`, per esempio olio 5, 12 o 25 € secondo la qualità.
+- Ritmo simulato con un giocatore che lavora senza pause: un ampliamento ogni 2-3 giorni, livello 8 verso il giorno 19, circa 3400 € al giorno alla fine. Da confermare giocando.
 - Sussidio di emergenza: +100 € una volta al giorno, solo se hai meno di 30 €. Evita il blocco.
-- Notte: gara 350 € sporchi (secondo) o 600 € (primo), riciclati al 70%.
+- Notte: gara 350 € sporchi (secondo) o 600 € (primo), +6% per ogni vittoria fino a 10, riciclati al 70%.
 
 ## Salvataggio
 - Si salva solo all'inizio di ogni nuovo giorno (`endNight` in `js/race.js`), mai durante la giornata o la gara.
 - Un solo salvataggio, in `localStorage`: vale per quel browser su quel PC.
 - Ogni nuovo dato di `S` che deve durare tra i giorni va aggiunto in `js/save.js`. Se cambia il formato, alzare `VERSION`.
 
-- Partita di prova: `?prova=boss` parte dal giorno 14 alle 17:00 (dati in `TEST_START`, `js/save.js`), con un salvataggio separato e K attivo. Se si aggiungono dati al salvataggio, controllare che parta ancora.
+- Partite di prova (dati in `TESTS`, `js/save.js`), con salvataggi separati e K attivo: `?prova=boss` parte dal giorno 14 alle 17:00; `?prova=crescita` parte al livello 7 con 7 vittorie e 60000 €, per provare gli ampliamenti. Se si aggiungono dati al salvataggio, controllare che partano ancora.
 
 ## Struttura del prototipo (v1)
 - `icon.svg`, `icon.png`: icona (cappello da boss con fascia a scacchi). Il PNG è l'SVG a 512 px: se cambia uno, rifare l'altro.
 - `README.md`, `docs/`: documentazione in inglese. Se cambiano regole, cifre o file, aggiornarla.
 - `index.html`: pagina, CSS, HUD, menu di avvio. Three.js 0.160 da CDN (unpkg), nessuna installazione.
 - `js/main.js`: avvio, input, prima persona, split screen, HUD, telecamere, ciclo principale.
+- `js/catalog.js`: pezzi, prodotti, qualità, livelli e ampliamenti (solo dati).
+- `js/progress.js`: punti, livelli, gare vinte, acquisto e costruzione degli ampliamenti.
 - `js/state.js`: stato (`S`), riferimenti 3D (`G`), costanti di bilancio, fisica auto, collisioni a piedi.
 - `js/world.js`: layout dell'edificio (`LAYOUT`), ingombri e punti d'interazione, garage, tracciato e città.
 - `js/economy.js`: menu (PC, banco, scaffali, ponti, Fanta), soldi, montaggio.

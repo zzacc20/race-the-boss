@@ -3,7 +3,8 @@
 import * as M from './models.js';
 import { LAYOUT } from './world.js';
 import { siren } from './audio.js';
-import { S, G, DAY_LEN, PARTS, PART_TYPES, CUSTOM, CUSTOM_LABEL, INSPECTION_AT, pick, clamp, toast, fanta } from './state.js';
+import { openParts } from './progress.js';
+import { S, G, DAY_LEN, PARTS, CUSTOM, CUSTOM_LABEL, INSPECTION_AT, pick, clamp, toast, fanta } from './state.js';
 import { refreshMain, showPaper } from './race.js';
 import { startGame } from './minigame.js';
 
@@ -168,7 +169,7 @@ function nextQuestion() {
   const I = S.inspection;
   const q = QUESTIONS[I.questions.shift()];
   const wrong = shuffle([-2, -1, 1, 2, 3].filter((o) => q.parts || q.truth() + o >= 0)).slice(0, 2);
-  I.question = { ...q, options: shuffle(q.parts ? PART_TYPES : [0, ...wrong]) };
+  I.question = { ...q, options: shuffle(q.parts ? [q.truth(), ...shuffle(openParts().filter((t) => t !== q.truth())).slice(0, 3)] : [0, ...wrong]) };
   I.stage = 'ask';
   I.t = ASK;
   // Chi aveva un menu aperto al banco non deve rispondere per sbaglio.
@@ -178,6 +179,8 @@ function nextQuestion() {
 // Voci del banco mentre il maresciallo aspetta una risposta.
 export function answerItems() {
   const q = S.inspection.question;
+  // Se nel frattempo si consegna un'altra auto, la risposta giusta cambia e deve esserci.
+  if (q.parts && !q.options.includes(q.truth())) q.options[0] = q.truth();
   return q.options.map((o) => ({
     label: q.parts ? PARTS[o].name : String(q.truth() + o),
     action: () => { if (S.inspection && S.inspection.question === q) answer(q.parts ? o === q.truth() : o === 0); },

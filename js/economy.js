@@ -1,11 +1,13 @@
-// Menu e soldi: PC (mercato normale e nero), banco, scaffali, ponti, Fanta.
-import * as THREE from 'three';
+// Menu e soldi: PC (mercato normale e nero, ampliamenti), banco, scaffali, ponti, Fanta.
 import * as M from './models.js';
 import {
-  S, PARTS, PART_TYPES, TIER, BLACK_ITEMS, SHOP_ITEMS, SHELF_SLOTS, PAPPA_COST, EMERGENCY_BELOW,
-  EMERGENCY_AMOUNT, key, inv, addInv, takeInv, toast, fanta, jobReward, mainReady,
+  S, PARTS, PART_TYPES, TIER, TIER_COLOR, BLACK_ITEMS, SHOP_ITEMS, SHOP_TYPES, UPGRADES, XP_CAR, PAPPA_COST, EMERGENCY_BELOW,
+  EMERGENCY_AMOUNT, key, splitKey, inv, addInv, takeInv, toast, fanta, jobReward, mainReady, partLabel, productLabel, shopPrice,
   CUSTOM, SAFE_MAX, HATCH_MAX, coverLeft, launderRisk,
 } from './state.js';
+import {
+  level, levelName, nextXp, openParts, openProducts, tierOpen, addXp, has, shelfSlots, missing, buyUpgrade,
+} from './progress.js';
 import { refreshMain } from './race.js';
 import { buttonName } from './pad.js';
 import { startGame } from './minigame.js';
@@ -15,9 +17,19 @@ import {
 import { inspectionOn, officersInside, asking, answerItems, canOfferCoffee, offerCoffee } from './inspection.js';
 
 // ---------- menu ----------
-export function openMenu(p, title, build) {
-  p.menu = { title, build, sel: 0, items: [] };
+// 'parent' è il menu da cui si arriva: chiudendo si torna lì.
+export function openMenu(p, title, build, parent = null) {
+  p.menu = { title, build, parent, sel: 0, items: [] };
   renderMenu(p);
+  p.menuEl.scrollTop = 0;
+}
+const openSub = (p, title, build) => openMenu(p, title, build, p.menu);
+
+// Torna al menu precedente, oppure chiude se non ce n'è uno.
+export function closeMenu(p) {
+  p.menu = (p.menu && p.menu.parent) || null;
+  renderMenu(p);
+  if (p.menu) p.menuEl.querySelector('.sel').scrollIntoView({ block: 'nearest' });
 }
 
 // Chiamata a ogni frame: le voci seguono sempre lo stato, anche se lo cambia l'altro giocatore.
@@ -39,8 +51,8 @@ export function renderMenu(p) {
 }
 
 function menuHint(p) {
-  if (p.usingPad) return `Levetta o croce scorri · ${buttonName(p, 'interact')} scegli · ${buttonName(p, 'cancel')} chiudi`;
-  return p.index === 0 ? 'Mouse: clic per scegliere · W/S ed E · Esc chiude' : '↑/↓ scorri · Invio scegli';
+  if (p.usingPad) return `Levetta o croce scorri · ${buttonName(p, 'interact')} scegli · ${buttonName(p, 'cancel')} ${p.menu.parent ? 'indietro' : 'chiudi'}`;
+  return p.index === 0 ? `Mouse: clic per scegliere · W/S ed E · Esc ${p.menu.parent ? 'indietro' : 'chiude'}` : '↑/↓ scorri · Invio scegli';
 }
 
 export function menuInput(p, wasPressed) {
@@ -63,12 +75,19 @@ export function chooseItem(p) {
   renderMenu(p);
 }
 
-const back = (p) => ({ label: '← Chiudi', action: () => { p.menu = null; } });
+const back = (p) => ({ label: p.menu && p.menu.parent ? '← Indietro' : '← Chiudi', action: () => closeMenu(p) });
+const note = (label) => ({ label, action: () => {} });   // riga solo da leggere
 const noPower = () => ({ label: 'Manca la corrente: fuori uso fino a domani', action: () => {} });
 
 // ---------- punti di interazione ----------
+const customerAt = (spotId) => S.customers.find((c) => `bay:${c.bay}` === spotId);
+
 export function spotLabel(s) {
   if (s.id.startsWith('shelf:')) return 'Scaffale';
+  if (s.id.startsWith('bay:cust')) {
+    const c = customerAt(s.id);
+    return c ? `Auto del cliente: ${partLabel(c.type, c.need)}` : 'Ponte clienti (vuoto)';
+  }
   switch (s.id) {
     case 'market': return 'PC · mercato normale';
     case 'black': return 'PC · mercato nero';
@@ -78,7 +97,6 @@ export function spotLabel(s) {
     case 'bowl': return 'Ciotola di Fanta';
     case 'window': return `Ripara la vetrina (${WINDOW_COST} €)`;
     case 'bay:main': return S.boss.hostage ? 'Ponte vuoto: l’auto ce l’ha il boss' : 'Auto da corsa';
-    case 'bay:cust': return S.customer ? 'Auto del cliente' : 'Ponte clienti (vuoto)';
   }
   return '';
 }
@@ -87,6 +105,10 @@ export function activate(p, s) {
   if (s.id.startsWith('shelf:')) {
     const sh = S.shelves.find((x) => `shelf:${x.id}` === s.id);
     return openMenu(p, 'Scaffale del negozio', () => shelfItems(p, sh));
+  }
+  if (s.id.startsWith('bay:cust')) {
+    if (!customerAt(s.id)) return toast('Nessuna auto del cliente su questo ponte.', p);
+    return openMenu(p, 'Auto del cliente', () => custItems(p, customerAt(s.id)));
   }
   switch (s.id) {
     case 'market': return openMenu(p, 'PC · mercato normale', () => marketItems(p));
@@ -98,9 +120,6 @@ export function activate(p, s) {
     case 'bay:main':
       if (S.boss.hostage) return toast('L’auto è in ostaggio: la riavete vincendo la gara di stanotte.', p);
       return openMenu(p, 'Auto da corsa · pezzi da montare', () => mainItems(p));
-    case 'bay:cust':
-      if (!S.customer) return toast('Nessuna auto del cliente in officina.', p);
-      return openMenu(p, 'Auto del cliente', () => custItems(p));
     case 'bowl': return feed(p);
   }
 }
@@ -124,28 +143,27 @@ function emergencyAvailable() {
   return S.money < EMERGENCY_BELOW && S.emergencyDay !== S.day;
 }
 
+const have = (id) => `<small>(hai ${[1, 2, 3].map((t) => inv(key(id, t))).join(' · ')})</small>`;
+const lock = (def) => note(`🔒 Da corsa <small>(${def.level === 1 ? 'serve 1 gara vinta' : `servono ${def.level} gare vinte`}, ne avete ${S.wins})</small>`);
+
 function marketItems(p) {
   if (powerOut()) return [noPower(), back(p)];
   const items = [];
-  for (const t of PART_TYPES) {
-    for (let tier = 1; tier <= 3; tier++) {
-      const price = PARTS[t].prices[tier - 1];
-      items.push({
-        label: `${PARTS[t].name} ${TIER[tier - 1]} — ${price} € <small>(hai ${inv(key(t, tier))})</small>`,
-        action: () => buyClean(price, key(t, tier), `${PARTS[t].name} ${TIER[tier - 1]}`),
-      });
-    }
+  // Scorciatoia: quello che chiedono le auto sui ponti e che non c'è in magazzino.
+  for (const c of S.customers) {
+    if ([1, 2, 3].some((t) => t >= c.need && inv(key(c.type, t)) > 0)) continue;
+    const price = PARTS[c.type].prices[c.need - 1];
+    items.push({ label: `Serve ora: ${partLabel(c.type, c.need)} — ${price} €`, action: () => buyClean(price, key(c.type, c.need), partLabel(c.type, c.need)) });
   }
-  for (const [id, it] of Object.entries(SHOP_ITEMS)) {
-    items.push({
-      label: `${it.name} — ${it.cost} € <small>(hai ${inv(`${id}:1`)})</small>`,
-      action: () => buyClean(it.cost, `${id}:1`, it.name),
-    });
-  }
-  items.push({
-    label: `Pappa per Fanta — ${PAPPA_COST} € <small>(hai ${inv('pappa:1')})</small>`,
-    action: () => buyClean(PAPPA_COST, 'pappa:1', 'Pappa per Fanta'),
-  });
+  items.push(
+    { label: `Pezzi da montare <small>(${openParts().length} su ${PART_TYPES.length})</small>`, action: () => openSub(p, 'PC · pezzi da montare', () => catalogItems(p, PARTS, openParts(), partTiers)) },
+    { label: `Prodotti da scaffale <small>(${openProducts().length} su ${SHOP_TYPES.length})</small>`, action: () => openSub(p, 'PC · prodotti da scaffale', () => catalogItems(p, SHOP_ITEMS, openProducts(), productTiers)) },
+    { label: `Ampliamenti <small>(livello ${level()}, gare vinte ${S.wins})</small>`, action: () => openSub(p, 'PC · ampliamenti', () => upgradeItems(p)) },
+    {
+      label: `Pappa per Fanta — ${PAPPA_COST} € <small>(hai ${inv('pappa:1')})</small>`,
+      action: () => buyClean(PAPPA_COST, 'pappa:1', 'Pappa per Fanta'),
+    },
+  );
   if (emergencyAvailable()) {
     items.push({
       label: `Sussidio di emergenza: +${EMERGENCY_AMOUNT} € <small>(solo sotto ${EMERGENCY_BELOW} €, una volta al giorno)</small>`,
@@ -156,6 +174,48 @@ function marketItems(p) {
         toast(`Sussidio ricevuto: +${EMERGENCY_AMOUNT} €`);
       },
     });
+  }
+  items.push(back(p));
+  return items;
+}
+
+// Elenco di pezzi o prodotti sbloccati: scegliendone uno si passa alle tre qualità.
+function catalogItems(p, defs, open, tiers) {
+  const items = open.map((id) => ({
+    label: `${defs[id].name} ${have(id)}`,
+    action: () => openSub(p, defs[id].name, () => tiers(p, id)),
+  }));
+  const next = Object.values(defs).filter((d) => d.level === level() + 1);
+  if (next.length) items.push(note(`🔒 Livello ${level() + 1}: ${next.map((d) => d.name).join(', ')}`));
+  items.push(back(p));
+  return items;
+}
+
+const capital = (t) => t[0].toUpperCase() + t.slice(1);
+
+function tierItems(p, id, def, label, extra) {
+  const items = TIER.map((name, i) => {
+    const tier = i + 1, price = def.prices[i];
+    if (!tierOpen(def, tier)) return lock(def);
+    return {
+      label: `${capital(name)} — ${price} € <small>(hai ${inv(key(id, tier))}) · ${extra(tier)}</small>`,
+      action: () => buyClean(price, key(id, tier), label(id, tier)),
+    };
+  });
+  items.push(back(p));
+  return items;
+}
+const partTiers = (p, id) => tierItems(p, id, PARTS[id], partLabel, (t) => `incasso ${jobReward(id, t)} €`);
+const productTiers = (p, id) => tierItems(p, id, SHOP_ITEMS[id], productLabel, (t) => `si vende a ${shopPrice(id, t)} €`);
+
+// ---------- ampliamenti ----------
+function upgradeItems(p) {
+  const items = [note(`Livello ${level()}: ${levelName()} <small>(${nextXp() === null ? 'livello massimo' : `${S.xp} punti, il prossimo a ${nextXp()}`} · gare vinte ${S.wins})</small>`)];
+  for (const u of UPGRADES) {
+    const miss = missing(u);
+    if (has(u.id)) items.push(note(`✔ ${u.name} <small>(${u.text})</small>`));
+    else if (miss) items.push(note(`🔒 ${u.name} — ${u.price} € <small>(${u.text}. Serve: ${miss})</small>`));
+    else items.push({ label: `${u.name} — ${u.price} € <small>(${u.text})</small>`, action: () => buyUpgrade(u) });
   }
   items.push(back(p));
   return items;
@@ -269,12 +329,12 @@ function hatchItems(p) {
 // ---------- scaffali: metti in vendita / ritira ----------
 export function redrawShelf(sh) {
   const items = sh.group.getObjectByName('items');
-  while (items.children.length) items.remove(items.children[0]);
-  sh.items.forEach((id, i) => {
-    const def = SHOP_ITEMS[id];
-    const col = i % 3, row = Math.floor(i / 3);
-    const [w, h, d] = def.size;
-    const box = M.mesh(new THREE.BoxGeometry(w, h, d), def.color, -0.85 + col * 0.85, M.SHELF_ITEM_Y[row], 0.05, { outline: false });
+  items.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
+  items.clear();
+  sh.items.forEach((k, i) => {
+    const [id, tier] = splitKey(k);
+    const box = M.makeProduct(SHOP_ITEMS[id], TIER_COLOR[tier - 1]);
+    box.position.set(-0.85 + (i % 3) * 0.85, M.SHELF_TOP[Math.floor(i / 3)], 0.05);
     items.add(box);
   });
 }
@@ -286,24 +346,28 @@ function shelfItems(p, sh) {
     return [{ label: 'Rialza lo scaffale', action: () => { sh.fallen = false; refreshBoss(); } }, back(p)];
   }
   const items = [];
-  const free = SHELF_SLOTS - sh.items.length;
-  for (const [id, def] of Object.entries(SHOP_ITEMS)) {
-    if (inv(`${id}:1`) > 0 && free > 0) {
-      items.push({
-        label: `Metti in vendita ${def.name} — ${def.price} € <small>(hai ${inv(`${id}:1`)}, posti ${free})</small>`,
-        action: () => {
-          if (sh.items.length >= SHELF_SLOTS || !takeInv(`${id}:1`)) return;
-          sh.items.push(id);
-          redrawShelf(sh);
-        },
-      });
+  const free = () => shelfSlots() - sh.items.length;
+  const stock = SHOP_TYPES.flatMap((id) => [1, 2, 3].map((t) => key(id, t))).filter((k) => inv(k) > 0);
+  const put = (k) => {
+    if (free() <= 0 || !takeInv(k)) return false;
+    sh.items.push(k);
+    redrawShelf(sh);
+    return true;
+  };
+  if (stock.length && free() > 0) {
+    // Dal più caro, uno per tipo a giro: lo scaffale resta vario.
+    const best = [...stock].sort((x, y) => shopPrice(...splitKey(y)) - shopPrice(...splitKey(x)));
+    items.push({ label: `Riempi lo scaffale <small>(posti liberi ${free()}, dal più caro)</small>`, action: () => { while (best.filter(put).length); } });
+    for (const k of stock) {
+      const [id, tier] = splitKey(k);
+      items.push({ label: `Metti in vendita ${productLabel(id, tier)} — ${shopPrice(id, tier)} € <small>(hai ${inv(k)})</small>`, action: () => put(k) });
     }
   }
   if (sh.items.length) {
     items.push({
       label: `Ritira dallo scaffale (${sh.items.length} pezzi)`,
       action: () => {
-        while (sh.items.length) addInv(`${sh.items.pop()}:1`);
+        while (sh.items.length) addInv(sh.items.pop());
         redrawShelf(sh);
         toast('Merce ritirata dallo scaffale.');
       },
@@ -362,10 +426,11 @@ function mainItems(p) {
     return [...items, { label: 'Togli il telo <small>(serve per montare i pezzi)</small>', action: () => setCover(false) }, back(p)];
   }
   for (const t of PART_TYPES) {
+    if (PARTS[t].customersOnly) continue;
     for (let tier = 1; tier <= 3; tier++) {
       if (inv(key(t, tier)) > 0 && S.main[t] < tier) {
         const old = S.main[t] ? TIER[S.main[t] - 1] : 'niente';
-        items.push({ label: `Monta ${PARTS[t].name} ${TIER[tier - 1]} <small>(sostituisce: ${old})</small>`, action: () => installMain(t, tier) });
+        items.push({ label: `Monta ${partLabel(t, tier)} <small>(${PARTS[t].race} · ora: ${old})</small>`, action: () => installMain(t, tier) });
       }
     }
   }
@@ -385,24 +450,24 @@ export function sendCustomerAway(c) {
   c.npc.stage = 'leave';
   c.npc.path = c.npc.leavePath;
   c.npc.i = 0;
-  S.customer = null;
+  S.customers = S.customers.filter((x) => x !== c);
 }
 
 function finishJob(p, c, tier) {
   // Il cliente può essere già andato via, o servito dall'altro giocatore.
-  if (S.customer !== c || !takeInv(key(c.type, tier))) return;
+  if (!S.customers.includes(c) || !takeInv(key(c.type, tier))) return;
   p.menu = null;
-  const reward = jobReward(tier);
+  const reward = jobReward(c.type, tier);
   S.money += reward;
   S.cars++;
   S.today.cars++;
   S.today.lastPart = c.type;
   toast(`Cliente soddisfatto! +${reward} €`);
   sendCustomerAway(c);
+  addXp(XP_CAR);
 }
 
-function custItems(p) {
-  const c = S.customer;
+function custItems(p, c) {
   const items = [];
   if (!c) {
     items.push({ label: 'Il cliente è andato via', action: () => {} });
@@ -416,12 +481,12 @@ function custItems(p) {
     for (let tier = c.need; tier <= 3; tier++) {
       if (inv(key(c.type, tier)) > 0) {
         items.push({
-          label: `Monta ${PARTS[c.type].name} ${TIER[tier - 1]} → incasso ~${jobReward(tier)} €`,
+          label: `Monta ${partLabel(c.type, tier)} → incasso ${jobReward(c.type, tier)} €`,
           action: () => finishJob(p, c, tier),
         });
       }
     }
-    if (!items.length) items.push({ label: `Serve ${PARTS[c.type].name} almeno ${TIER[c.need - 1]} (non ce l’hai)`, action: () => {} });
+    if (!items.length) items.push({ label: `Serve ${PARTS[c.type].name}, qualità ${TIER[c.need - 1]}${c.need < 3 ? ' o meglio' : ''} (non ce l’hai)`, action: () => {} });
   }
   items.push(back(p));
   return items;

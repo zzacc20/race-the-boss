@@ -12,11 +12,12 @@ One to four players share the same screen and the same car. The game's interface
 
 It runs in the browser on Windows and Mac, with nothing to install. You need a keyboard and an internet connection.
 
-To see the boss without playing for three hours, use the [test game](https://zzacc20.github.io/race-the-boss/?prova=boss). It starts on day 14, the evening before his first visit. It has its own save, and the K key skips to the night.
+To see the boss without playing for three hours, use the [test game](https://zzacc20.github.io/race-the-boss/?prova=boss). It starts on day 14, the evening before his first visit. To try the expansions, use the [growth test](https://zzacc20.github.io/race-the-boss/?prova=crescita), which starts at level 7 with plenty of money. Both have their own save, and the K key skips to the night.
 
 ## What you do
 
 - **Day (12 minutes):** repair customers' cars, stock the shop shelves, buy parts and launder the race money.
+- **Growth:** levels, race wins and clean money unlock 16 parts, 22 shop products in three qualities, and 8 expansions to the building.
 - **Night:** one player races, with Fanta the cat as co-driver. He only says "miao"; the subtitles give the directions.
 - **Carabinieri:** if the shop looks too suspicious, they inspect it. Hide the evidence before they walk in.
 - **The boss:** pay him in clean money, or things get worse one step a day, for 15 steps. The last step ends the game.
@@ -42,10 +43,10 @@ The game saves by itself at the start of each new day, in that browser on that c
 
 ## Documentation
 
-- [Gameplay guide](docs/GAMEPLAY.md): rules, prices, inspections, the boss's 15 steps and an Italian glossary
+- [Gameplay guide](docs/GAMEPLAY.md): rules, prices, inspections, levels, expansions, the boss's 15 steps and an Italian glossary
 - [Development guide](docs/DEVELOPMENT.md): running it locally, code structure and how to extend it
 - [CLAUDE.md](CLAUDE.md): the original design rules, in Italian
 
 ## Status
 
-This is a playable prototype built with [Three.js](https://threejs.org/). All 3D models are original and generated in code. Still to come: the evidence hunt against the boss and the final race, shop expansions, and a city you can drive around freely.
+This is a playable prototype built with [Three.js](https://threejs.org/). All 3D models are original and generated in code. Still to come: the evidence hunt against the boss and the final race, and a city you can drive around freely.

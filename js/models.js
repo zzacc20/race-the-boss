@@ -90,7 +90,10 @@ export function makeCar(color, opts = {}) {
     engine.material.color.set(tiers[s.motore] ?? tiers[0]);
     body.position.y = s.sospensioni === 0 ? 0.6 : 0.75;
     exhaust.material.color.set(s.marmitta ? 0xc8ccd2 : 0x444444);
-    wheels.forEach((w) => (w.children[2].visible = s.freni > 0));
+    wheels.forEach((w) => {
+      w.children[2].visible = s.freni > 0;
+      w.children[1].material.color.set([0xd9dde2, 0xaab0b6, 0x3d7bd1, 0xf0b429][s.cerchi || 0]);
+    });
     turbo.visible = spoiler.visible = s.turbo > 0;
     horn.visible = !!s.clacson;
     car.userData.smoking = s.motore === 0;
@@ -430,8 +433,8 @@ export function makeBowl() {
   return g;
 }
 
-// Altezze dei ripiani (centro degli oggetti appoggiati) e sottogruppo per la merce.
-export const SHELF_ITEM_Y = [0.66, 1.36];
+// Altezze dei piani su cui si appoggia la merce. Il terzo si usa con l'ampliamento 'ripiani'.
+export const SHELF_TOP = [0.53, 1.23, 1.93];
 
 // Scaffale da negozio, fronte verso +z. Il gruppo 'items' contiene la merce in vendita.
 export function makeShelf() {
@@ -442,6 +445,43 @@ export function makeShelf() {
   const items = new THREE.Group();
   items.name = 'items';
   g.add(items);
+  return g;
+}
+
+// Un prodotto sullo scaffale, appoggiato a y = 0, con il cartellino colorato secondo la qualità.
+export function makeProduct(def, tierColor) {
+  const [w, h, d] = def.size;
+  const g = new THREE.Group();
+  const geo = def.round ? new THREE.CylinderGeometry(w / 2, w / 2, def.round === 'z' ? d : h, 14) : new THREE.BoxGeometry(w, h, d);
+  const box = mesh(geo, def.color, 0, h / 2, 0, { outline: false });
+  if (def.round === 'z') box.rotation.x = Math.PI / 2;
+  g.add(box, mesh(new THREE.BoxGeometry(0.34, 0.07, 0.02), tierColor, 0, -0.03, 0.32, { outline: false }));
+  return g;
+}
+
+// Insegna al neon a due facce, con il testo che si illumina.
+export function makeNeonSign(text) {
+  const { tex } = canvasTex(1024, 160, (c, w, h) => {
+    c.fillStyle = '#1b1420';
+    c.fillRect(0, 0, w, h);
+    c.strokeStyle = '#ffd23f';
+    c.lineWidth = 8;
+    c.strokeRect(14, 14, w - 28, h - 28);
+    c.font = 'bold 92px Trebuchet MS, sans-serif';
+    c.textAlign = 'center';
+    c.shadowColor = '#ff3b6b';
+    c.shadowBlur = 24;
+    c.fillStyle = '#ff8fab';
+    for (let i = 0; i < 2; i++) c.fillText(text, w / 2, 112);
+  });
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.BoxGeometry(9.8, 1.6, 0.2), 0x2b2d33));
+  for (const s of [-1, 1]) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 1.5), new THREE.MeshBasicMaterial({ map: tex }));
+    m.position.z = s * 0.12;
+    if (s < 0) m.rotation.y = Math.PI;
+    g.add(m);
+  }
   return g;
 }
 
