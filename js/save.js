@@ -6,6 +6,7 @@ import { S, SHOP_ITEMS, SHELF_SLOTS } from './state.js';
 // quindi non legge né tocca mai quello della partita vera.
 export const TEST = new URLSearchParams(location.search).get('prova') === 'boss';
 
+// Il gioco ora si chiama Race the Boss: la chiave resta quella vecchia per non perdere i salvataggi.
 const KEY = TEST ? 'officina-napoli:prova' : 'officina-napoli:save';
 const VERSION = 1;
 

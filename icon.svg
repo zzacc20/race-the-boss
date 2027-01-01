@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Race the Boss">
+  <defs>
+    <pattern id="flag" x="130" y="246" width="72" height="72" patternUnits="userSpaceOnUse">
+      <rect width="72" height="72" fill="#fff"/>
+      <path d="M0 0h36v36H0zM36 36h36v36H36z" fill="#1b1420"/>
+    </pattern>
+    <clipPath id="crown"><path d="M130 330 156 150C162 104 214 104 256 134 298 104 350 104 356 150L382 330Z"/></clipPath>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#ffd23f"/>
+  <g clip-path="url(#crown)">
+    <rect width="512" height="512" fill="#1b1420"/>
+    <rect y="246" width="512" height="72" fill="url(#flag)"/>
+    <rect y="234" width="512" height="12" fill="#d62828"/>
+  </g>
+  <path d="M40 306C120 334 392 334 472 306 462 420 50 420 40 306Z" fill="#1b1420"/>
+</svg>

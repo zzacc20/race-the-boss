@@ -1,6 +1,7 @@
-# Officina Napoli — regole di gioco
+# Race the Boss — regole di gioco
 
 Gioco online: https://zzacc20.github.io/officina-napoli/ (GitHub Pages: si aggiorna da solo a ogni push su `main`).
+Il gioco si chiamava "Officina Napoli": il vecchio nome resta nel repository, nell'indirizzo e nelle chiavi di `localStorage`, per non perdere link e salvataggi.
 Il repository è pubblico: niente dati personali, link privati o password nei file e nei commit.
 
 Fonte: pagina Notion privata "Videogioco officina a Napoli". Le scelte in quella pagina sono confermate. Questo file ne è la copia di lavoro: se cambia qualcosa, aggiornare entrambi.
@@ -129,6 +130,8 @@ Fonte: pagina Notion privata "Videogioco officina a Napoli". Le scelte in quella
 - Partita di prova: `?prova=boss` parte dal giorno 14 alle 17:00 (dati in `TEST_START`, `js/save.js`), con un salvataggio separato e K attivo. Se si aggiungono dati al salvataggio, controllare che parta ancora.
 
 ## Struttura del prototipo (v1)
+- `icon.svg`, `icon.png`: icona (cappello da boss con fascia a scacchi). Il PNG è l'SVG a 512 px: se cambia uno, rifare l'altro.
+- `README.md`, `docs/`: documentazione in inglese. Se cambiano regole, cifre o file, aggiornarla.
 - `index.html`: pagina, CSS, HUD, menu di avvio. Three.js 0.160 da CDN (unpkg), nessuna installazione.
 - `js/main.js`: avvio, input, prima persona, split screen, HUD, telecamere, ciclo principale.
 - `js/state.js`: stato (`S`), riferimenti 3D (`G`), costanti di bilancio, fisica auto, collisioni a piedi.

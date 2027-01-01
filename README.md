@@ -1,40 +1,51 @@
-# Officina Napoli
+<img src="icon.svg" alt="" width="96" height="96">
 
-Videogioco nel browser, in italiano. Di giorno si gestisce un'officina con negozio, di notte si corrono gare clandestine. Coop fino a 4 giocatori in split screen.
+# Race the Boss
 
-Le regole di gioco sono in [CLAUDE.md](CLAUDE.md).
+A browser game set in Naples. By day you run a car repair shop, by night you race its car in illegal street races. Every two weeks the boss comes to collect protection money.
 
-## Gioca
+One to four players share the same screen and the same car. The game's interface is in Italian.
+
+## Play
 
 **https://zzacc20.github.io/officina-napoli/**
 
-Si apre nel browser su Windows e Mac, senza installare nulla. Serve una tastiera.
+It runs in the browser on Windows and Mac, with nothing to install. You need a keyboard and an internet connection.
 
-Partita di prova, dal giorno 14 con il boss in arrivo: https://zzacc20.github.io/officina-napoli/?prova=boss
-Ha un salvataggio separato e il tasto K per saltare alla notte.
+To see the boss without playing for three hours, use the [test game](https://zzacc20.github.io/officina-napoli/?prova=boss). It starts on day 14, the evening before his first visit. It has its own save, and the K key skips to the night.
 
-## Avvio in locale (solo per lo sviluppo)
+## What you do
 
-Il gioco è fatto solo di file statici. Serve un server locale, perché i moduli JavaScript non si aprono con un doppio clic.
+- **Day (12 minutes):** repair customers' cars, stock the shop shelves, buy parts and launder the race money.
+- **Night:** one player races, with Fanta the cat as co-driver. He only says "miao"; the subtitles give the directions.
+- **Carabinieri:** if the shop looks too suspicious, they inspect it. Hide the evidence before they walk in.
+- **The boss:** pay him in clean money, or things get worse one step a day, for 15 steps. The last step ends the game.
 
-```
-python -m http.server 8080
-```
+## Controls
 
-Poi apri http://localhost:8080 nel browser. Three.js viene caricato da internet (unpkg), quindi serve la connessione.
+| Action | Player 1 | Player 2 | Gamepad |
+| --- | --- | --- | --- |
+| Move | WASD | Up / down arrows | Left stick |
+| Look | Mouse | Left / right arrows | Right stick |
+| Interact, choose | E or click | Enter | A / ✕ |
+| Close a menu | Esc | "Chiudi" menu item | B / ○ |
+| Accelerate, brake | W, S | Up, down arrows | RT / R2, LT / L2 |
+| Steer | A, D | Left, right arrows | Left stick |
+| Use a trick in a race | Space | Period (.) | X / □ |
+| Horn | F | Comma (,) | Y / △ |
 
-## Comandi
+Press any button on a gamepad to activate it. Players 3 and 4 can only use gamepads, so they get them first, then player 2, then player 1. You need at least one gamepad for three players and two for four.
 
-- Giocatore 1: mouse guarda · WASD muovi · E interagisci · F clacson · Spazio trucco
-- Menu: clic sulla voce, oppure su/giù e interagisci · Esc chiude il menu o libera il mouse
-- Giocatore 2: frecce muovi e gira · Invio interagisci · punto (.) trucco · virgola (,) clacson
-- Pad (Xbox, PlayStation e compatibili): premi un tasto per attivarlo. I giocatori 3 e 4 giocano solo con il pad e lo ricevono per primi, poi il giocatore 2 e infine l'1. In 3 serve almeno un pad, in 4 almeno due
-  - In officina: levetta sinistra muovi · levetta destra guarda · A/✕ interagisci · B/○ chiudi
-  - In gara: RT/R2 gas · LT/L2 freno · levetta sinistra sterza · X/□ trucco · Y/△ clacson
-- Solo in locale, per le prove: K salta alla notte
+## Saving
 
-## Struttura
+The game saves by itself at the start of each new day, in that browser on that computer. There is one save slot. If you close the page during the day or a race, you restart from that morning.
 
-- `index.html`: pagina, CSS e HUD
-- `js/`: codice del gioco (vedi la sezione "Prototipo v1" in CLAUDE.md)
-- `CLAUDE.md`: regole di gioco e tabella di bilancio
+## Documentation
+
+- [Gameplay guide](docs/GAMEPLAY.md): rules, prices, inspections, the boss's 15 steps and an Italian glossary
+- [Development guide](docs/DEVELOPMENT.md): running it locally, code structure and how to extend it
+- [CLAUDE.md](CLAUDE.md): the original design rules, in Italian
+
+## Status
+
+This is a playable prototype built with [Three.js](https://threejs.org/). All 3D models are original and generated in code. Still to come: the evidence hunt against the boss and the final race, shop expansions, and a city you can drive around freely.
