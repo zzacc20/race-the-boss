@@ -13,18 +13,22 @@ export function openMenu(p, title, build) {
   renderMenu(p);
 }
 
+// Chiamata a ogni frame: le voci seguono sempre lo stato, anche se lo cambia l'altro giocatore.
 export function renderMenu(p) {
   const m = p.menu;
-  if (!m) {
-    p.menuEl.innerHTML = '';
-    return;
+  let html = '';
+  if (m) {
+    m.items = m.build();
+    if (m.sel >= m.items.length) m.sel = m.items.length - 1;
+    html =
+      `<div class="mt">${m.title}</div>` +
+      m.items.map((it, i) => `<div class="mi${i === m.sel ? ' sel' : ''}">${it.label}</div>`).join('') +
+      `<div class="mhint">${p.index === 0 ? 'W/S scorri · E scegli' : '↑/↓ scorri · Invio scegli'}</div>`;
   }
-  m.items = m.build();
-  if (m.sel >= m.items.length) m.sel = m.items.length - 1;
-  p.menuEl.innerHTML =
-    `<div class="mt">${m.title}</div>` +
-    m.items.map((it, i) => `<div class="mi${i === m.sel ? ' sel' : ''}">${it.label}</div>`).join('') +
-    `<div class="mhint">${p.index === 0 ? 'W/S scorri · E scegli' : '↑/↓ scorri · Invio scegli'}</div>`;
+  if (html !== p.menuHtml) {
+    p.menuHtml = html;
+    p.menuEl.innerHTML = html;
+  }
 }
 
 export function menuInput(p, wasPressed) {
@@ -119,6 +123,7 @@ function marketItems(p) {
     items.push({
       label: `Sussidio di emergenza: +${EMERGENCY_AMOUNT} € <small>(solo sotto ${EMERGENCY_BELOW} €, una volta al giorno)</small>`,
       action: () => {
+        if (!emergencyAvailable()) return;
         S.money += EMERGENCY_AMOUNT;
         S.emergencyDay = S.day;
         toast(`Sussidio ricevuto: +${EMERGENCY_AMOUNT} €`);
@@ -190,7 +195,7 @@ function shelfItems(p, sh) {
       items.push({
         label: `Metti in vendita ${def.name} — ${def.price} € <small>(hai ${inv(`${id}:1`)}, posti ${free})</small>`,
         action: () => {
-          takeInv(`${id}:1`);
+          if (sh.items.length >= SHELF_SLOTS || !takeInv(`${id}:1`)) return;
           sh.items.push(id);
           redrawShelf(sh);
         },
@@ -259,9 +264,10 @@ export function sendCustomerAway(c) {
   S.customer = null;
 }
 
-function finishJob(tier) {
-  const c = S.customer;
-  takeInv(key(c.type, tier));
+function finishJob(p, c, tier) {
+  // Il cliente può essere già andato via, o servito dall'altro giocatore.
+  if (S.customer !== c || !takeInv(key(c.type, tier))) return;
+  p.menu = null;
   const reward = jobReward(tier);
   S.money += reward;
   S.cars++;
@@ -272,14 +278,16 @@ function finishJob(tier) {
 function custItems(p) {
   const c = S.customer;
   const items = [];
-  if (c.state !== 'waiting') {
-    items.push({ label: 'Nessun cliente in attesa', action: () => {} });
+  if (!c) {
+    items.push({ label: 'Il cliente è andato via', action: () => {} });
+  } else if (c.state !== 'waiting') {
+    items.push({ label: 'Il cliente sta arrivando', action: () => {} });
   } else {
     for (let tier = c.need; tier <= 3; tier++) {
       if (inv(key(c.type, tier)) > 0) {
         items.push({
           label: `Monta ${PARTS[c.type].name} ${TIER[tier - 1]} → incasso ~${jobReward(tier)} €`,
-          action: () => finishJob(tier),
+          action: () => finishJob(p, c, tier),
         });
       }
     }

@@ -5,7 +5,7 @@ import * as W from './world.js';
 import { ensureAudio } from './audio.js';
 import { S, G, DAY_LEN, DAY_SKY, NIGHT_SKY, toast, fanta, resolve } from './state.js';
 import { updateNight, closeModal, refreshMain, drawMini, setInputHooks } from './race.js';
-import { activate, menuInput, spotLabel, redrawShelf } from './economy.js';
+import { activate, menuInput, renderMenu, spotLabel, redrawShelf } from './economy.js';
 import { readSave, applySave } from './save.js';
 import { updateDay, tickNPCs } from './customers.js';
 import { updateFanta } from './fanta.js';
@@ -239,7 +239,7 @@ function hudFrame(p, dt) {
     p.toastHtml = th;
     p.toastsEl.innerHTML = th;
   }
-  if (!p.menu && p.menuEl.innerHTML) p.menuEl.innerHTML = '';
+  renderMenu(p);
 
   let prompt = '';
   if (!p.driving && !p.menu && !G.modal) {
@@ -339,12 +339,16 @@ function renderAll() {
 
 let last = performance.now();
 function frame(now) {
+  // Prenotato per primo: un errore in un frame finisce in console ma non congela il gioco.
+  requestAnimationFrame(frame);
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
-  if (started) update(dt);
+  try {
+    if (started) update(dt);
+  } finally {
+    pressed.clear();
+  }
   renderAll();
-  pressed.clear();
-  requestAnimationFrame(frame);
 }
 
 // Debug: accesso allo stato dalla console del browser (window.__officina).
