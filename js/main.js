@@ -3,13 +3,14 @@ import * as THREE from 'three';
 import * as M from './models.js';
 import * as W from './world.js';
 import { ensureAudio } from './audio.js';
-import { S, G, DAY_LEN, DAY_SKY, NIGHT_SKY, toast, fanta, resolve } from './state.js';
+import { S, G, DAY_LEN, DAY_SKY, NIGHT_SKY, toast, fanta, resolve, clamp } from './state.js';
 import { updateNight, closeModal, refreshMain, drawMini, setInputHooks } from './race.js';
 import { activate, menuInput, renderMenu, spotLabel, redrawShelf } from './economy.js';
 import { readSave, applySave } from './save.js';
 import { updateDay, tickNPCs } from './customers.js';
 import { updateFanta } from './fanta.js';
-import { lockMouse, syncMouse, bindMenuMouse } from './mouse.js';
+import { lockMouse, syncMouse, bindMenuMouse, MAX_PITCH } from './mouse.js';
+import { pollPads, padMove, padLook, padValue, padPressed, padStatus, buttonName } from './pad.js';
 
 // ---------- tasti ----------
 const KEYMAP = [
@@ -25,15 +26,20 @@ addEventListener('keydown', (e) => {
   if (PREVENT.has(e.code)) e.preventDefault();
   if (!e.repeat) pressed.add(e.code);
   down.add(e.code);
+  for (const p of G.players) {
+    if (Object.values(KEYMAP[p.index]).includes(e.code)) p.usingPad = false;
+  }
   // Test: K salta alla notte (solo di giorno).
   if (e.code === 'KeyK' && started && S.phase === 'day') S.t = DAY_LEN;
 });
 addEventListener('keyup', (e) => down.delete(e.code));
 addEventListener('blur', () => down.clear());
 
-const isDown = (p, a) => down.has(KEYMAP[p.index][a]);
-const wasPressed = (p, a) => pressed.has(KEYMAP[p.index][a]);
-setInputHooks(isDown, wasPressed);
+// Tastiera e pad insieme: comanda chi dei due è premuto di più.
+const keyDown = (p, a) => (down.has(KEYMAP[p.index][a]) ? 1 : 0);
+const howDown = (p, a) => Math.max(keyDown(p, a), padValue(p, a));
+const wasPressed = (p, a) => pressed.has(KEYMAP[p.index][a]) || padPressed(p, a);
+setInputHooks(howDown, wasPressed);
 
 // ---------- variabili di modulo ----------
 let renderer, scene, hemi, sun, topEl, paintedCars = -1, started = false, lastSmoke = 0;
@@ -142,6 +148,8 @@ function makePlayer(i) {
     phase: 0,
     menu: null,
     driving: false,
+    pad: null,           // gamepad assegnato (pad.js)
+    usingPad: false,     // ultimo dispositivo usato: decide quali tasti mostrare
     cam: new THREE.PerspectiveCamera(70, 1, 0.1, 900),
     camMode: '',
     toasts: [],
@@ -170,25 +178,33 @@ function nearestSpot(p) {
 // ---------- movimento a piedi in prima persona ----------
 // Giocatore 1: guarda col mouse (mouse.js), A/D sono passi laterali.
 // Giocatore 2: non ha il mouse, quindi sinistra/destra girano la visuale.
+// Con il pad, per tutti: levetta sinistra per muoversi, destra per guardare.
 // Le collisioni stanno in state.js.
 function walk(p, dt) {
-  const fwd = (isDown(p, 'up') ? 1 : 0) - (isDown(p, 'down') ? 1 : 0);
-  let side = (isDown(p, 'right') ? 1 : 0) - (isDown(p, 'left') ? 1 : 0);
+  const move = padMove(p), look = padLook(p);
+  p.heading -= look.x * 2.8 * dt;
+  p.pitch = clamp(p.pitch - look.y * 1.8 * dt, -MAX_PITCH, MAX_PITCH);
+
+  const fwd = keyDown(p, 'up') - keyDown(p, 'down') - move.y;
+  let side = keyDown(p, 'right') - keyDown(p, 'left');
   if (p.index === 1) {
     p.heading -= side * 2.4 * dt;
     side = 0;
   }
+  side += move.x;
   const len = Math.hypot(fwd, side);
-  const speed = len === 0 ? 0 : fwd < 0 ? 2.2 : 3.6;
+  // All'indietro si va più piano; con la levetta la velocità segue l'inclinazione.
+  const amount = Math.min(1, len);
+  const speed = len === 0 ? 0 : (3.6 - 1.4 * Math.max(0, -fwd / len)) * amount;
   if (speed > 0) {
     const fx = -Math.sin(p.heading), fz = -Math.cos(p.heading);
     p.mesh.position.x += ((fx * fwd - fz * side) / len) * speed * dt;
     p.mesh.position.z += ((fz * fwd + fx * side) / len) * speed * dt;
-    p.phase += dt * 10;
+    p.phase += dt * 10 * amount;
   }
   resolve(p.mesh.position, 0.35, p);
   p.mesh.rotation.y = p.heading;
-  M.setWalkPose(p.mesh, p.phase, speed > 0 ? 1 : 0);
+  M.setWalkPose(p.mesh, p.phase, amount);
 }
 
 // ---------- aggiornamento ----------
@@ -199,7 +215,8 @@ function update(dt) {
     for (const p of G.players) {
       if (p.driving) continue;
       if (p.menu) {
-        menuInput(p, wasPressed);
+        if (padPressed(p, 'cancel')) p.menu = null;
+        else menuInput(p, wasPressed);
         continue;
       }
       if (wasPressed(p, 'interact')) {
@@ -257,7 +274,7 @@ function hudFrame(p, dt) {
   let prompt = '';
   if (!p.driving && !p.menu && !G.modal) {
     const s = nearestSpot(p);
-    if (s) prompt = `[${p.index === 0 ? 'E' : 'Invio'}] ${spotLabel(s)}`;
+    if (s) prompt = `[${buttonName(p, 'interact')}] ${spotLabel(s)}`;
   }
   if (prompt !== p.promptText) {
     p.promptText = prompt;
@@ -350,6 +367,11 @@ function renderAll() {
   }
 }
 
+function showPadStatus() {
+  const el = document.getElementById('padinfo'), text = padStatus();
+  if (el.textContent !== text) el.textContent = text;
+}
+
 let last = performance.now();
 function frame(now) {
   // Prenotato per primo: un errore in un frame finisce in console ma non congela il gioco.
@@ -357,7 +379,9 @@ function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   try {
+    pollPads(dt);
     if (started) update(dt);
+    else showPadStatus();
   } finally {
     pressed.clear();
   }

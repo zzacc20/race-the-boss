@@ -6,6 +6,7 @@ import {
   EMERGENCY_AMOUNT, key, inv, addInv, takeInv, toast, fanta, jobReward, mainReady,
 } from './state.js';
 import { refreshMain } from './race.js';
+import { buttonName } from './pad.js';
 
 // ---------- menu ----------
 export function openMenu(p, title, build) {
@@ -23,12 +24,17 @@ export function renderMenu(p) {
     html =
       `<div class="mt">${m.title}</div>` +
       m.items.map((it, i) => `<div class="mi${i === m.sel ? ' sel' : ''}" data-i="${i}">${it.label}</div>`).join('') +
-      `<div class="mhint">${p.index === 0 ? 'Mouse: clic per scegliere · W/S ed E · Esc chiude' : '↑/↓ scorri · Invio scegli'}</div>`;
+      `<div class="mhint">${menuHint(p)}</div>`;
   }
   if (html !== p.menuHtml) {
     p.menuHtml = html;
     p.menuEl.innerHTML = html;
   }
+}
+
+function menuHint(p) {
+  if (p.usingPad) return `Levetta o croce scorri · ${buttonName(p, 'interact')} scegli · ${buttonName(p, 'cancel')} chiudi`;
+  return p.index === 0 ? 'Mouse: clic per scegliere · W/S ed E · Esc chiude' : '↑/↓ scorri · Invio scegli';
 }
 
 export function menuInput(p, wasPressed) {

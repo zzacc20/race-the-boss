@@ -52,6 +52,7 @@
   .help { font-size: 15px; max-width: 620px; line-height: 1.6; opacity: .92; }
   button { font: inherit; font-size: 18px; padding: 12px 22px; border-radius: 12px; border: 0; background: #ffd23f; color: #1b1420; font-weight: bold; cursor: pointer; margin: 4px; }
   button:hover { background: #ffe27a; }
+  #padinfo { margin: 0; font-size: 15px; color: #9fe3b4; }
   #saveinfo { margin: 0 0 8px; color: #ffd23f; font-weight: bold; }
   button.alt { background: transparent; color: #fff; border: 2px solid #ffffff88; font-size: 15px; padding: 8px 16px; }
   button.alt:hover { background: #ffffff22; }
@@ -86,10 +87,13 @@
     Prototipo v1 · di giorno si lavora in officina, di notte si corre.<br>
     <b>Giocatore 1:</b> mouse guarda · WASD muovi · E interagisci · F clacson · Spazio trucco<br>
     <b>Giocatore 2:</b> frecce muovi e gira · Invio interagisci · Shift dx clacson · Ctrl dx trucco<br>
+    <b>Pad:</b> levette muovi e guarda · A/✕ interagisci · B/○ chiudi<br>
+    In gara: RT/R2 gas · LT/L2 freno · levetta sinistra sterza · X/□ trucco · Y/△ clacson<br>
     Nei menu: clicca la voce, oppure su/giù e interagisci. Esc libera il mouse.<br>
     La partita si salva su questo PC all'inizio di ogni nuovo giorno.<br>
     Test: K salta alla notte.
   </p>
+  <p id="padinfo"></p>
   <div id="save" hidden>
     <p id="saveinfo"></p>
     <button id="bnew" class="alt"></button>

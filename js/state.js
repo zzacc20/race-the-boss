@@ -119,15 +119,15 @@ export function carPerf() {
   };
 }
 
-// Fisica semplice dell'auto da corsa.
+// Fisica semplice dell'auto da corsa. I comandi vanno da 0 a 1 (il pad è graduale).
 export function drive(car, inp, dt, off, pf) {
-  if (inp.up) car.v += 16 * dt * (1 - Math.max(car.v, 0) / pf.vmax);
-  if (inp.down) car.v -= (car.v > 0 ? pf.brake : 6) * dt;
+  if (inp.up) car.v += 16 * inp.up * dt * (1 - Math.max(car.v, 0) / pf.vmax);
+  if (inp.down) car.v -= (car.v > 0 ? pf.brake : 6) * inp.down * dt;
   if (!inp.up && !inp.down) car.v *= 1 - 0.6 * dt;
   car.v = clamp(car.v, -8, pf.vmax);
   if (off) car.v *= 1 - 1.4 * dt;
   if (Math.abs(car.v) > 0.5) {
-    const s = (inp.left ? 1 : 0) - (inp.right ? 1 : 0);
+    const s = inp.left - inp.right;
     car.h += s * pf.steer * dt * Math.sign(car.v) * Math.min(1, Math.abs(car.v) / 9);
   }
   car.x += -Math.sin(car.h) * car.v * dt;

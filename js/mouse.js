@@ -5,7 +5,7 @@ import { chooseItem, renderMenu } from './economy.js';
 import { closeModal } from './race.js';
 
 const SPEED = 0.0024;      // radianti per pixel
-const MAX_PITCH = 1.2;
+export const MAX_PITCH = 1.2;
 const canvas = document.getElementById('c');
 const hint = document.getElementById('mousehint');
 let relock = false;        // ricatturare il mouse quando si chiude il menu
@@ -32,7 +32,7 @@ export function syncMouse() {
     relock = false;
     lockMouse();
   }
-  hint.hidden = free || locked() || G.players[0].driving;
+  hint.hidden = free || locked() || G.players[0].driving || G.players[0].usingPad;
 }
 
 // Eventi di un menu. Si ascolta il contenitore perché le voci vengono ridisegnate.
@@ -69,6 +69,7 @@ addEventListener('mousemove', (e) => {
   if (!p || !(locked() || dragging) || p.driving || needsPointer()) return;
   // Alcuni browser ogni tanto mandano salti enormi: si ignorano.
   if (Math.abs(e.movementX) > 300 || Math.abs(e.movementY) > 300) return;
+  p.usingPad = false;
   p.heading -= e.movementX * SPEED;
   p.pitch = clamp(p.pitch - e.movementY * SPEED, -MAX_PITCH, MAX_PITCH);
 });
