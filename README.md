@@ -10,6 +10,9 @@ Le regole di gioco sono in [CLAUDE.md](CLAUDE.md).
 
 Si apre nel browser su Windows e Mac, senza installare nulla. Serve una tastiera.
 
+Partita di prova, dal giorno 14 con il boss in arrivo: https://zzacc20.github.io/officina-napoli/?prova=boss
+Ha un salvataggio separato e il tasto K per saltare alla notte.
+
 ## Avvio in locale (solo per lo sviluppo)
 
 Il gioco è fatto solo di file statici. Serve un server locale, perché i moduli JavaScript non si aprono con un doppio clic.

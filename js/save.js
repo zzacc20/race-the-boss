@@ -2,8 +2,21 @@
 // Durante la giornata e la gara non si salva: chi chiude la pagina riparte dal mattino.
 import { S, SHOP_ITEMS, SHELF_SLOTS } from './state.js';
 
-const KEY = 'officina-napoli:save';
+// Partita di prova (?prova=boss): parte dalla sera prima della visita del boss e ha un salvataggio suo,
+// quindi non legge né tocca mai quello della partita vera.
+export const TEST = new URLSearchParams(location.search).get('prova') === 'boss';
+
+const KEY = TEST ? 'officina-napoli:prova' : 'officina-napoli:save';
 const VERSION = 1;
+
+export const TEST_T = 540;   // secondi già passati: sono le 17:00, mancano 3 minuti alla notte
+export const TEST_START = {
+  version: VERSION, day: 14, money: 3500, dirty: 600, suspicion: 15, cars: 20, hunger: 20, mainCounted: true,
+  inv: { 'motore:1': 1, 'freni:1': 1, 'sospensioni:1': 1, 'marmitta:1': 1, 'olio:1': 4, 'pappa:1': 2 },
+  main: { motore: 2, freni: 2, sospensioni: 1, marmitta: 1, turbo: 1, fumo: 1, slick: 0, clacson: 0 },
+  drivers: [],
+  shelves: { s1: ['olio', 'olio', 'deo'], s2: ['portachiavi', 'deo'], s3: [] },
+};
 const FIELDS = ['money', 'dirty', 'suspicion', 'cars', 'day', 'hunger', 'letters', 'mainCounted', 'emergencyDay', 'covered', 'safe', 'inspections'];
 
 // Restituisce false se il browser non permette di salvare.

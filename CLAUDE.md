@@ -126,6 +126,8 @@ Fonte: pagina Notion privata "Videogioco officina a Napoli". Le scelte in quella
 - Un solo salvataggio, in `localStorage`: vale per quel browser su quel PC.
 - Ogni nuovo dato di `S` che deve durare tra i giorni va aggiunto in `js/save.js`. Se cambia il formato, alzare `VERSION`.
 
+- Partita di prova: `?prova=boss` parte dal giorno 14 alle 17:00 (dati in `TEST_START`, `js/save.js`), con un salvataggio separato e K attivo. Se si aggiungono dati al salvataggio, controllare che parta ancora.
+
 ## Struttura del prototipo (v1)
 - `index.html`: pagina, CSS, HUD, menu di avvio. Three.js 0.160 da CDN (unpkg), nessuna installazione.
 - `js/main.js`: avvio, input, prima persona, split screen, HUD, telecamere, ciclo principale.
@@ -138,7 +140,7 @@ Fonte: pagina Notion privata "Videogioco officina a Napoli". Le scelte in quella
 - `js/boss.js`: visite, debito, 15 passi, incendio.
 - `js/fanta.js`: IA di Fanta. `js/race.js`: notte, gara, polizia, lettera di dissequestro.
 - `js/models.js`: modelli 3D procedurali. `js/audio.js`: miao e clacson sintetizzati.
-- Per provare: `python -m http.server 8080` nella cartella, poi http://localhost:8080. Solo in locale: tasto K salta alla notte e `window.__officina` dà accesso allo stato dalla console. Online non ci sono.
+- Per provare: `python -m http.server 8080` nella cartella, poi http://localhost:8080. Solo in locale: tasto K salta alla notte e `window.__officina` dà accesso allo stato dalla console. Online non ci sono, tranne K nella partita di prova.
 
 ## Regole di sviluppo
 - Interfaccia e testi in italiano.

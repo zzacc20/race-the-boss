@@ -6,7 +6,7 @@ import { ensureAudio } from './audio.js';
 import { S, G, DAY_LEN, DAY_SKY, NIGHT_SKY, toast, fanta, resolve, clamp } from './state.js';
 import { updateNight, closeModal, refreshMain, drawMini, setInputHooks } from './race.js';
 import { activate, menuInput, renderMenu, spotLabel, redrawShelf } from './economy.js';
-import { readSave, applySave } from './save.js';
+import { readSave, applySave, TEST, TEST_START, TEST_T } from './save.js';
 import { updateDay, tickNPCs } from './customers.js';
 import { updateFanta } from './fanta.js';
 import { alertText } from './inspection.js';
@@ -15,7 +15,8 @@ import { lockMouse, syncMouse, bindMenuMouse, mouseHeld, MAX_PITCH } from './mou
 import { bossAlert, bossStatus, refreshBoss, powerOut, hurt, nearFire, spray } from './boss.js';
 import { needsPad, pollPads, padMove, padLook, padValue, padPressed, padStatus, buttonName } from './pad.js';
 
-// Strumenti di prova, solo sul server locale: K salta alla notte, window.__officina dà lo stato.
+// Strumenti di prova, solo sul server locale: window.__officina dà lo stato.
+// K salta alla notte anche nella partita di prova (?prova=boss), mai in quella vera.
 const DEV = ['localhost', '127.0.0.1'].includes(location.hostname);
 
 // ---------- tasti ----------
@@ -37,7 +38,7 @@ addEventListener('keydown', (e) => {
   for (const p of G.players) {
     if (Object.values(KEYMAP[p.index]).includes(e.code)) p.usingPad = false;
   }
-  if (DEV && e.code === 'KeyK' && started && S.phase === 'day') S.t = DAY_LEN;
+  if ((DEV || TEST) && e.code === 'KeyK' && started && S.phase === 'day') S.t = DAY_LEN;
 });
 addEventListener('keyup', (e) => down.delete(e.code));
 addEventListener('blur', () => down.clear());
@@ -107,10 +108,11 @@ function init() {
 // Schermata iniziale: si riprende dal salvataggio, se c'è, salvo scegliere "Nuova partita".
 // Il vecchio salvataggio resta finché la nuova partita non arriva al giorno 2.
 function showSaveChoice() {
+  document.getElementById('testinfo').hidden = !TEST;
   document.getElementById('save').hidden = !saved;
   if (!saved) return;
   document.getElementById('saveinfo').textContent = newGame
-    ? `Nuova partita dal giorno 1. Al giorno 2 sostituirà quella salvata (giorno ${saved.day}).`
+    ? `Nuova partita dal giorno ${TEST ? 14 : 1}. Al giorno ${TEST ? 15 : 2} sostituirà quella salvata (giorno ${saved.day}).`
     : `Riprendi dal giorno ${saved.day} · ${saved.money} € puliti · ${saved.cars} auto riparate`;
   document.getElementById('bnew').textContent = newGame ? 'Torna alla partita salvata' : 'Nuova partita';
 }
@@ -127,12 +129,14 @@ function start(n) {
   document.body.classList.toggle('quad', n > 2);
   document.getElementById('spare').hidden = n !== 3;
   started = true;
-  if (saved && !newGame) {
-    applySave(saved);
+  const resume = saved && !newGame;
+  if (resume || TEST) {
+    applySave(resume ? saved : TEST_START);
+    if (!resume) S.t = TEST_T;
     refreshMain();
     S.shelves.forEach(redrawShelf);
     refreshBoss();
-    toast(`Bentornato in officina. Giorno ${S.day}.`);
+    toast(resume ? `Bentornato in officina. Giorno ${S.day}.` : 'Partita di prova: domani passa il boss. K salta alla notte.');
   } else {
     toast('Giorno 1. Hai 500 €: l’auto da corsa costa circa 150 € in pezzi economici.');
   }
