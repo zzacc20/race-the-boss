@@ -165,8 +165,10 @@ function trick(R) {
 
 function fantaCue(R) {
   for (const c of R.corners) {
-    if (c.done) continue;
     const di = (c.i - R.idx + N) % N;
+    // Curva ormai alle spalle: al prossimo giro va annunciata di nuovo.
+    if (di > N / 2) c.done = false;
+    if (c.done) continue;
     if (di >= 10 && di <= 34) {
       c.done = true;
       const right = c.dir < 0;
