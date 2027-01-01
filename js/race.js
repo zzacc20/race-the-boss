@@ -8,6 +8,7 @@ import {
 } from './state.js';
 import { LAYOUT } from './world.js';
 import { resetFanta } from './fanta.js';
+import { saveGame } from './save.js';
 
 const modalEl = () => document.getElementById('modal');
 
@@ -334,7 +335,8 @@ export function endNight() {
   S.day++;
   S.custTimer = 5;
   refreshMain();
-  toast(`Giorno ${S.day}. Si riapre l’officina.`);
+  const saved = saveGame();
+  toast(`Giorno ${S.day}. Si riapre l’officina. ${saved ? 'Partita salvata.' : 'Salvataggio non riuscito: il browser lo blocca.'}`);
 }
 
 export function drawMini(c, R) {

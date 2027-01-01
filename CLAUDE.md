@@ -96,6 +96,11 @@ Fonte: pagina Notion privata "Videogioco officina a Napoli". Le scelte in quella
 - Sussidio di emergenza: +100 € una volta al giorno, solo se hai meno di 30 €. Evita il blocco.
 - Notte: gara 350 € sporchi (secondo) o 600 € (primo), riciclati al 70%.
 
+## Salvataggio
+- Si salva solo all'inizio di ogni nuovo giorno (`endNight` in `js/race.js`), mai durante la giornata o la gara.
+- Un solo salvataggio, in `localStorage`: vale per quel browser su quel PC.
+- Ogni nuovo dato di `S` che deve durare tra i giorni va aggiunto in `js/save.js`. Se cambia il formato, alzare `VERSION`.
+
 ## Struttura del prototipo (v1)
 - `index.html`: pagina, CSS, HUD, menu di avvio. Three.js 0.160 da CDN (unpkg), nessuna installazione.
 - `js/main.js`: avvio, input, prima persona, split screen, HUD, telecamere, ciclo principale.

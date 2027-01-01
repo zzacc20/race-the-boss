@@ -5,7 +5,8 @@ import * as W from './world.js';
 import { ensureAudio } from './audio.js';
 import { S, G, DAY_LEN, DAY_SKY, NIGHT_SKY, toast, fanta, resolve } from './state.js';
 import { updateNight, closeModal, refreshMain, drawMini, setInputHooks } from './race.js';
-import { activate, menuInput, spotLabel } from './economy.js';
+import { activate, menuInput, spotLabel, redrawShelf } from './economy.js';
+import { readSave, applySave } from './save.js';
 import { updateDay, tickNPCs } from './customers.js';
 import { updateFanta } from './fanta.js';
 
@@ -35,6 +36,8 @@ setInputHooks(isDown, wasPressed);
 
 // ---------- variabili di modulo ----------
 let renderer, scene, hemi, sun, topEl, paintedCars = -1, started = false, lastSmoke = 0;
+const saved = readSave();
+let newGame = false;
 const overview = new THREE.PerspectiveCamera(50, 1, 0.5, 900);
 
 // ---------- avvio ----------
@@ -77,7 +80,20 @@ function init() {
   addEventListener('resize', () => renderer.setSize(innerWidth, innerHeight, false));
   document.getElementById('b1').onclick = () => start(1);
   document.getElementById('b2').onclick = () => start(2);
+  document.getElementById('bnew').onclick = () => { newGame = !newGame; showSaveChoice(); };
+  showSaveChoice();
   requestAnimationFrame(frame);
+}
+
+// Schermata iniziale: si riprende dal salvataggio, se c'è, salvo scegliere "Nuova partita".
+// Il vecchio salvataggio resta finché la nuova partita non arriva al giorno 2.
+function showSaveChoice() {
+  document.getElementById('save').hidden = !saved;
+  if (!saved) return;
+  document.getElementById('saveinfo').textContent = newGame
+    ? `Nuova partita dal giorno 1. Al giorno 2 sostituirà quella salvata (giorno ${saved.day}).`
+    : `Riprendi dal giorno ${saved.day} · ${saved.money} € puliti · ${saved.cars} auto riparate`;
+  document.getElementById('bnew').textContent = newGame ? 'Torna alla partita salvata' : 'Nuova partita';
 }
 
 function start(n) {
@@ -95,7 +111,14 @@ function start(n) {
     h1.style.display = 'block';
   }
   started = true;
-  toast('Giorno 1. Hai 500 €: l’auto da corsa costa circa 150 € in pezzi economici.');
+  if (saved && !newGame) {
+    applySave(saved);
+    refreshMain();
+    S.shelves.forEach(redrawShelf);
+    toast(`Bentornato in officina. Giorno ${S.day}.`);
+  } else {
+    toast('Giorno 1. Hai 500 €: l’auto da corsa costa circa 150 € in pezzi economici.');
+  }
   fanta('*miao* Si comincia.');
 }
 
