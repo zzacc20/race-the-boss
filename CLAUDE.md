@@ -1,7 +1,7 @@
 # Race the Boss — regole di gioco
 
-Gioco online: https://zzacc20.github.io/officina-napoli/ (GitHub Pages: si aggiorna da solo a ogni push su `main`).
-Il gioco si chiamava "Officina Napoli": il vecchio nome resta nel repository, nell'indirizzo e nelle chiavi di `localStorage`, per non perdere link e salvataggi.
+Gioco online: https://zzacc20.github.io/race-the-boss/ (GitHub Pages: si aggiorna da solo a ogni push su `main`).
+Il gioco si chiamava "Officina Napoli": il vecchio nome resta solo nelle chiavi di `localStorage`, per non perdere i salvataggi, e nella cartella sul PC. Il vecchio indirizzo `/officina-napoli/` non funziona più.
 Il repository è pubblico: niente dati personali, link privati o password nei file e nei commit.
 
 Fonte: pagina Notion privata "Videogioco officina a Napoli". Le scelte in quella pagina sono confermate. Questo file ne è la copia di lavoro: se cambia qualcosa, aggiornare entrambi.

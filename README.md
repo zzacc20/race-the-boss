@@ -8,11 +8,11 @@ One to four players share the same screen and the same car. The game's interface
 
 ## Play
 
-**https://zzacc20.github.io/officina-napoli/**
+**https://zzacc20.github.io/race-the-boss/**
 
 It runs in the browser on Windows and Mac, with nothing to install. You need a keyboard and an internet connection.
 
-To see the boss without playing for three hours, use the [test game](https://zzacc20.github.io/officina-napoli/?prova=boss). It starts on day 14, the evening before his first visit. It has its own save, and the K key skips to the night.
+To see the boss without playing for three hours, use the [test game](https://zzacc20.github.io/race-the-boss/?prova=boss). It starts on day 14, the evening before his first visit. It has its own save, and the K key skips to the night.
 
 ## What you do
 
