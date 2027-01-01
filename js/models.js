@@ -1,0 +1,384 @@
+import * as THREE from 'three';
+
+// Contorno cartoon: guscio scuro rovesciato sotto ogni mesh.
+const OUTLINE = new THREE.MeshBasicMaterial({ color: 0x1b1420, side: THREE.BackSide });
+
+export function mesh(geom, color, x = 0, y = 0, z = 0, opts = {}) {
+  const { outline = true, ...mopts } = opts;
+  const m = new THREE.Mesh(geom, new THREE.MeshToonMaterial({ color, ...mopts }));
+  m.position.set(x, y, z);
+  if (outline) {
+    const o = new THREE.Mesh(geom, OUTLINE);
+    o.scale.setScalar(1.045);
+    m.add(o);
+  }
+  return m;
+}
+
+export function blob(r) {
+  const m = new THREE.Mesh(
+    new THREE.CircleGeometry(r, 18),
+    new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false })
+  );
+  m.rotation.x = -Math.PI / 2;
+  m.position.y = 0.02;
+  return m;
+}
+
+export function canvasTex(w, h, draw) {
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  if (draw) draw(ctx, w, h);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return { canvas, ctx, tex };
+}
+
+// ---------- auto ----------
+// Origine a terra, il muso guarda verso -z.
+export function makeCar(color, opts = {}) {
+  const car = new THREE.Group();
+  const add = (g, c, x, y, z, o) => {
+    const m = mesh(g, c, x, y, z, o);
+    car.add(m);
+    return m;
+  };
+  const body = add(new THREE.BoxGeometry(2.0, 0.75, 4.2), color, 0, 0.75, 0);
+  add(new THREE.BoxGeometry(1.7, 0.62, 2.1), 0xa8dcff, 0, 1.45, 0.3);
+  const engine = add(new THREE.BoxGeometry(1.3, 0.2, 1.0), 0x3b434d, 0, 1.28, -1.3);
+  for (const x of [-0.65, 0.65]) {
+    add(new THREE.SphereGeometry(0.16, 10, 8), 0xfff3b0, x, 0.85, -2.12, { emissive: 0xffe680, emissiveIntensity: 0.6 });
+    add(new THREE.BoxGeometry(0.36, 0.18, 0.08), 0xff3344, x, 0.85, 2.12);
+  }
+  const exhaust = add(new THREE.CylinderGeometry(0.12, 0.12, 0.5, 10), 0x9aa0a6, 0.55, 0.38, 2.28);
+  exhaust.rotation.x = Math.PI / 2;
+  const turbo = add(new THREE.CylinderGeometry(0.22, 0.22, 0.5, 12), 0xff8a2b, 1.02, 0.95, -0.6);
+  turbo.rotation.z = Math.PI / 2;
+  const spoiler = add(new THREE.BoxGeometry(1.9, 0.12, 0.45), 0x222222, 0, 1.45, 2.0);
+  const horn = add(new THREE.BoxGeometry(0.5, 0.22, 0.3), 0xffd84a, 0.45, 1.72, 0.6);
+
+  const wheels = [];
+  for (const [x, z] of [[-1.05, -1.3], [1.05, -1.3], [-1.05, 1.3], [1.05, 1.3]]) {
+    const w = new THREE.Group();
+    w.position.set(x, 0.45, z);
+    const tyre = mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.4, 14), 0x1d1d1d);
+    tyre.rotation.z = Math.PI / 2;
+    const rim = mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.42, 10), 0xd9dde2, 0, 0, 0, { outline: false });
+    rim.rotation.z = Math.PI / 2;
+    const disc = mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.44, 8), 0xe0523a, 0, 0, 0, { outline: false });
+    disc.rotation.z = Math.PI / 2;
+    w.add(tyre, rim, disc);
+    car.add(w);
+    wheels.push(w);
+  }
+
+  let bar = null;
+  if (opts.police) {
+    const a = add(new THREE.BoxGeometry(0.45, 0.2, 0.3), 0xff2a2a, -0.25, 1.98, 0.3, { emissive: 0xff2a2a, emissiveIntensity: 0.6 });
+    const b = add(new THREE.BoxGeometry(0.45, 0.2, 0.3), 0x2a7bff, 0.25, 1.98, 0.3, { emissive: 0x2a7bff, emissiveIntensity: 0.6 });
+    bar = [a, b];
+  }
+
+  const sh = blob(1.1);
+  sh.scale.set(1, 2.1, 1);
+  car.add(sh);
+
+  const setParts = (s) => {
+    const tiers = [0x2a2a2a, 0x4c5a6b, 0x3d7bd1, 0xf0b429];
+    engine.material.color.set(tiers[s.motore] ?? tiers[0]);
+    body.position.y = s.sospensioni === 0 ? 0.6 : 0.75;
+    exhaust.material.color.set(s.marmitta ? 0xc8ccd2 : 0x444444);
+    wheels.forEach((w) => (w.children[2].visible = s.freni > 0));
+    turbo.visible = spoiler.visible = s.turbo > 0;
+    horn.visible = !!s.clacson;
+    car.userData.smoking = s.motore === 0;
+  };
+
+  car.userData = { body, engine, wheels, bar, setParts, smoking: false };
+  return car;
+}
+
+// ---------- persone ----------
+export function makePerson(shirt, opts = {}) {
+  const { pants = 0x2b3a55, skin = 0xf2c294, hair = 0x2a1a0e, glasses = false } = opts;
+  const p = new THREE.Group();
+  p.add(mesh(new THREE.BoxGeometry(0.7, 0.85, 0.42), shirt, 0, 1.35, 0));
+  p.add(mesh(new THREE.SphereGeometry(0.3, 16, 12), skin, 0, 2.0, 0));
+  p.add(mesh(new THREE.SphereGeometry(0.33, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), hair, 0, 2.06, -0.02));
+  if (glasses) p.add(mesh(new THREE.BoxGeometry(0.46, 0.1, 0.05), 0x111111, 0, 2.02, -0.3, { outline: false }));
+
+  const armL = new THREE.Group();
+  armL.position.set(-0.47, 1.72, 0);
+  armL.add(mesh(new THREE.BoxGeometry(0.2, 0.75, 0.22), shirt, 0, -0.36, 0));
+  const armR = new THREE.Group();
+  armR.position.set(0.47, 1.72, 0);
+  armR.add(mesh(new THREE.BoxGeometry(0.2, 0.75, 0.22), shirt, 0, -0.36, 0));
+  const legL = new THREE.Group();
+  legL.position.set(-0.18, 0.85, 0);
+  legL.add(mesh(new THREE.BoxGeometry(0.26, 0.85, 0.28), pants, 0, -0.42, 0));
+  const legR = new THREE.Group();
+  legR.position.set(0.18, 0.85, 0);
+  legR.add(mesh(new THREE.BoxGeometry(0.26, 0.85, 0.28), pants, 0, -0.42, 0));
+  p.add(armL, armR, legL, legR, blob(0.4));
+  p.userData = { armL, armR, legL, legR };
+  return p;
+}
+
+export function setWalkPose(obj, phase, amt) {
+  const u = obj.userData;
+  if (!u || !u.legL) return;
+  const s = Math.sin(phase) * amt;
+  u.legL.rotation.x = s * 0.6;
+  u.legR.rotation.x = -s * 0.6;
+  u.armL.rotation.x = -s * 0.5;
+  u.armR.rotation.x = s * 0.5;
+}
+
+export function makeCousin() {
+  const p = makePerson(0x2e8b3a, { hair: 0x111111, glasses: true });
+  const emblem = canvasTex(128, 128, (c, w, h) => {
+    c.fillStyle = '#1d4d22';
+    c.fillRect(0, 0, w, h);
+    c.fillStyle = '#ffd23f';
+    c.beginPath();
+    c.moveTo(72, 14); c.lineTo(36, 74); c.lineTo(62, 74); c.lineTo(50, 116);
+    c.lineTo(96, 50); c.lineTo(70, 50); c.lineTo(84, 14);
+    c.closePath();
+    c.fill();
+  }).tex;
+  const em = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42), new THREE.MeshBasicMaterial({ map: emblem }));
+  em.position.set(0, 1.4, -0.216);
+  em.rotation.y = Math.PI;
+  p.add(em);
+  return p;
+}
+
+// ---------- gatto Fanta ----------
+export function makeCat() {
+  const c = new THREE.Group();
+  const orange = 0xff8a2b;
+  c.add(mesh(new THREE.SphereGeometry(0.28, 16, 12), orange, 0, 0.3, 0));
+  c.add(mesh(new THREE.SphereGeometry(0.2, 16, 12), orange, 0, 0.62, -0.22));
+  for (const x of [-0.12, 0.12]) {
+    c.add(mesh(new THREE.ConeGeometry(0.08, 0.18, 8), orange, x, 0.86, -0.22));
+    c.add(mesh(new THREE.SphereGeometry(0.035, 8, 6), 0x111111, x * 0.6, 0.66, -0.41, { outline: false }));
+  }
+  c.add(mesh(new THREE.SphereGeometry(0.03, 8, 6), 0xff7aa2, 0, 0.6, -0.43, { outline: false }));
+  const curve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0.2, 0.3), new THREE.Vector3(0, 0.3, 0.6),
+    new THREE.Vector3(0, 0.75, 0.65), new THREE.Vector3(0, 0.95, 0.45),
+  ]);
+  c.add(mesh(new THREE.TubeGeometry(curve, 12, 0.06, 8), orange, 0, 0, 0));
+  return c;
+}
+
+// ---------- arredo officina ----------
+export function makeDesk() {
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.BoxGeometry(1.8, 0.08, 1.2), 0x9c6b3c, 0, 0.8, 0));
+  for (const [x, z] of [[-0.8, -0.5], [0.8, -0.5], [-0.8, 0.5], [0.8, 0.5]]) {
+    g.add(mesh(new THREE.BoxGeometry(0.08, 0.8, 0.08), 0x6b4a2b, x, 0.4, z));
+  }
+  return g;
+}
+
+export function makeMonitor(title, color) {
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.BoxGeometry(1.0, 0.7, 0.08), 0x2b2d33, 0, 1.2, 0));
+  const { tex } = canvasTex(256, 160, (c, w, h) => {
+    c.fillStyle = color;
+    c.fillRect(0, 0, w, h);
+    c.fillStyle = '#ffffff';
+    c.font = 'bold 26px Trebuchet MS, sans-serif';
+    c.textAlign = 'center';
+    c.fillText(title, w / 2, 60);
+    c.fillStyle = 'rgba(255,255,255,0.35)';
+    for (let i = 0; i < 5; i++) c.fillRect(30, 90 + i * 12, 60 + ((i * 53) % 120), 6);
+  });
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.6), new THREE.MeshBasicMaterial({ map: tex }));
+  screen.position.set(0, 1.2, -0.045);
+  screen.rotation.y = Math.PI;
+  g.add(screen);
+  return g;
+}
+
+export function makeCounter() {
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.BoxGeometry(3.2, 1.0, 1.0), 0x9c6b3c, 0, 0.5, 0));
+  g.add(mesh(new THREE.BoxGeometry(3.4, 0.1, 1.2), 0xf0dfb8, 0, 1.05, 0));
+  g.add(mesh(new THREE.BoxGeometry(0.6, 0.35, 0.5), 0x7aa2c9, 1.0, 1.28, 0));
+  g.add(mesh(new THREE.BoxGeometry(3.2, 2.0, 0.3), 0x7a5230, 0, 1.0, -0.8));
+  const colors = [0xe74c3c, 0x2ecc71, 0xf1c40f, 0x3498db, 0xe67e22, 0x9b59b6];
+  for (let row = 0; row < 3; row++) {
+    for (let i = 0; i < 6; i++) {
+      g.add(mesh(new THREE.BoxGeometry(0.3, 0.38, 0.22), colors[(i + row) % colors.length], -1.3 + i * 0.52, 0.6 + row * 0.45, -0.8));
+    }
+  }
+  return g;
+}
+
+export function makeCalendar(color) {
+  const { tex } = canvasTex(160, 200, (c, w, h) => {
+    c.fillStyle = '#fffaf0';
+    c.fillRect(0, 0, w, h);
+    c.fillStyle = color;
+    c.fillRect(0, 0, w, 50);
+    c.fillStyle = '#ffffff';
+    c.font = 'bold 26px Trebuchet MS, sans-serif';
+    c.textAlign = 'center';
+    c.fillText('2027', w / 2, 36);
+    c.fillStyle = '#333333';
+    c.font = '14px sans-serif';
+    for (let r = 0; r < 5; r++) for (let k = 0; k < 7; k++) c.fillText(String(r * 7 + k + 1), 16 + k * 20, 78 + r * 20);
+    c.fillStyle = color;
+    c.fillRect(30, 172, 100, 12);
+    c.fillStyle = '#222';
+    c.beginPath(); c.arc(50, 186, 7, 0, Math.PI * 2); c.arc(110, 186, 7, 0, Math.PI * 2); c.fill();
+  });
+  return new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.25), new THREE.MeshBasicMaterial({ map: tex }));
+}
+
+// Lavagnetta "AUTO RIPARATE": paint(n) aggiorna il numero.
+export function makeCounterBoard() {
+  const { canvas, ctx, tex } = canvasTex(256, 128);
+  const paint = (n) => {
+    ctx.fillStyle = '#0d1b12';
+    ctx.fillRect(0, 0, 256, 128);
+    ctx.fillStyle = '#7dff9a';
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 26px monospace';
+    ctx.fillText('AUTO RIPARATE', 128, 44);
+    ctx.font = 'bold 64px monospace';
+    ctx.fillText(String(n).padStart(3, '0'), 128, 110);
+    tex.needsUpdate = true;
+  };
+  paint(0);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 0.9), new THREE.MeshBasicMaterial({ map: tex }));
+  m.userData.paint = paint;
+  m.userData.canvas = canvas;
+  return m;
+}
+
+export function makeBay() {
+  const g = new THREE.Group();
+  const floor = mesh(new THREE.PlaneGeometry(5.6, 6.4), 0xffd23f, 0, 0.012, 0, { outline: false, transparent: true, opacity: 0.35 });
+  floor.rotation.x = -Math.PI / 2;
+  g.add(floor);
+  for (const x of [-1.6, 1.6]) {
+    for (const z of [-2.2, 2.2]) g.add(mesh(new THREE.CylinderGeometry(0.15, 0.15, 2.6, 8), 0x5b6b7a, x, 1.3, z));
+  }
+  return g;
+}
+
+export function makeBowl() {
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.CylinderGeometry(0.35, 0.25, 0.15, 14), 0xe0523a, 0, 0.08, 0));
+  return g;
+}
+
+// Altezze dei ripiani (centro degli oggetti appoggiati) e sottogruppo per la merce.
+export const SHELF_ITEM_Y = [0.66, 1.36];
+
+// Scaffale da negozio, fronte verso +z. Il gruppo 'items' contiene la merce in vendita.
+export function makeShelf() {
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.BoxGeometry(2.6, 1.9, 0.05), 0xc9a878, 0, 0.95, -0.33, { outline: false }));
+  for (const x of [-1.27, 1.27]) g.add(mesh(new THREE.BoxGeometry(0.08, 1.9, 0.7), 0x8a6a45, x, 0.95, 0));
+  for (const y of [0.5, 1.2, 1.9]) g.add(mesh(new THREE.BoxGeometry(2.6, 0.06, 0.7), 0x8a6a45, 0, y, 0));
+  const items = new THREE.Group();
+  items.name = 'items';
+  g.add(items);
+  return g;
+}
+
+export function makePlant() {
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.CylinderGeometry(0.3, 0.25, 0.5, 10), 0xb5653a, 0, 0.25, 0));
+  for (const [x, z, s] of [[0, 0, 0.6], [0.2, 0.15, 0.45], [-0.18, -0.1, 0.5]]) {
+    g.add(mesh(new THREE.SphereGeometry(s, 10, 8), 0x3fae5a, x, 0.9, z));
+  }
+  return g;
+}
+
+// ---------- città ----------
+let winTex = null;
+function windowTexture() {
+  if (!winTex) {
+    const { tex, ctx } = canvasTex(64, 64, (c) => {
+      c.fillStyle = '#ffffff';
+      c.fillRect(0, 0, 64, 64);
+      c.fillStyle = '#2c3b52';
+      for (const [x, y] of [[8, 10], [40, 10], [8, 38], [40, 38]]) c.fillRect(x, y, 16, 18);
+    });
+    void ctx;
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    winTex = tex;
+  }
+  return winTex;
+}
+
+// Palazzo con finestre. L'origine è al centro: chi chiama lo appoggia a y = h/2.
+export function makeBuilding(w, h, d, color) {
+  const tex = windowTexture().clone();
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(Math.max(1, Math.round(w / 4)), Math.max(1, Math.round(h / 4)));
+  tex.needsUpdate = true;
+  const side = new THREE.MeshToonMaterial({ color, map: tex });
+  const roof = new THREE.MeshToonMaterial({ color: 0xcfc6b8 });
+  const geo = new THREE.BoxGeometry(w, h, d);
+  const m = new THREE.Mesh(geo, [side, side, roof, roof, side, side]);
+  const o = new THREE.Mesh(geo, OUTLINE);
+  o.scale.setScalar(1.03);
+  m.add(o);
+  return m;
+}
+
+export function makeLamp() {
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.CylinderGeometry(0.08, 0.1, 4, 6), 0x3a3f47, 0, 2, 0));
+  g.add(mesh(new THREE.SphereGeometry(0.25, 10, 8), 0xfff0a0, 0, 4.1, 0, { emissive: 0xffd860, emissiveIntensity: 0.8, outline: false }));
+  return g;
+}
+
+export function makeTree() {
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.CylinderGeometry(0.15, 0.2, 1.6, 6), 0x7a5230, 0, 0.8, 0));
+  g.add(mesh(new THREE.SphereGeometry(1.0, 10, 8), 0x3fae5a, 0, 2.3, 0));
+  return g;
+}
+
+// ---------- fumo (particelle a sfera che salgono e svaniscono) ----------
+export class Smoke {
+  constructor(scene) {
+    this.scene = scene;
+    this.puffs = [];
+    this.geo = new THREE.SphereGeometry(0.6, 8, 6);
+  }
+  emit(pos, n = 1, spread = 0.6, color = 0xeeeeee) {
+    for (let i = 0; i < n; i++) {
+      const m = new THREE.Mesh(this.geo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85, depthWrite: false }));
+      m.position.copy(pos);
+      m.position.x += (Math.random() - 0.5) * spread;
+      m.position.z += (Math.random() - 0.5) * spread;
+      m.scale.setScalar(0.6 + Math.random() * 0.4);
+      this.scene.add(m);
+      this.puffs.push({ m, life: 1.4 + Math.random() * 0.6 });
+    }
+  }
+  update(dt) {
+    for (let i = this.puffs.length - 1; i >= 0; i--) {
+      const p = this.puffs[i];
+      p.life -= dt;
+      p.m.position.y += dt * 1.1;
+      p.m.scale.multiplyScalar(1 + dt * 0.7);
+      p.m.material.opacity = Math.max(0, Math.min(0.85, p.life));
+      if (p.life <= 0) {
+        this.scene.remove(p.m);
+        p.m.material.dispose();
+        this.puffs.splice(i, 1);
+      }
+    }
+  }
+}

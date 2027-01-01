@@ -1,0 +1,11 @@
+# Impostazioni locali dell'app (non condividere)
+.claude/settings.local.json
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor
+.vscode/
+.idea/

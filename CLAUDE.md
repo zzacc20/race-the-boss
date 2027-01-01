@@ -1,0 +1,114 @@
+# Officina Napoli — regole di gioco
+
+Gioco online: https://zzacc20.github.io/officina-napoli/ (GitHub Pages: si aggiorna da solo a ogni push su `main`).
+Il repository è pubblico: niente dati personali, link privati o password nei file e nei commit.
+
+Fonte: pagina Notion privata "Videogioco officina a Napoli". Le scelte in quella pagina sono confermate. Questo file ne è la copia di lavoro: se cambia qualcosa, aggiornare entrambi.
+
+## Le basi
+- Ambientazione: Napoli.
+- Giocatori: coop fino a 4, anche in split screen. Prima versione: 1 o 2 giocatori in split screen.
+- Stile: cartone animato, simile a Roadside Research (grafica, negozio, ispezioni). Modelli 3D originali, nessun asset di marchi.
+- Riferimento per l'officina: Car Mechanic Simulator.
+- Centro del gioco: una sola auto, che tutti i giocatori migliorano insieme.
+- Tecnologia prototipo: browser, Three.js. Passaggio successivo previsto: Unreal Engine 5.
+
+## Ciclo di gioco
+1. Giorno: riparare le auto dei clienti, vendere prodotti, riciclare i soldi delle gare.
+2. Notte: un giocatore a caso fa la gara, gli altri sistemano negozio e officina. Nessuno guida di nuovo finché non hanno guidato tutti.
+3. Ogni 2 settimane di gioco: il boss passa a riscuotere il pizzo.
+- Una giornata di gioco dura 12 minuti (circa 3 ore tra una visita del boss e l'altra).
+
+## Officina e negozio
+- L'officina è aperta al pubblico e vende prodotti.
+- Le auto si riparano e si modificano in ogni parte.
+- Ogni pezzo ha almeno 3 ricambi diversi tra cui scegliere.
+- L'auto principale è un solo modello molto dettagliato. Le auto dei clienti hanno pezzi in comune tra loro.
+- Uno schermetto in officina conta le auto riparate.
+- Alle pareti ci sono i calendari.
+- Il PC dell'officina ha due mercati:
+  - mercato normale: prodotti per le auto dei clienti;
+  - mercato nero: pezzi custom per l'auto da corsa.
+
+### Il cugino losco
+- Gestisce il mercato nero.
+- Maglietta verde con un simbolo ispirato a un uomo in posa di Alberto da Giussano, con le sembianze di un Power Ranger in tuta attillatissima.
+- ATTENZIONE: nel prototipo il simbolo NON si riproduce. Alberto da Giussano è nel simbolo della Lega e Power Ranger è un marchio. Usare un'alternativa originale.
+
+## Gare clandestine
+- Si raggiungono girando liberamente in città.
+- I premi sono soldi sporchi, da riciclare tramite il negozio.
+- Trucchi sull'auto: olio, fumo, clacson enorme.
+- La polizia interviene in circa il 20% delle gare.
+- Se si scappa dalla polizia non si perde nulla.
+
+### Se si viene presi
+- L'auto viene sequestrata, con un costo di svincolo irrisorio (35 €).
+- Si perde 1 pezzo modificato.
+- Il sospetto sul negozio sale del 5%.
+- Arriva una lettera di rilascio: "Verbale di dissequestro" con il resoconto di quanto perso.
+
+## Fanta, il gatto copilota
+- Gatto arancione parlante, seduto accanto a chi guida. È il gatto di Andrea.
+- Dice solo "miao" e dà le indicazioni con i sottotitoli.
+- La minimappa resta.
+- Miao diversi per girare, frenare e avvisare della polizia.
+- Ogni tanto sbaglia, di più se ha fame: chi resta in officina gli dà la pappa.
+- Ispirazione: Wacky Races.
+- Nota: Fanta è anche un marchio. Se il gioco verrà venduto, il nome va verificato.
+
+## Carabinieri e riciclaggio
+- Le ispezioni seguono il modello di Roadside Research: quando il sospetto sale troppo, arrivano i controlli.
+- Minigiochi per riciclare i soldi e per sfuggire ai controlli.
+- Prove nascoste a mano: telo sull'auto, botola per i pezzi, cassaforte per i contanti.
+- I carabinieri chiedono della giornata vera (es. quante auto consegnate): lo schermetto in officina aiuta a rispondere.
+- Più clienti veri si servono, più soldi si possono riciclare senza dare nell'occhio.
+
+## Il boss e il pizzo (fase successiva, non nel prototipo v1)
+- Il boss non accetta soldi sporchi: vanno prima riciclati.
+- Se non si paga, scala di 15 passi: ne scatta uno per ogni giorno di ritardo. Pagare l'arretrato fa scendere di 5 passi.
+- Passi: 1 telefonata per nome alla famiglia; 2 pesce sul bancone; 3 due "clienti" che fissano; 4 gomme a terra; 5 vetrina rotta; 6 scaffali ribaltati; 7 luce tagliata per un giorno; 8 consegna di ricambi sparita; 9 gamba rotta (stampelle 3 giorni, niente gare); 10 cassa svuotata; 11 pezzo migliore portato via; 12 seconda gamba rotta, a un altro giocatore; 13 incendio in officina (minigioco estintori); 14 auto in ostaggio, si riottiene vincendo una gara per il boss; 15 officina confiscata: partita persa.
+
+## Prove e finale (fase successiva)
+- 15 prove: 4 durante le visite del boss, 4 in officina e negozio, 4 di notte, 3 dal mercato nero.
+- Finale: raccogliere ~15 prove; denunciare il boss con sospetto sul negozio sotto il 30%; sconfiggerlo in una gara dove guidano tutti, un giro a testa.
+- Se si perde, il boss porta via 3 prove e si può riprovare. Dopo il finale: modalità libera, senza pizzo.
+
+## Edificio e layout
+- Un solo edificio con due sezioni comunicanti: officina a ovest, negozio a est, collegati da un'apertura nel muro divisorio.
+- Due porte sul davanti: porta officina (auto dei clienti) e porta negozio (acquirenti a piedi).
+- Ponti: `LAYOUT.bays` (`main` = auto da corsa, `cust` = auto dei clienti). Espansione futura = nuove voci nell'array.
+- Scaffali: `LAYOUT.shelves`, 6 posti ciascuno. Oggetti semplici in vendita: olio motore, deodorante per auto, portachiavi Napoli.
+- Espansione negozio futura: nuove sezioni e scaffali nel `LAYOUT`, muro divisorio spostabile.
+
+## Prima persona e Fanta
+- In officina ogni giocatore vede con gli occhi del suo personaggio (A/D o frecce per girare, W/S o frecce su/giù per camminare).
+- In gara la telecamera è dietro l'auto.
+- Giocatori, clienti a piedi e Fanta hanno collisioni vere: non si attraversano tra loro né con mobili e muri.
+- Fanta gira per l'edificio da solo e va alla ciotola quando ha fame. In gara sta nell'auto.
+
+## Bilancio di partenza (tabella di controllo)
+- Soldi iniziali: 500 €.
+- Auto da corsa, minimo per essere pronta: motore economico 60 + freni economici 30 + sospensioni economiche 40 + marmitta economica 20 = 150 €. Restano 350 €.
+- Incasso per auto del cliente (base): tier 1 = 120 €, tier 2 = 200 €, tier 3 = 380 €. Cresce con la reputazione: +2% per auto riparata, fino a +80%.
+- Margine tipico: economico 60 € di pezzo → 120 € incasso. Standard 140 € di pezzo → 200 € incasso.
+- Oggetti del negozio: olio 5 € → 12 €; deodorante 2 € → 6 €; portachiavi 3 € → 9 €.
+- Sussidio di emergenza: +100 € una volta al giorno, solo se hai meno di 30 €. Evita il blocco.
+- Notte: gara 350 € sporchi (secondo) o 600 € (primo), riciclati al 70%.
+
+## Struttura del prototipo (v1)
+- `index.html`: pagina, CSS, HUD, menu di avvio. Three.js 0.160 da CDN (unpkg), nessuna installazione.
+- `js/main.js`: avvio, input, prima persona, split screen, HUD, telecamere, ciclo principale.
+- `js/state.js`: stato (`S`), riferimenti 3D (`G`), costanti di bilancio, fisica auto, collisioni a piedi.
+- `js/world.js`: layout dell'edificio (`LAYOUT`), ingombri e punti d'interazione, garage, tracciato e città.
+- `js/economy.js`: menu (PC, banco, scaffali, ponti, Fanta), soldi, montaggio.
+- `js/customers.js`: auto dei clienti, acquirenti a piedi, giorno.
+- `js/fanta.js`: IA di Fanta. `js/race.js`: notte, gara, polizia, lettera di dissequestro.
+- `js/models.js`: modelli 3D procedurali. `js/audio.js`: miao e clacson sintetizzati.
+- Per provare: `python -m http.server 8080` nella cartella, poi http://localhost:8080. Tasto K salta alla notte; `window.__officina` dà accesso allo stato dalla console (debug).
+
+## Regole di sviluppo
+- Interfaccia e testi in italiano.
+- Nessun asset di terze parti con marchi o personaggi protetti: modelli 3D procedurali originali.
+- Nessun backend: tutto gira nel browser, salvataggi in localStorage se necessario.
+- Le cifre di costo nella pagina Notion sono stime da verificare prima di ogni acquisto.
