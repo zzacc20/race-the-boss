@@ -64,3 +64,22 @@ export function siren() {
   o.start(t);
   o.stop(t + 2.2);
 }
+
+// Interruttore dell'insegna: scatto e ronzio dei tubi che si accendono.
+export function neonSwitch(on) {
+  if (!ac) return;
+  const t = ac.currentTime;
+  const note = (type, freq, vol, start, len) => {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type;
+    o.frequency.value = freq;
+    g.gain.setValueAtTime(vol, t + start);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + start + len);
+    o.connect(g);
+    g.connect(ac.destination);
+    o.start(t + start);
+    o.stop(t + start + len);
+  };
+  note('square', on ? 1400 : 700, 0.08, 0, 0.05);
+  if (on) for (const s of [0.1, 0.3, 0.42, 0.7]) note('sawtooth', 100, 0.05, s, s === 0.7 ? 0.9 : 0.09);
+}

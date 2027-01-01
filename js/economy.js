@@ -14,6 +14,9 @@ import { startGame } from './minigame.js';
 import {
   powerOut, visitItems, debtItems, feedFish, fixWindow, refreshBoss, onShelvesChanged, WINDOW_COST,
 } from './boss.js';
+import { order, ordered } from './delivery.js';
+import { sendCustomerAway } from './traffic.js';
+import { openShop, closeShop, whyOpen } from './customers.js';
 import { inspectionOn, officersInside, asking, answerItems, canOfferCoffee, offerCoffee } from './inspection.js';
 
 // ---------- menu ----------
@@ -95,6 +98,7 @@ export function spotLabel(s) {
     case 'hatch': return 'Botola dei pezzi';
     case 'safe': return 'Cassaforte';
     case 'bowl': return 'Ciotola di Fanta';
+    case 'switch': return S.phase !== 'day' ? 'Insegna: riapre domattina' : S.open ? 'Spegni l’insegna e chiudi' : 'Accendi l’insegna e apri';
     case 'window': return `Ripara la vetrina (${WINDOW_COST} €)`;
     case 'bay:main': return S.boss.hostage ? 'Ponte vuoto: l’auto ce l’ha il boss' : 'Auto da corsa';
   }
@@ -116,6 +120,9 @@ export function activate(p, s) {
     case 'counter': return openMenu(p, asking() ? 'Rispondi al maresciallo' : 'Banco del negozio', () => counterItems(p));
     case 'hatch': return openMenu(p, 'Botola · pezzi del mercato nero', () => hatchItems(p));
     case 'safe': return openMenu(p, 'Cassaforte · soldi sporchi', () => safeItems(p));
+    case 'switch':
+      if (S.phase !== 'day') return toast('È notte: si riapre domattina.', p);
+      return S.open ? openMenu(p, 'Insegna al neon', () => switchItems(p)) : openShop();
     case 'window': return fixWindow();
     case 'bay:main':
       if (S.boss.hostage) return toast('L’auto è in ostaggio: la riavete vincendo la gara di stanotte.', p);
@@ -130,12 +137,27 @@ function feed(p) {
   fanta('*miao* (gnam!)');
 }
 
+// ---------- interruttore dell'insegna ----------
+function switchItems(p) {
+  const why = whyOpen(), left = S.customers.length;
+  const items = [];
+  if (!S.open) items.push(note('L’insegna è spenta'));
+  else if (why) items.push(note(`Non si può chiudere: ${why}`));
+  else {
+    const lost = left ? `. ${left === 1 ? 'Un’auto non riparata se ne va' : `${left} auto non riparate se ne vanno`}` : '';
+    items.push({ label: `Spegni: finisce la giornata <small>(poi si corre${lost})</small>`, action: () => { p.menu = null; closeShop(); } });
+  }
+  items.push(back(p));
+  return items;
+}
+
 // ---------- mercato normale ----------
+// Quello che si compra al PC arriva con il furgone.
 function buyClean(price, k, name) {
   if (S.money < price) return toast(`Ti servono ${price} €`);
   S.money -= price;
-  addInv(k);
-  toast(`Comprato: ${name}`);
+  order(k);
+  toast(`Ordinato: ${name}. Arriva con il furgone.`);
 }
 
 // Sussidio: evita il blocco se hai finito i soldi. Una volta al giorno.
@@ -143,15 +165,19 @@ function emergencyAvailable() {
   return S.money < EMERGENCY_BELOW && S.emergencyDay !== S.day;
 }
 
-const have = (id) => `<small>(hai ${[1, 2, 3].map((t) => inv(key(id, t))).join(' · ')})</small>`;
+const coming = (k) => (ordered(k) ? `, in arrivo ${ordered(k)}` : '');
+const have = (id) => {
+  const n = [1, 2, 3].reduce((a, t) => a + ordered(key(id, t)), 0);
+  return `<small>(hai ${[1, 2, 3].map((t) => inv(key(id, t))).join(' · ')}${n ? `, in arrivo ${n}` : ''})</small>`;
+};
 const lock = (def) => note(`🔒 Da corsa <small>(${def.level === 1 ? 'serve 1 gara vinta' : `servono ${def.level} gare vinte`}, ne avete ${S.wins})</small>`);
 
 function marketItems(p) {
   if (powerOut()) return [noPower(), back(p)];
   const items = [];
-  // Scorciatoia: quello che chiedono le auto sui ponti e che non c'è in magazzino.
-  for (const c of S.customers) {
-    if ([1, 2, 3].some((t) => t >= c.need && inv(key(c.type, t)) > 0)) continue;
+  // Scorciatoia: quello che chiedono le auto e che non c'è, né in magazzino né in arrivo.
+  for (const c of S.customers.slice(0, 5)) {
+    if ([1, 2, 3].some((t) => t >= c.need && inv(key(c.type, t)) + ordered(key(c.type, t)) > 0)) continue;
     const price = PARTS[c.type].prices[c.need - 1];
     items.push({ label: `Serve ora: ${partLabel(c.type, c.need)} — ${price} €`, action: () => buyClean(price, key(c.type, c.need), partLabel(c.type, c.need)) });
   }
@@ -160,7 +186,7 @@ function marketItems(p) {
     { label: `Prodotti da scaffale <small>(${openProducts().length} su ${SHOP_TYPES.length})</small>`, action: () => openSub(p, 'PC · prodotti da scaffale', () => catalogItems(p, SHOP_ITEMS, openProducts(), productTiers)) },
     { label: `Ampliamenti <small>(livello ${level()}, gare vinte ${S.wins})</small>`, action: () => openSub(p, 'PC · ampliamenti', () => upgradeItems(p)) },
     {
-      label: `Pappa per Fanta — ${PAPPA_COST} € <small>(hai ${inv('pappa:1')})</small>`,
+      label: `Pappa per Fanta — ${PAPPA_COST} € <small>(hai ${inv('pappa:1')}${coming('pappa:1')})</small>`,
       action: () => buyClean(PAPPA_COST, 'pappa:1', 'Pappa per Fanta'),
     },
   );
@@ -198,7 +224,7 @@ function tierItems(p, id, def, label, extra) {
     const tier = i + 1, price = def.prices[i];
     if (!tierOpen(def, tier)) return lock(def);
     return {
-      label: `${capital(name)} — ${price} € <small>(hai ${inv(key(id, tier))}) · ${extra(tier)}</small>`,
+      label: `${capital(name)} — ${price} € <small>(hai ${inv(key(id, tier))}${coming(key(id, tier))}) · ${extra(tier)}</small>`,
       action: () => buyClean(price, key(id, tier), label(id, tier)),
     };
   });
@@ -404,13 +430,13 @@ function setCover(on) {
 }
 
 // Gomme a terra: bastano due colpi buoni di pompa.
-function pumpItem(p, isFlat, fix) {
+function pumpItem(p) {
   return {
     label: 'Gonfia le gomme a mano',
     action: () => startGame(p, 'Pompa le gomme', (hits) => {
-      if (!isFlat()) return;
+      if (!S.trouble.flat) return;
       if (hits < 2) return toast(`Solo ${hits} su 3: le gomme sono ancora a terra.`);
-      fix();
+      S.trouble.flat = false;
       refreshBoss();
       toast('Gomme gonfiate.');
     }),
@@ -419,7 +445,7 @@ function pumpItem(p, isFlat, fix) {
 
 function mainItems(p) {
   const items = [];
-  if (S.trouble.flat) items.push(pumpItem(p, () => S.trouble.flat, () => { S.trouble.flat = false; }));
+  if (S.trouble.flat) items.push(pumpItem(p));
   const cover = { label: 'Copri l’auto con il telo <small>(nasconde i pezzi modificati)</small>', action: () => setCover(true) };
   if (powerOut() && !S.covered) return [...items, noPower(), cover, back(p)];
   if (S.covered) {
@@ -446,13 +472,6 @@ function mainItems(p) {
 }
 
 // ---------- auto del cliente ----------
-export function sendCustomerAway(c) {
-  c.npc.stage = 'leave';
-  c.npc.path = c.npc.leavePath;
-  c.npc.i = 0;
-  S.customers = S.customers.filter((x) => x !== c);
-}
-
 function finishJob(p, c, tier) {
   // Il cliente può essere già andato via, o servito dall'altro giocatore.
   if (!S.customers.includes(c) || !takeInv(key(c.type, tier))) return;
@@ -475,8 +494,6 @@ function custItems(p, c) {
     items.push({ label: 'Il cliente sta arrivando', action: () => {} });
   } else if (powerOut()) {
     items.push(noPower());
-  } else if (c.flat) {
-    items.push(pumpItem(p, () => c.flat, () => { c.flat = false; }));
   } else {
     for (let tier = c.need; tier <= 3; tier++) {
       if (inv(key(c.type, tier)) > 0) {

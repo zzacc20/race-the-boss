@@ -11,7 +11,8 @@ const TESTS = {
   boss: {
     info: 'parte dal giorno 14, con il boss in arrivo.',
     key: 'officina-napoli:prova',
-    t: 540,   // sono le 17:00, mancano 3 minuti alla notte
+    t: 540,   // sono le 17:00, mancano 3 minuti alla chiusura
+    open: true,
     start: {
       version: VERSION, day: 14, money: 3500, dirty: 600, suspicion: 15, cars: 20, xp: 190, wins: 2, hunger: 20, mainCounted: true,
       built: ['scaffale4', 'capannone'],
@@ -40,7 +41,7 @@ export const TEST = TESTS[new URLSearchParams(location.search).get('prova')] || 
 // Il gioco ora si chiama Race the Boss: le chiavi restano quelle vecchie per non perdere i salvataggi.
 const KEY = TEST ? TEST.key : 'officina-napoli:save';
 
-const FIELDS = ['money', 'dirty', 'suspicion', 'cars', 'xp', 'wins', 'day', 'hunger', 'letters', 'mainCounted', 'emergencyDay', 'covered', 'safe', 'inspections'];
+const FIELDS = ['shopName', 'money', 'dirty', 'suspicion', 'cars', 'xp', 'wins', 'day', 'hunger', 'letters', 'mainCounted', 'emergencyDay', 'covered', 'safe', 'inspections'];
 
 // Restituisce false se il browser non permette di salvare.
 export function saveGame() {

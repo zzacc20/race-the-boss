@@ -15,6 +15,47 @@ export function mesh(geom, color, x = 0, y = 0, z = 0, opts = {}) {
   return m;
 }
 
+// Unisce le mesh ferme di un gruppo in due sole (colori e contorni): il cortile pieno di auto resta fluido.
+// Restano separate le parti con disegni, trasparenti, luminose o nascoste.
+export function bake(root) {
+  root.updateMatrixWorld(true);
+  const inv = root.matrixWorld.clone().invert();
+  const solid = [], lines = [];
+  root.traverseVisible((o) => {
+    const m = o.material;
+    if (!o.isMesh || o.isInstancedMesh || Array.isArray(m) || m.map || m.transparent) return;
+    if (m === OUTLINE) lines.push(o);
+    else if (!m.emissive || m.emissive.getHex() === 0) solid.push(o);
+  });
+  const merge = (list, colored) => {
+    const pos = [], nor = [], col = [], v = new THREE.Vector3(), nm = new THREE.Matrix3(), mx = new THREE.Matrix4();
+    for (const o of list) {
+      const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry;
+      mx.multiplyMatrices(inv, o.matrixWorld);
+      nm.getNormalMatrix(mx);
+      const p = g.attributes.position, n = g.attributes.normal, c = o.material.color;
+      for (let i = 0; i < p.count; i++) {
+        v.fromBufferAttribute(p, i).applyMatrix4(mx);
+        pos.push(v.x, v.y, v.z);
+        v.fromBufferAttribute(n, i).applyMatrix3(nm).normalize();
+        nor.push(v.x, v.y, v.z);
+        if (colored) col.push(c.r, c.g, c.b);
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    if (colored) g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    return g;
+  };
+  const a = solid.length && new THREE.Mesh(merge(solid, true), new THREE.MeshToonMaterial({ vertexColors: true }));
+  const b = lines.length && new THREE.Mesh(merge(lines, false), OUTLINE);
+  for (const o of [...lines, ...solid]) o.removeFromParent();
+  if (a) root.add(a);
+  if (b) root.add(b);
+  return root;
+}
+
 export function blob(r) {
   const m = new THREE.Mesh(
     new THREE.CircleGeometry(r, 18),
@@ -459,30 +500,227 @@ export function makeProduct(def, tierColor) {
   return g;
 }
 
-// Insegna al neon a due facce, con il testo che si illumina.
-export function makeNeonSign(text) {
-  const { tex } = canvasTex(1024, 160, (c, w, h) => {
-    c.fillStyle = '#1b1420';
+// ---------- esterno ----------
+// Auto di passaggio: senza alettone e turbo, e unita in poche mesh.
+export function makeNpcCar(color, opts = {}) {
+  const car = makeCar(color, opts);
+  car.userData.setParts({ motore: 2, freni: 1, sospensioni: 1, marmitta: 1, cerchi: 0, turbo: 0, clacson: 0 });
+  const { bar } = car.userData;
+  car.scale.setScalar(0.92);
+  bake(car);
+  car.userData = { bar };
+  return car;
+}
+
+// Furgone delle consegne, muso verso -z come le auto.
+export function makeVan() {
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.BoxGeometry(2.2, 2.1, 3.7), 0xf3ead2, 0, 1.6, 0.85));
+  g.add(mesh(new THREE.BoxGeometry(2.1, 1.0, 1.7), 0xe67e22, 0, 1.0, -1.8));
+  g.add(mesh(new THREE.BoxGeometry(1.95, 0.8, 1.0), 0xa8dcff, 0, 1.85, -1.4));
+  for (const x of [-1, 1]) for (const z of [-1.7, 1.6]) {
+    const w = mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.35, 14), 0x1d1d1d, x, 0.45, z);
+    w.rotation.z = Math.PI / 2;
+    g.add(w);
+  }
+  bake(g);
+  const { tex } = canvasTex(256, 128, (c, w, h) => {
+    c.fillStyle = '#e67e22';
+    c.fillRect(0, 0, w, h);
+    c.fillStyle = '#fff';
+    c.font = 'bold 42px Trebuchet MS, sans-serif';
+    c.textAlign = 'center';
+    c.fillText('CONSEGNE', w / 2, 78);
+  });
+  for (const s of [-1, 1]) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.2), new THREE.MeshBasicMaterial({ map: tex }));
+    m.position.set(s * 1.13, 1.7, 0.85);
+    m.rotation.y = (s * Math.PI) / 2;
+    g.add(m);
+  }
+  g.add(Object.assign(blob(1.2), {}));
+  g.children[g.children.length - 1].scale.set(1, 2.3, 1);
+  return g;
+}
+
+// Scritta al neon: accesa ha l'alone colorato, spenta restano i tubi grigi.
+function neonText(c, text, x, y, size, color, on, maxW, font = '"Brush Script MT", "Segoe Script", "Snell Roundhand", cursive') {
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.font = `italic bold ${size}px ${font}`;
+  const k = Math.min(1, maxW / c.measureText(text).width);
+  c.font = `italic bold ${Math.floor(size * k)}px ${font}`;
+  c.lineJoin = 'round';
+  if (on) {
+    c.shadowColor = color;
+    c.shadowBlur = 38;
+    c.strokeStyle = color;
+    c.lineWidth = 9;
+    c.strokeText(text, x, y);
+    c.strokeText(text, x, y);
+    c.shadowBlur = 0;
+    c.fillStyle = '#fff6fb';
+    c.fillText(text, x, y);
+  } else {
+    c.strokeStyle = '#6f6a7c';
+    c.lineWidth = 5;
+    c.strokeText(text, x, y);
+    c.fillStyle = '#3a3546';
+    c.fillText(text, x, y);
+  }
+}
+
+// Insegna ad arco sopra l'ingresso, da strada americana: tabellone, nome al neon, freccia e lampadine che corrono.
+// Origine al centro del varco, a terra; w = distanza tra i due pilastri.
+export function makeArch(w) {
+  const g = new THREE.Group(), frame = new THREE.Group();
+  const H = 4.9, rise = 1.3;
+  for (const s of [-1, 1]) {
+    frame.add(mesh(new THREE.BoxGeometry(0.55, H, 0.55), 0xd62828, (s * w) / 2, H / 2, 0));
+    for (let k = 0; k < 4; k++) frame.add(mesh(new THREE.BoxGeometry(0.58, 0.28, 0.58), 0xf3ead2, (s * w) / 2, 0.7 + k * 1.1, 0, { outline: false }));
+    frame.add(mesh(new THREE.BoxGeometry(0.9, 0.3, 0.9), 0x3a3f47, (s * w) / 2, 0.15, 0));
+  }
+  const R = (w * w / 4 + rise * rise) / (2 * rise), half = Math.asin(w / 2 / R);
+  for (const r of [R, R + 0.55]) {
+    const arc = mesh(new THREE.TorusGeometry(r, 0.11, 8, 28, half * 2), 0x3a3f47, 0, H + rise - R, 0, { outline: false });
+    arc.rotation.z = Math.PI / 2 - half;
+    frame.add(arc);
+  }
+  frame.add(mesh(new THREE.BoxGeometry(7.9, 2.9, 0.16), 0x17132b, 0, H + 2.5, 0));
+  for (const x of [-2.6, 2.6]) frame.add(mesh(new THREE.BoxGeometry(0.14, 1.2, 0.14), 0x3a3f47, x, H + 0.9, 0, { outline: false }));
+  g.add(bake(frame));
+
+  const faces = [0, 1, 2].map(() => canvasTex(1024, 376));   // spenta, accesa A, accesa B
+  const mat = new THREE.MeshBasicMaterial({ map: faces[0].tex });
+  for (const s of [-1, 1]) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(7.8, 2.8), mat);
+    m.position.set(0, H + 2.5, s * 0.1);
+    if (s < 0) m.rotation.y = Math.PI;
+    g.add(m);
+  }
+  const paint = ({ ctx: c, tex }, mode, name) => {
+    const on = mode > 0, W = 1024, h = 376;
+    c.fillStyle = on ? '#1c1440' : '#17132b';
+    c.fillRect(0, 0, W, h);
+    // Fasce da cartello stradale.
+    c.fillStyle = on ? '#d62828' : '#4a1d22';
+    c.fillRect(0, 292, W, 84);
+    c.fillStyle = on ? '#ffd23f' : '#5a4f2a';
+    c.fillRect(0, 282, W, 10);
+    neonText(c, name, W / 2, 158, 190, '#ff3b8d', on, 830);
+    neonText(c, 'OFFICINA  ·  RICAMBI  ·  NAPOLI', W / 2, 334, 44, '#36d6ff', on, 760, '"Trebuchet MS", sans-serif');
+    // Due frecce che indicano l'ingresso.
+    for (const s of [-1, 1]) {
+      const x = W / 2 + s * 450;
+      c.fillStyle = on ? '#ffd23f' : '#5a4f2a';
+      c.beginPath();
+      c.moveTo(x - 30, 312); c.lineTo(x + 30, 312); c.lineTo(x, 358);
+      c.fill();
+    }
+    // Lampadine sul bordo: nelle due versioni accese si alternano.
+    const bulbs = [];
+    for (let x = 22; x <= W - 22; x += 49) bulbs.push([x, 18], [x, h - 12]);
+    for (let y = 64; y < h - 40; y += 46) bulbs.push([20, y], [W - 20, y]);
+    bulbs.forEach(([x, y], i) => {
+      const lit = on && (i + mode) % 2 === 0;
+      c.shadowColor = '#ffe28a';
+      c.shadowBlur = lit ? 22 : 0;
+      c.fillStyle = lit ? '#fff4c2' : on ? '#a5843a' : '#4d4636';
+      c.beginPath();
+      c.arc(x, y, 9, 0, Math.PI * 2);
+      c.fill();
+    });
+    c.shadowBlur = 0;
+    tex.needsUpdate = true;
+  };
+  let t = 0, warm = 0, wasOn = false;
+  g.userData = {
+    setName(name) { faces.forEach((f, i) => paint(f, i, name)); },
+    // All'accensione sfarfalla per un secondo, poi le lampadine corrono.
+    update(dt, on) {
+      if (on && !wasOn) warm = 1.1;
+      wasOn = on;
+      t += dt;
+      warm = Math.max(0, warm - dt);
+      const k = !on ? 0 : warm > 0 && Math.sin(t * 47) > 0.1 ? 0 : 1 + (Math.floor(t * 2.5) % 2);
+      mat.map = faces[k].tex;
+    },
+  };
+  g.userData.setName('');
+  return g;
+}
+
+// Interruttore dell'insegna, su un paletto. Il lato con il pulsante guarda verso -z.
+export function makeSwitch() {
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.BoxGeometry(0.16, 1.2, 0.16), 0x3a3f47, 0, 0.6, 0));
+  g.add(mesh(new THREE.BoxGeometry(0.75, 0.75, 0.2), 0xffd23f, 0, 1.45, 0));
+  const { ctx, tex } = canvasTex(128, 128);
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 0.66), new THREE.MeshBasicMaterial({ map: tex }));
+  face.position.set(0, 1.45, -0.11);
+  face.rotation.y = Math.PI;
+  g.add(face);
+  let last = null;
+  g.userData.set = (on) => {
+    if (on === last) return;
+    last = on;
+    ctx.fillStyle = '#1b1420';
+    ctx.fillRect(0, 0, 128, 128);
+    ctx.fillStyle = on ? '#38c172' : '#d62828';
+    ctx.beginPath();
+    ctx.arc(64, 50, 32, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 24px Trebuchet MS, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(on ? 'APERTO' : 'CHIUSO', 64, 114);
+    tex.needsUpdate = true;
+  };
+  g.userData.set(false);
+  return g;
+}
+
+// Totem luminoso sul marciapiede (ampliamento): si vede da lontano.
+export function makeTotem() {
+  const { tex } = canvasTex(256, 512, (c, w, h) => {
+    c.fillStyle = '#1c1440';
     c.fillRect(0, 0, w, h);
     c.strokeStyle = '#ffd23f';
-    c.lineWidth = 8;
-    c.strokeRect(14, 14, w - 28, h - 28);
-    c.font = 'bold 92px Trebuchet MS, sans-serif';
-    c.textAlign = 'center';
-    c.shadowColor = '#ff3b6b';
-    c.shadowBlur = 24;
-    c.fillStyle = '#ff8fab';
-    for (let i = 0; i < 2; i++) c.fillText(text, w / 2, 112);
+    c.lineWidth = 10;
+    c.strokeRect(12, 12, w - 24, h - 24);
+    const sans = '"Trebuchet MS", sans-serif';
+    neonText(c, 'AUTO', w / 2, 90, 74, '#36d6ff', true, 200, sans);
+    neonText(c, 'OFFICINA', w / 2, 190, 60, '#ff3b8d', true, 200, sans);
+    neonText(c, 'RICAMBI', w / 2, 280, 60, '#ff3b8d', true, 200, sans);
+    c.fillStyle = '#ffd23f';
+    c.beginPath();
+    c.moveTo(w / 2 - 70, 350); c.lineTo(w / 2 + 70, 350); c.lineTo(w / 2, 460);
+    c.fill();
   });
   const g = new THREE.Group();
-  g.add(mesh(new THREE.BoxGeometry(9.8, 1.6, 0.2), 0x2b2d33));
+  g.add(mesh(new THREE.BoxGeometry(0.4, 9, 0.4), 0xd62828, 0, 4.5, 0));
+  g.add(mesh(new THREE.BoxGeometry(2.5, 4.9, 0.4), 0x2b2d33, 0, 7.6, 0));
   for (const s of [-1, 1]) {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 1.5), new THREE.MeshBasicMaterial({ map: tex }));
-    m.position.z = s * 0.12;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 4.6), new THREE.MeshBasicMaterial({ map: tex }));
+    m.position.set(0, 7.6, s * 0.22);
     if (s < 0) m.rotation.y = Math.PI;
     g.add(m);
   }
   return g;
+}
+
+// Scatoloni del magazzino: se ne vedono tanti quanti sono i pezzi in giacenza, fino a riempire gli scaffali.
+export function makeStock(spots) {
+  const m = new THREE.InstancedMesh(new THREE.BoxGeometry(0.62, 0.46, 0.46), new THREE.MeshToonMaterial(), spots.length);
+  const mx = new THREE.Matrix4(), c = new THREE.Color();
+  const tint = [0xc9a06a, 0xb98a55, 0xd8b480, 0xa9784a];
+  spots.forEach((p, i) => {
+    m.setMatrixAt(i, mx.makeTranslation(p.x, p.y + 0.23, p.z));
+    m.setColorAt(i, c.set(tint[i % 4]));
+  });
+  m.count = 0;
+  m.frustumCulled = false;
+  return m;
 }
 
 export function makePlant() {

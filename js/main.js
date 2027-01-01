@@ -3,12 +3,14 @@ import * as THREE from 'three';
 import * as M from './models.js';
 import * as W from './world.js';
 import { ensureAudio } from './audio.js';
-import { S, G, DAY_LEN, DAY_SKY, NIGHT_SKY, toast, fanta, resolve, clamp } from './state.js';
+import { S, G, PARTS, SHOP_ITEMS, DAY_LEN, DAY_SKY, NIGHT_SKY, toast, fanta, resolve, clamp } from './state.js';
 import { updateNight, closeModal, refreshMain, drawMini, setInputHooks } from './race.js';
 import { levelText } from './progress.js';
 import { activate, closeMenu, menuInput, renderMenu, spotLabel, redrawShelf } from './economy.js';
 import { readSave, applySave, TEST } from './save.js';
-import { updateDay, tickNPCs } from './customers.js';
+import { updateDay, signAlert } from './customers.js';
+import { tickNPCs } from './traffic.js';
+import { updateDelivery } from './delivery.js';
 import { updateFanta } from './fanta.js';
 import { alertText } from './inspection.js';
 import { gameStep, drawGame } from './minigame.js';
@@ -32,6 +34,7 @@ const down = new Set();
 const pressed = new Set();
 
 addEventListener('keydown', (e) => {
+  if (e.target.id === 'shopname') return;   // si sta scrivendo il nome del negozio
   ensureAudio();
   if (PREVENT.has(e.code)) e.preventDefault();
   if (!e.repeat) pressed.add(e.code);
@@ -39,7 +42,7 @@ addEventListener('keydown', (e) => {
   for (const p of G.players) {
     if (Object.values(KEYMAP[p.index]).includes(e.code)) p.usingPad = false;
   }
-  if ((DEV || TEST) && e.code === 'KeyK' && started && S.phase === 'day') S.t = DAY_LEN;
+  if ((DEV || TEST) && e.code === 'KeyK' && started && S.phase === 'day') S.skip = true;
 });
 addEventListener('keyup', (e) => down.delete(e.code));
 addEventListener('blur', () => down.clear());
@@ -79,6 +82,9 @@ function init() {
   G.cousin = built.cousin;
   G.fish = built.fish;
   G.window = built.win;
+  G.arch = built.arch;
+  G.sw = built.sw;
+  G.stock = built.stock;
   // Collega i riferimenti agli scaffali 3D allo stato.
   for (const sh of S.shelves) sh.group = built.shelves.find((b) => b.id === sh.id).group;
   G.city = W.buildCity(scene);
@@ -101,6 +107,7 @@ function init() {
 
   addEventListener('resize', () => renderer.setSize(innerWidth, innerHeight, false));
   for (const n of [1, 2, 3, 4]) document.getElementById('b' + n).onclick = () => start(n);
+  document.getElementById('shopname').value = (saved && saved.shopName) || S.shopName;
   document.getElementById('bnew').onclick = () => { newGame = !newGame; showSaveChoice(); };
   showSaveChoice();
   requestAnimationFrame(frame);
@@ -135,14 +142,17 @@ function start(n) {
   const resume = saved && !newGame;
   if (resume || TEST) {
     applySave(resume ? saved : TEST.start);
-    if (!resume) S.t = TEST.t;
+    if (!resume) { S.t = TEST.t; S.open = !!TEST.open; }
     refreshMain();
     S.shelves.forEach(redrawShelf);
     refreshBoss();
-    toast(resume ? `Bentornato in officina. Giorno ${S.day}.` : 'Partita di prova. K salta alla notte.');
+    toast(resume ? `Bentornato. Giorno ${S.day}: accendi l’insegna per aprire.` : 'Partita di prova. K salta alla notte.');
   } else {
     toast('Giorno 1. Hai 500 €: per far correre l’auto bastano 120 € di pezzi pezzotti.');
   }
+  // Il nome scelto adesso vale anche per una partita ripresa.
+  S.shopName = document.getElementById('shopname').value.replace(/[<>&]/g, '').trim() || S.shopName;
+  G.arch.userData.setName(S.shopName);
   fanta('*miao* Si comincia.');
 }
 
@@ -175,8 +185,8 @@ function makePlayer(i, n) {
     index: i,
     name: `Giocatore ${i + 1}`,
     mesh,
-    heading: 0,          // direzione di sguardo (0 = verso il fondo dell'officina, -z)
-    pitch: -0.03,        // sguardo in alto (+) o in basso (-)
+    heading: W.START_HEADING,   // direzione di sguardo (0 = verso il magazzino, -z)
+    pitch: 0.1,          // sguardo in alto (+) o in basso (-)
     phase: 0,
     menu: null,
     game: null,          // minigioco in corso (minigame.js)
@@ -273,11 +283,16 @@ function update(dt) {
     updateFanta(dt);
     if (S.phase === 'day') updateDay(dt);
     else updateNight(dt);
+    updateDelivery(dt);
   }
 
-  S.hunger = Math.min(100, S.hunger + dt * (100 / 480) * (S.race && S.race.state === 'run' ? 1.5 : 1));
+  // La fame di Fanta aspetta, finché l'insegna è spenta al mattino.
+  if (S.open || S.phase === 'night') S.hunger = Math.min(100, S.hunger + dt * (100 / 480) * (S.race && S.race.state === 'run' ? 1.5 : 1));
   tickNPCs(dt);
   G.smoke.update(dt);
+  G.arch.userData.update(dt, S.open && !powerOut());
+  G.sw.userData.set(S.open);
+  G.stock.count = Math.min(G.stock.instanceMatrix.count, stockCount());
 
   // Il motore rotto fa fumo nel box.
   if (G.mainCar.userData.smoking && !S.covered && S.phase === 'day') {
@@ -376,10 +391,13 @@ function updateCameras() {
   }
 }
 
+// Pezzi e prodotti in giacenza: sono gli scatoloni che si vedono in magazzino.
+const stockCount = () => Object.entries(S.inv).reduce((n, [k, v]) => (PARTS[k.split(':')[0]] || SHOP_ITEMS[k.split(':')[0]] ? n + v : n), 0);
+
 function topBar() {
   const h = 8 + (12 * Math.min(S.t, DAY_LEN)) / DAY_LEN;
   const hh = Math.floor(h), mm = Math.floor((h - hh) * 60);
-  const clock = S.phase === 'day' ? `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}` : 'NOTTE';
+  const clock = S.phase === 'day' ? `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}${S.open ? '' : ' (chiuso)'}` : 'NOTTE';
   const html = `Giorno <b>${S.day}</b> · ${clock} · Livello <b>${levelText()}</b> · Gare vinte <b>${S.wins}</b> · Puliti <b>${S.money} €</b> · Sporchi <b>${S.dirty} €</b>${S.safe ? ` (+${S.safe} in cassaforte)` : ''} · Sospetto <b>${Math.round(S.suspicion)}%</b> · Auto riparate <b>${S.cars}</b> · ${bossStatus()}`;
   if (topEl.innerHTML !== html) topEl.innerHTML = html;
   const board = `${S.today.cars}/${S.cars}`;
@@ -387,7 +405,7 @@ function topBar() {
     G.board.userData.paint(S.today.cars, S.cars);
     painted = board;
   }
-  const alert = alertText() || bossAlert();
+  const alert = alertText() || bossAlert() || signAlert();
   if (alertEl.textContent !== alert) alertEl.textContent = alert;
 }
 
@@ -421,10 +439,10 @@ function renderAll() {
   G.city.group.visible = false;
   // L'officina dall'alto: schermata iniziale, e quarto riquadro quando si gioca in 3.
   if (n === 0 || n === 3) {
-    // Con gli ampliamenti la vista si allontana e resta centrata sull'edificio.
-    const { minX, maxX } = W.LAYOUT.bounds, zoom = 0.5 + (maxX - minX) / 44.8, mid = (minX + maxX) / 2;
-    overview.position.set(mid, 22 * zoom, 24 * zoom);
-    overview.lookAt(mid, 0, 0);
+    // Edifici e cortile; con il capannone la vista si sposta un po' a ovest.
+    const mid = (W.LAYOUT.bounds.minX + 41) / 2;
+    overview.position.set(mid, 46, 34);
+    overview.lookAt(mid, 0, -2);
     drawView(overview, n, cols, rows);
   }
 }

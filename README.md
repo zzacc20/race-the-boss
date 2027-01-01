@@ -16,8 +16,8 @@ To see the boss without playing for three hours, use the [test game](https://zza
 
 ## What you do
 
-- **Day (12 minutes):** repair customers' cars, stock the shop shelves, buy parts and launder the race money.
-- **Growth:** levels, race wins and clean money unlock 16 parts, 22 shop products in three qualities, and 8 expansions to the building.
+- **Day (12 minutes):** light the neon arch to open, repair customers' cars, stock the shop shelves, buy parts and launder the race money.
+- **Growth:** levels, race wins and clean money unlock 16 parts, 22 shop products in three qualities, and 8 expansions to the site.
 - **Night:** one player races, with Fanta the cat as co-driver. He only says "miao"; the subtitles give the directions.
 - **Carabinieri:** if the shop looks too suspicious, they inspect it. Hide the evidence before they walk in.
 - **The boss:** pay him in clean money, or things get worse one step a day, for 15 steps. The last step ends the game.

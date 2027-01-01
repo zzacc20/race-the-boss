@@ -39,13 +39,16 @@ GitHub Pages serves the `main` branch. Each push to `main` updates the online ga
 | `js/catalog.js` | Parts, products, qualities, levels and expansions: data only |
 | `js/progress.js` | Points, levels, race wins, buying and building expansions |
 | `js/state.js` | Shared state, balance constants, car physics, walking collisions |
-| `js/world.js` | Building layout, obstacles, interaction spots, race track and city |
+| `js/world.js` | Site layout, parking spaces, obstacles, interaction spots, race track and city |
 | `js/economy.js` | Menus, money, fitting parts, laundering, hiding places |
-| `js/customers.js` | Customer cars, walk-in customers, the day's timing |
+| `js/customers.js` | Cars to repair, shop customers, opening and closing |
+| `js/traffic.js` | How people and cars move, car routes, parking |
+| `js/nav.js` | Pathfinding for people and Fanta (A* on a half-metre grid) |
+| `js/delivery.js` | PC orders and the delivery van |
 | `js/inspection.js` | Carabinieri inspections |
 | `js/boss.js` | Boss visits, debt, the 15 steps, the fire |
 | `js/race.js` | Night, race, police, minimap, start of a new day |
-| `js/fanta.js` | How Fanta moves around the building |
+| `js/fanta.js` | How Fanta moves around the site |
 | `js/minigame.js` | The timing minigame |
 | `js/models.js` | 3D models generated in code |
 | `js/audio.js` | Synthesised sounds |
@@ -65,7 +68,11 @@ Two objects in `state.js` are shared by every module:
 
 **Add a part.** Add a line to `PARTS` in `js/catalog.js`. Customers start asking for it at its level. To give it an effect on the race car, use it in `carPerf` in `js/state.js`.
 
-**Add an expansion.** Add an entry to `UPGRADES` in `js/catalog.js` and one with the same id to `EXTRA` in `js/world.js`, listing its new lifts and shelves. If it changes walls or floors, add a function with that id to `WORKS`. Shelves need `via`: the points customers walk through to reach them.
+**Add an expansion.** Add an entry to `UPGRADES` in `js/catalog.js` and one with the same id to `EXTRA` in `js/world.js`, listing its new lifts and shelves. If it changes walls or floors, add a function with that id to `WORKS`. People find their own way around new obstacles.
+
+**Move a parking space or a wall.** Edit `STALLS` or `buildGarage` in `js/world.js`. Car routes are fixed points in `js/traffic.js`, so check them too. People's paths update by themselves.
+
+**Add scenery.** Put objects that never move in a group and pass it to `bake` in `js/models.js`. It merges them into two meshes, which keeps split screen fast.
 
 **Add a menu.** Call `openMenu(player, title, build)` from `js/economy.js`. `build` returns a list of `{ label, action }` items and runs on every frame, so the menu always shows the current state.
 

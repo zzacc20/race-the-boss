@@ -89,6 +89,9 @@
   button { font: inherit; font-size: 18px; padding: 12px 22px; border-radius: 12px; border: 0; background: #ffd23f; color: #1b1420; font-weight: bold; cursor: pointer; margin: 4px; }
   button:hover { background: #ffe27a; }
   #testinfo { margin: 0; padding: 8px 16px; border-radius: 10px; background: #b3202c; font-weight: bold; font-size: 15px; }
+  #nameline { font-weight: bold; }
+  #shopname { font: inherit; font-size: 20px; margin-left: 8px; padding: 8px 14px; width: 300px; border-radius: 12px; border: 2px solid #ff3b8d; background: #17132b; color: #ffb3d4; text-align: center; }
+  #shopname:focus { outline: 3px solid #ff3b8d66; }
   #padinfo { margin: 0; font-size: 15px; color: #9fe3b4; }
   #saveinfo { margin: 0 0 8px; color: #ffd23f; font-weight: bold; }
   button.alt { background: transparent; color: #fff; border: 2px solid #ffffff88; font-size: 15px; padding: 8px 16px; }
@@ -134,6 +137,7 @@
     <b>Pad:</b> levette muovi e guarda · A/✕ interagisci · B/○ chiudi<br>
     In gara: RT/R2 gas · LT/L2 freno · levetta sinistra sterza · X/□ trucco · Y/△ clacson<br>
     Nei menu: clicca la voce, oppure su/giù e interagisci. Esc libera il mouse.<br>
+    La giornata comincia e finisce con l'interruttore dell'insegna, sotto l'arco.<br>
     La partita si salva su questo PC all'inizio di ogni nuovo giorno.
   </p>
   <p id="testinfo" hidden></p>
@@ -142,6 +146,7 @@
     <p id="saveinfo"></p>
     <button id="bnew" class="alt"></button>
   </div>
+  <label id="nameline">Nome del negozio <input id="shopname" maxlength="22" autocomplete="off" spellcheck="false"></label>
   <div>
     <button id="b1">1 giocatore</button>
     <button id="b2">2 giocatori</button>

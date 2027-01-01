@@ -1,7 +1,8 @@
 // Progressione: punti e livelli, gare vinte, ampliamenti dell'edificio.
 import { S, G, toast, fanta } from './state.js';
 import { PARTS, PART_TYPES, SHOP_ITEMS, SHOP_TYPES, LEVELS, UPGRADES } from './catalog.js';
-import { buildUpgrade } from './world.js';
+import { buildUpgrade, STALLS } from './world.js';
+import { navChanged } from './nav.js';
 
 const NEWS = 10;   // secondi: le novità sono lunghe da leggere
 
@@ -52,6 +53,13 @@ export function build(id) {
   if (has(id)) return;
   S.built.push(id);
   for (const sh of buildUpgrade(G.garage, id)) S.shelves.push({ ...sh, items: [], fallen: false });
+  navChanged();
+  // Auto rimaste dove ora c'è la seconda sala: il carro attrezzi è già passato.
+  for (const n of G.npcs.filter((x) => x.stall && !STALLS.some((s) => s.id === x.stall))) {
+    G.garage.remove(n.obj);
+    G.npcs = G.npcs.filter((x) => x !== n);
+    for (const p of G.npcs) if (p.car === n) { p.car = null; p.home = { x: -34, z: 15.5 }; }
+  }
 }
 
 export function buyUpgrade(u) {

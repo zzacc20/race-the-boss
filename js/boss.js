@@ -1,10 +1,11 @@
 // Il boss e il pizzo: una visita ogni due settimane, arretrato e scala dei 15 passi.
 // Ogni giorno di ritardo fa scattare un passo; pagare l'arretrato fa scendere di 5.
 import * as M from './models.js';
-import { LAYOUT } from './world.js';
+import { LAYOUT, STALLS } from './world.js';
 import { S, G, PARTS, PART_TYPES, BLACK_ITEMS, CUSTOM_LABEL, partLabel, pick, toast, fanta } from './state.js';
 import { refreshMain, showPaper } from './race.js';
 import { clearSave } from './save.js';
+import { sendTo, addPerson, addCar, carToStall, carAway } from './traffic.js';
 
 const VISIT_EVERY = 14;                       // giorni tra una visita e l'altra
 const FEE_START = 3000, FEE_STEP = 1000, FEE_MAX = 8000;
@@ -39,49 +40,36 @@ export function bossAlert() {
   if (S.fire) return `Incendio! Tenete premuto accanto ai fuochi: ne restano ${S.fire.list.length}, ${Math.ceil(S.fire.t)} s`;
   const V = S.visit;
   if (!V || V.stage === 'leave') return '';
+  if (V.stage === 'drive') return `L’auto del boss è in strada: vuole ${V.amount} € puliti.`;
   if (V.stage === 'walk') return `Arriva il boss: vuole ${V.amount} € puliti.`;
   return `Il boss aspetta al banco: ${V.amount} € puliti, ne avete ${S.money}. Ancora ${Math.ceil(V.t)} s`;
 }
 
 // ---------- visita ----------
-function makeVisitor(obj, at) {
-  const { walkinX, frontZ } = LAYOUT.spawn;
-  obj.position.set(walkinX + (at.x > 8.5 ? 0.9 : 0), 0, frontZ);
-  G.garage.add(obj);
-  const n = {
-    obj, isPerson: true, there: false, phase: 0, i: 0, speed: 2, stage: 'go', timer: 0, waitTime: Infinity,
-    path: [{ x: walkinX, z: 7 }, { ...at }],
-    leavePath: [{ x: walkinX, z: 7 }, { x: walkinX, z: frontZ }],
-  };
-  n.onArrive = () => {
-    n.there = true;
-    obj.rotation.y = 0.5;
-    M.setWalkPose(obj, 0, 0);
-    return false;
-  };
-  G.npcs.push(n);
-  return n;
-}
-
+// Arriva in auto, parcheggia nel posto "riservato" nel cortile e va al banco con il suo uomo.
 function beginVisit() {
   const amount = S.boss.debt + fee();
   S.boss.visitedDay = S.day;
   S.boss.visits++;
-  S.visit = {
-    stage: 'walk', t: VISIT_WAIT, amount,
-    npcs: [makeVisitor(M.makeBoss(), { x: 8.1, z: 4.8 }), makeVisitor(M.makeGoon(), { x: 9.3, z: 5.6 })],
-  };
-  fanta('*miao…* (è lui)');
+  const spot = STALLS.find((s) => s.kind === 'vip'), at = LAYOUT.counterStand;
+  const car = addCar(M.makeNpcCar(0x2b1a30));
+  const V = { stage: 'drive', t: VISIT_WAIT, amount, car, npcs: [] };
+  S.visit = V;
+  carToStall(car, spot, () => {
+    V.npcs = [[M.makeBoss(), 0, at], [M.makeGoon(), 1.4, { x: at.x - 1.2, z: at.z + 1 }]].map(([obj, dx, to]) => {
+      const n = addPerson(obj, spot.x - 1 + dx, spot.z - 1.5, { speed: 2 });
+      sendTo(n, [to], () => { obj.rotation.y = -Math.PI / 2; });
+      return n;
+    });
+    V.stage = 'walk';
+    fanta('*miao…* (è lui)');
+  });
 }
 
 function endVisit() {
-  const V = S.visit;
+  const V = S.visit, car = V.car.obj.position;
   V.stage = 'leave';
-  for (const n of V.npcs) {
-    n.path = n.leavePath;
-    n.i = 0;
-    n.stage = 'leave';
-  }
+  for (const n of V.npcs) sendTo(n, [{ x: car.x, z: car.z - 1.5 }], () => true);
 }
 
 // Le voci del banco cambiano: nessuno deve premere per sbaglio quella sbagliata.
@@ -179,7 +167,6 @@ export function refreshBoss() {
   const T = S.trouble;
   G.mainCar.visible = !S.boss.hostage || !!S.race;
   setFlat(G.mainCar, T.flat);
-  for (const c of S.customers) setFlat(c.npc.obj, !!c.flat);
   G.fish.visible = T.fish;
   G.window.userData.setBroken(T.window);
   for (const sh of S.shelves) {
@@ -194,12 +181,9 @@ export function refreshBoss() {
   }
   const here = G.npcs.filter((n) => n.watcher);
   if (watched() && !here.length) {
-    for (const [x, z, ry] of [[4.4, 8.7, -0.9], [8, 8.4, 0.9]]) {
-      const obj = M.makeGoon();
-      obj.position.set(x, 0, z);
-      obj.rotation.y = ry;
-      G.garage.add(obj);
-      G.npcs.push({ obj, isPerson: true, watcher: true, stage: 'wait', timer: Infinity, path: [], i: 0 });
+    // Ai due lati della porta del negozio.
+    for (const [x, ry] of [[6.6, Math.PI - 0.5], [10.6, Math.PI + 0.5]]) {
+      addPerson(M.makeGoon(), x, 2.3, { watcher: true }).obj.rotation.y = ry;
     }
   } else if (!watched() && here.length) {
     for (const n of here) G.garage.remove(n.obj);
@@ -245,8 +229,7 @@ const STEPS = [
   () => { S.trouble.watchDay = S.day; return ['Due «clienti» fissano chi entra, tutto il giorno. Non comprano niente.', 'Oggi arriverà meno gente.']; },
   () => {
     S.trouble.flat = true;
-    for (const c of S.customers) c.flat = true;
-    return ['Gomme a terra a tutte le auto in officina.', 'Gonfiatele dal ponte, o stanotte non si corre.'];
+    return ['Gomme a terra all’auto da corsa, tutte e quattro.', 'Gonfiatele dal ponte, o stanotte non si corre.'];
   },
   () => { S.trouble.window = true; return ['Vetrina rotta: meno gente entra in negozio.', `Si ripara accanto alla vetrina, per ${WINDOW_COST} €.`]; },
   () => {
@@ -277,7 +260,7 @@ const STEPS = [
 ];
 const PHASES = ['Avvertimento', 'Danni', 'Si fa sul serio', 'Ultima chiamata'];
 const REMARKS = [
-  'riattacca lui. Sempre lui.', 'era anche fresco. Uno spreco.', 'uno dei due ha chiesto il bagno. Due volte.', 'tutte e quattro. Anche quella di scorta.',
+  'riattacca lui. Sempre lui.', 'era anche fresco. Uno spreco.', 'uno dei due ha chiesto il bagno. Due volte.', 'anche quella di scorta, per sicurezza.',
   'un pallone, dicono. Di tre chili.', 'il portachiavi Napoli è l’unico rimasto in piedi.', 'il contatore è stato «spostato». Nel golfo.', 'il corriere ha firmato con una X.',
   'referto: «scale». Al plurale.', 'hanno lasciato lo scontrino.', 'hanno anche richiuso il cofano. Gente educata.', 'il medico ha chiesto se vi fanno lo sconto.',
   'Fanta è al sicuro, e si lamenta del fumo.', 'il boss ha spostato il sedile. Non si rimette più a posto.', 'Fanta ha già trovato un’altra officina.',
@@ -391,10 +374,10 @@ export function updateBoss(dt) {
 
   const V = S.visit;
   if (!V) {
-    if (visitPending() && S.t > 15 && !S.inspection && !S.fire) beginVisit();
+    if (S.open && visitPending() && S.t > 15 && !S.inspection && !S.fire) beginVisit();
     return;
   }
-  if (V.stage === 'walk' && V.npcs[0].there) {
+  if (V.stage === 'walk' && V.npcs[0].idle) {
     V.stage = 'talk';
     // Chi aveva un menu aperto al banco non deve pagare o rifiutare per sbaglio.
     closeMenus();
@@ -402,6 +385,7 @@ export function updateBoss(dt) {
     V.t -= dt;
     if (V.t <= 0) refuse();
   } else if (V.stage === 'leave' && !V.npcs.some((n) => G.npcs.includes(n))) {
+    carAway(V.car);
     S.visit = null;
   }
 }

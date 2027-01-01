@@ -1,7 +1,8 @@
 // Carabinieri: quando il sospetto sale troppo arriva un controllo (al massimo uno al giorno).
 // Avviso -> guardano auto, pezzi e cassa -> due domande sulla giornata vera -> verbale.
 import * as M from './models.js';
-import { LAYOUT } from './world.js';
+import { LAYOUT, STALLS } from './world.js';
+import { sendTo, addPerson, addCar, carToStall, carAway } from './traffic.js';
 import { siren } from './audio.js';
 import { openParts } from './progress.js';
 import { S, G, DAY_LEN, PARTS, CUSTOM, CUSTOM_LABEL, INSPECTION_AT, pick, clamp, toast, fanta } from './state.js';
@@ -17,10 +18,11 @@ const RELIEF = 25;        // sospetto tolto da un controllo pulito...
 const PER_MISTAKE = 10;   // ...meno questo per ogni cosa che non va
 
 // Dove si fermano i due carabinieri e dove guardano.
-const COUNTER = { at: [{ x: 8.3, z: 4.7 }, { x: 9.2, z: 5.4 }], face: 0 };
+const desk = LAYOUT.counterStand;
+const COUNTER = { at: [{ ...desk }, { x: desk.x - 1.1, z: desk.z + 1 }], face: -Math.PI / 2 };
 const STOPS = {
   car: { label: 'l’auto da corsa', at: [{ x: -7.5, z: 0.7 }, { x: -6.2, z: 1.1 }], face: 0 },
-  parts: { label: 'i ricambi', at: [{ x: -8.7, z: 0.5 }, { x: -7.9, z: 1.7 }], face: Math.PI / 2 },
+  parts: { label: 'i ricambi in magazzino', at: [{ x: 7.7, z: -16.6 }, { x: 9.3, z: -16.4 }], face: 0 },
   cash: { label: 'la cassa', ...COUNTER },
   coffee: COUNTER,
 };
@@ -64,47 +66,17 @@ export function alertText() {
 }
 
 // ---------- movimento ----------
-// Da una sezione all'altra si passa dall'apertura nel muro, girando attorno al banco.
-function route(from, to) {
-  const shop = LAYOUT.divider.x;
-  const gate = [{ x: 3.5, z: 5 }, { x: 2.6, z: 0.5 }, { x: -0.6, z: 0.5 }];
-  const path = [];
-  if (from.z > 10) path.push({ x: LAYOUT.spawn.walkinX, z: 7 });
-  if (from.x > shop && to.x < shop) path.push(...gate);
-  if (from.x < shop && to.x > shop) path.push(...gate.reverse());
-  path.push({ ...to });
-  return path;
-}
-
 function goTo(I, stop) {
   I.stop = stop;
   I.stage = 'walk';
-  I.officers.forEach((n, i) => {
-    n.path = route(n.obj.position, STOPS[stop].at[i]);
-    n.i = 0;
-    n.stage = 'go';
-    n.there = false;
-  });
+  const { at, face } = STOPS[stop];
+  I.officers.forEach((n, i) => sendTo(n, [at[i]], () => { n.obj.rotation.y = face; }));
 }
 
+// Scendono dall'auto parcheggiata nel cortile.
 function makeOfficerNPC(i) {
-  const obj = M.makeOfficer();
-  const { walkinX, frontZ } = LAYOUT.spawn;
-  obj.position.set(walkinX + i * 0.8, 0, frontZ);
-  G.garage.add(obj);
-  const n = {
-    obj, isPerson: true, officer: true, there: false, phase: i,
-    path: [], i: 0, speed: 2.2, stage: 'go', timer: 0, waitTime: Infinity,
-    leavePath: [{ x: walkinX, z: 7 }, { x: walkinX, z: frontZ }],
-  };
-  n.onArrive = () => {
-    n.there = true;
-    obj.rotation.y = STOPS[S.inspection.stop].face;
-    M.setWalkPose(obj, 0, 0);
-    return false;
-  };
-  G.npcs.push(n);
-  return n;
+  const { x, z } = S.inspection.car.obj.position;
+  return addPerson(M.makeOfficer(), x - 0.9 + i * 1.5, z - 1.5, { speed: 2.4 });
 }
 
 // ---------- svolgimento ----------
@@ -112,9 +84,10 @@ function begin() {
   S.inspectedDay = S.day;
   S.inspection = {
     stage: 'warn', t: WARN, stop: null, stops: ['car', 'parts', 'cash'],
-    officers: [], coffee: false, notes: [], mistakes: 0, question: null,
+    officers: [], car: addCar(M.makeNpcCar(0x1b2747, { police: true })), coffee: false, notes: [], mistakes: 0, question: null,
     questions: ['cars', pick(S.today.lastPart ? ['sales', 'part'] : ['sales'])],
   };
+  carToStall(S.inspection.car, STALLS.find((s) => s.kind === 'vip'));
   G.cousin.visible = false;
   siren();
   fanta('*miao!!* Carabinieri!');
@@ -207,11 +180,8 @@ function finish() {
   for (const p of G.players) { p.menu = null; p.game = null; }
 
   I.stage = 'leave';
-  for (const n of I.officers) {
-    n.path = n.leavePath;
-    n.i = 0;
-    n.stage = 'leave';
-  }
+  const { x, z } = I.car.obj.position;
+  for (const n of I.officers) sendTo(n, [{ x, z: z - 1.5 }], () => true);
   showPaper(`Verbale di controllo n. ${S.inspections}`, [
     ...I.notes.map((x) => `${x.ok ? '✔' : '✘'} ${x.text}`),
     `Multa: ${paid} €`,
@@ -222,7 +192,7 @@ function finish() {
 export function updateInspection(dt) {
   const I = S.inspection;
   if (!I) {
-    if (S.suspicion >= INSPECTION_AT && S.inspectedDay !== S.day && !S.visit && !S.fire && S.t > 20 && S.t < DAY_LEN - 90) begin();
+    if (S.open && S.suspicion >= INSPECTION_AT && S.inspectedDay !== S.day && !S.visit && !S.fire && S.t > 20 && S.t < DAY_LEN - 90) begin();
     return;
   }
   I.t -= dt;
@@ -231,12 +201,12 @@ export function updateInspection(dt) {
     case 'warn':
       if (I.t <= 0) {
         I.officers = [makeOfficerNPC(0), makeOfficerNPC(1)];
-        toast('I carabinieri sono entrati dal negozio. Al banco potete offrire un caffè.');
+        toast('I carabinieri sono scesi dall’auto. Al banco potete offrire un caffè.');
         next();
       }
       break;
     case 'walk':
-      if (I.officers[0].there) {
+      if (I.officers[0].idle) {
         I.stage = I.stop === 'coffee' ? 'coffee' : 'look';
         I.t = I.stop === 'coffee' ? COFFEE : LOOK;
       }
@@ -255,6 +225,7 @@ export function updateInspection(dt) {
       break;
     case 'leave':
       if (!I.officers.some((n) => G.npcs.includes(n))) {
+        carAway(I.car);
         S.inspection = null;
         G.cousin.visible = true;
       }

@@ -88,13 +88,19 @@ export const S = {
   hunger: 40,
   custTimer: 12,
   walkTimer: 10,
-  customers: [],         // un'auto per ponte: { bay, npc, type, need, state, waited }
+  customers: [],         // auto da riparare: { npc, bay, type, need, state, waited }
+                         // state: 'arriving' | 'parked' | 'moving' (verso il ponte) | 'waiting' (sul ponte)
   race: null,
   driverHistory: new Set(),
   letters: 0,
   mainCounted: false,
   nightT: 0,
   subT: 0,
+  open: false,           // insegna accesa: la giornata è in corso
+  skip: false,           // tasto K delle prove
+  shopName: 'Officina Napoli',
+  orders: {},            // pezzi ordinati al PC, in arrivo con il furgone
+  van: null,             // furgone in viaggio (delivery.js)
   today: newToday(),     // giornata vera: auto consegnate, vendite, soldi riciclati, ultimo pezzo montato
   covered: false,        // telo sull'auto da corsa
   hatch: {},             // pezzi del mercato nero nella botola: 'turbo:1' -> quantità
@@ -108,15 +114,15 @@ export const S = {
   visit: null,           // visita del boss in corso
   fire: null,            // incendio in corso
   emergencyDay: 0,      // ultimo giorno in cui è stato usato il sussidio
-  shelves: LAYOUT.shelves.map((s) => ({ id: s.id, items: [], x: s.x, z: s.z, rot: s.rot, via: s.via, group: null, fallen: false })),
+  shelves: LAYOUT.shelves.map((s) => ({ id: s.id, items: [], x: s.x, z: s.z, rot: s.rot, group: null, fallen: false })),
 };
 
 // Riferimenti agli oggetti 3D e ai personaggi, impostati in main.js.
 export const G = {
-  scene: null, garage: null, city: null, board: null, mainCar: null, cover: null, cousin: null, fish: null, window: null, cat: null, smoke: null,
+  scene: null, garage: null, city: null, board: null, arch: null, sw: null, stock: null, mainCar: null, cover: null, cousin: null, fish: null, window: null, cat: null, smoke: null,
   players: [], npcs: [], modal: null,
   // Stato di Fanta (IA che gira nell'edificio).
-  fanta: { target: null, wait: 2, stuckT: 0, lastX: 0, lastZ: 0 },
+  fanta: { path: null, i: 0, wait: 2, stuckT: 0, lastX: 0, lastZ: 0 },
 };
 
 export const inv = (k) => S.inv[k] || 0;
@@ -198,11 +204,18 @@ function dynamicCircles(skip) {
     if (!n.isPerson || n === skip) continue;
     out.push({ x: n.obj.position.x, z: n.obj.position.z, r: 0.35, ref: n });
   }
+  // Auto nel cortile: tre cerchi in fila, così non ci si passa attraverso.
+  for (const n of G.npcs) {
+    if (!n.isCar || n === skip) continue;
+    const o = n.obj.position, h = n.obj.rotation.y;
+    for (const k of [-1.35, 0, 1.35]) out.push({ x: o.x - Math.sin(h) * k, z: o.z - Math.cos(h) * k, r: 0.9, ref: n });
+  }
   return out;
 }
 
-function pushStatic(pos, r) {
+function pushStatic(pos, r, person) {
   for (const b of OBST) {
+    if (b.players && person) continue;   // i confini con la strada valgono solo per i giocatori e Fanta
     const cx = clamp(pos.x, b.x0, b.x1);
     const cz = clamp(pos.z, b.z0, b.z1);
     const dx = pos.x - cx, dz = pos.z - cz;
@@ -225,15 +238,15 @@ function pushStatic(pos, r) {
   }
 }
 
-// Tiene 'pos' dentro l'edificio e fuori da muri, mobili, altri personaggi.
+// Tiene 'pos' dentro il locale (edifici e cortile) e fuori da muri, mobili, altri personaggi.
 export function resolve(pos, r, skip) {
   const B = LAYOUT.bounds;
-  // I clienti a piedi entrano ed escono dalla porta: per loro il limite non vale.
+  // I clienti a piedi arrivano dal marciapiede: per loro il limite non vale.
   if (!skip.isPerson) {
     pos.x = clamp(pos.x, B.minX, B.maxX);
     pos.z = clamp(pos.z, B.minZ, B.maxZ);
   }
-  pushStatic(pos, r);
+  pushStatic(pos, r, skip.isPerson);
   for (let it = 0; it < 2; it++) {
     for (const c of dynamicCircles(skip)) {
       const dx = pos.x - c.x, dz = pos.z - c.z;

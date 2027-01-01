@@ -79,8 +79,8 @@ export const UPGRADES = [
   { id: 'scaffale5', name: 'Quinto scaffale', text: 'in fondo al negozio', level: 3, wins: 0, price: 1000 },
   { id: 'capannone', name: 'Capannone', text: 'officina più grande, con il secondo ponte clienti', level: 3, wins: 1, price: 4000 },
   { id: 'ripiani', name: 'Terzo ripiano', text: '9 posti per scaffale invece di 6', level: 4, wins: 0, price: 3000 },
-  { id: 'sala', name: 'Seconda sala del negozio', text: 'con altri due scaffali', level: 5, wins: 3, price: 8000 },
+  { id: 'sala', name: 'Seconda sala del negozio', text: 'con altri due scaffali, al posto di 4 parcheggi', level: 5, wins: 3, price: 8000 },
   { id: 'ponte3', name: 'Terzo ponte clienti', text: 'nel capannone', level: 6, wins: 4, price: 10000, needs: 'capannone' },
   { id: 'scaffali89', name: 'Altri due scaffali', text: 'nella seconda sala', level: 7, wins: 5, price: 9000, needs: 'sala' },
-  { id: 'insegna', name: 'Insegna al neon', text: 'i clienti arrivano più spesso', level: 8, wins: 7, price: 15000 },
+  { id: 'insegna', name: 'Totem luminoso', text: 'sulla strada: i clienti arrivano più spesso', level: 8, wins: 7, price: 15000 },
 ];

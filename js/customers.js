@@ -1,77 +1,25 @@
-// Clienti: auto da riparare nel ponte clienti, acquirenti a piedi che prendono la merce dagli scaffali.
+// Clienti e giornata: auto da riparare, gente in negozio, apertura e chiusura con l'insegna.
 import * as M from './models.js';
 import { LAYOUT, shelfStand } from './world.js';
 import {
-  S, G, DAY_LEN, PARTS, TIER, CAR_COLORS, SHIRTS, SALE_RELIEF, XP_SALE, pick, toast, resolve, splitKey, productLabel, shopPrice,
+  S, G, DAY_LEN, PARTS, TIER, CAR_COLORS, SHIRTS, SALE_RELIEF, XP_SALE, pick, toast, fanta, splitKey, productLabel, shopPrice,
 } from './state.js';
 import { startNight } from './race.js';
 import { updateInspection } from './inspection.js';
-import { redrawShelf, sendCustomerAway } from './economy.js';
+import { redrawShelf } from './economy.js';
 import { level, openParts, tierOpen, has, addXp } from './progress.js';
 import { updateBoss, bossBusy, powerOut, stinks, walkinSlow, carSlow } from './boss.js';
+import { sendTo, addPerson, addCar, freeStall, carToBay, carToStall, carAway, sendCustomerAway } from './traffic.js';
+import { neonSwitch } from './audio.js';
 
-// Stadi: 'go' (segue il percorso) -> 'wait' (fermo) -> 'leave' (esce e viene rimosso).
-export function updateNPC(n, dt) {
-  if (n.stage === 'wait') {
-    n.timer -= dt;
-    if (n.timer <= 0) {
-      n.stage = 'leave';
-      n.path = n.leavePath;
-      n.i = 0;
-    }
-    return false;
-  }
-  if (n.i >= n.path.length) {
-    if (n.stage === 'leave') return true;
-    if (n.onArrive && n.onArrive(n)) return false; // ha impostato un nuovo percorso
-    n.stage = 'wait';
-    n.timer = n.waitTime;
-    return false;
-  }
-
-  const tgt = n.path[n.i];
-  const o = n.obj.position;
-  const dx = tgt.x - o.x, dz = tgt.z - o.z;
-  const d = Math.hypot(dx, dz);
-  // Secondi passati senza avvicinarsi alla meta (qualcuno sbarra la strada).
-  if (n.goal !== tgt || d < n.bestD - 0.05) {
-    n.goal = tgt;
-    n.bestD = d;
-    n.stuckT = 0;
-  } else {
-    n.stuckT += dt;
-  }
-  // Arrivato, oppure la meta è occupata da un altro e ci è accanto.
-  if (d < 0.12 || (n.isPerson && n.stuckT > 1 && d < 1.3)) {
-    if (tgt.act) tgt.act(n);
-    n.i++;
-    return false;
-  }
-  const st = Math.min(d, n.speed * dt);
-  let ux = dx / d, uz = dz / d;
-  // Strada sbarrata: prova ad aggirare l'ostacolo, un lato e poi l'altro.
-  if (n.isPerson && n.stuckT > 0.5) {
-    const a = Math.floor(n.stuckT / 1.5) % 2 ? -1.2 : 1.2;
-    const c = Math.cos(a), s = Math.sin(a);
-    [ux, uz] = [ux * c - uz * s, ux * s + uz * c];
-  }
-  o.x += ux * st;
-  o.z += uz * st;
-  n.obj.rotation.y = Math.atan2(-ux, -uz);
-
-  if (n.isPerson) {
-    n.phase += dt * 9;
-    M.setWalkPose(n.obj, n.phase, 1);
-    // Ultima risorsa: dopo 10 secondi passa comunque, così il negozio non si blocca mai.
-    if (n.stuckT < 10) resolve(o, 0.35, n);
-  }
-  return false;
-}
+const PATIENCE = 170;   // secondi di attesa, nel posto auto e poi di nuovo sul ponte
+const CAR_SHARE = 0.7;  // quanti di chi compra arrivano in auto, se c'è posto
 
 const custBays = () => LAYOUT.bays.filter((b) => b.id !== 'main');
 // Ponte clienti libero: nessuna auto sopra, né in arrivo o in uscita.
 const freeBay = () => custBays().find((b) => !G.npcs.some((n) => n.bay === b.id));
 
+// ---------- auto da riparare ----------
 // Qualità minima richiesta: crescendo arrivano clienti più esigenti. Solo qualità già sbloccate.
 function pickNeed(type) {
   const r = Math.random(), L = level();
@@ -80,124 +28,171 @@ function pickNeed(type) {
   return r < race + 0.4 ? 2 : 1;
 }
 
-function spawnCustomer(bay) {
-  const { carX } = LAYOUT.spawn;
-  const car = M.makeCar(pick(CAR_COLORS));
-  car.position.set(carX, 0, 13);
-  G.garage.add(car);
+function takeBay(c, b) {
+  c.bay = c.npc.bay = b.id;
+  c.state = 'moving';
+  carToBay(c.npc, b, () => { c.state = 'waiting'; c.waited = 0; });
+}
+
+// Va dritto su un ponte libero; se sono tutti occupati aspetta in un posto a lisca.
+function spawnCustomer() {
+  const queue = S.customers.some((c) => c.state === 'parked' || c.state === 'arriving');
+  const bay = queue ? null : freeBay();
+  const stall = bay ? null : freeStall('wait');
+  if (!bay && !stall) return;
   const type = pick(openParts());
   const need = pickNeed(type);
-  const npc = {
-    obj: car, bay: bay.id,
-    path: [{ x: carX, z: 4.6 }, { x: bay.x, z: 4.6 }, { x: bay.x, z: bay.z }],
-    leavePath: [{ x: bay.x, z: 4.6 }, { x: carX, z: 4.6 }, { x: carX, z: 13 }],
-    i: 0, speed: 4.5, stage: 'go', timer: 0, waitTime: Infinity, isPerson: false,
-  };
-  const c = { bay: bay.id, npc, type, need, state: 'arriving', waited: 0 };
-  npc.onArrive = () => {
-    if (S.customers.includes(c)) c.state = 'waiting';
-    return false;
-  };
+  const c = { npc: addCar(M.makeNpcCar(pick(CAR_COLORS))), bay: null, type, need, state: 'arriving', waited: 0 };
   S.customers.push(c);
-  G.npcs.push(npc);
+  if (bay) takeBay(c, bay);
+  else carToStall(c.npc, stall, () => { c.state = 'parked'; });
   toast(`Cliente in arrivo: ${PARTS[type].name}, qualità ${TIER[need - 1]}${need < 3 ? ' o meglio' : ''}.`);
 }
 
-// Acquirente: prende un oggetto dallo scaffale più vicino con merce, paga al banco.
+// ---------- chi compra in negozio ----------
+// Entra, prende un oggetto da uno scaffale, paga al banco e torna da dove è venuto.
 function spawnWalkin() {
   const shelves = S.shelves.filter((s) => s.items.length > 0);
   if (!shelves.length) return;
-  const sh = pick(shelves);
-  const { walkinX, frontZ } = LAYOUT.spawn;
-  const person = M.makePerson(pick(SHIRTS));
-  person.position.set(walkinX, 0, frontZ);
-  G.garage.add(person);
+  const shelf = pick(shelves);
+  const stall = Math.random() < CAR_SHARE ? freeStall('shop') : null;
+  if (!stall) {
+    const x = Math.random() < 0.7 ? -34 : 40;
+    return shop(addPerson(M.makePerson(pick(SHIRTS)), x, 15.5), shelf, { x, z: 15.5 });
+  }
+  const car = addCar(M.makeNpcCar(pick(CAR_COLORS)), { shopper: true });
+  carToStall(car, stall, () => {
+    const door = { x: stall.x - 1.4, z: stall.z };
+    shop(addPerson(M.makePerson(pick(SHIRTS)), door.x, door.z), shelf, door, car);
+  });
+}
 
-  const stand = shelfStand(sh);
-  const counter = { x: 7, z: 4.6 };
-  const entry = { x: walkinX, z: 7 };
-  const sniff = { ...entry, act: (n) => fleeIfStinks(n) };
-  const exitPath = [{ x: 7, z: 4.6 }, entry, { x: walkinX, z: frontZ }];
-  const npc = {
-    obj: person,
-    shelf: sh,
-    carry: null,
-    path: [sniff, ...sh.via, { ...stand, act: (n) => takeFromShelf(n) }, ...[...sh.via].reverse(), counter],
-    leavePath: exitPath,
-    i: 0, speed: 2.4, stage: 'go', timer: 0, waitTime: 0, isPerson: true, phase: 0,
-  };
-  npc.onArrive = (n) => {
-    if (n.carry) {
-      const [id, tier] = splitKey(n.carry), price = shopPrice(id, tier);
-      S.money += price;
-      S.today.sales++;
-      S.suspicion = Math.max(0, S.suspicion - SALE_RELIEF);
-      toast(`Venduto: ${productLabel(id, tier)} (+${price} €)`);
-      addXp(XP_SALE);
-      n.carry = null;
-    }
-    n.stage = 'leave';
-    n.path = n.leavePath;
-    n.i = 0;
+function shop(n, shelf, home, car = null) {
+  n.shopper = true;
+  n.home = home;
+  n.car = car;
+  n.carry = null;
+  sendTo(n, [
+    { ...LAYOUT.shopDoor, act: fleeIfStinks },
+    { ...shelfStand(shelf), act: () => takeFromShelf(n, shelf) },
+    { ...LAYOUT.counterStand, act: payAtCounter },
+  ], goHome);
+}
+
+// Torna alla propria auto, o al marciapiede, e sparisce.
+function goHome(n) {
+  sendTo(n, [n.home], () => {
+    if (n.car) carAway(n.car);
     return true;
-  };
-  G.npcs.push(npc);
+  });
 }
 
 // Il pesce del boss: chi entra sente la puzza e gira i tacchi.
 function fleeIfStinks(n) {
   if (!stinks()) return;
-  const { walkinX, frontZ } = LAYOUT.spawn;
-  n.stage = 'leave';
-  n.path = [{ x: walkinX, z: frontZ }];
-  n.i = -1;   // updateNPC passa subito al punto successivo
+  goHome(n);
   toast('Un cliente scappa: in negozio c’è puzza di pesce.');
 }
 
-function takeFromShelf(n) {
-  const sh = n.shelf;
-  if (sh.items.length) {
-    n.carry = sh.items.pop();
-    redrawShelf(sh);
-  }
+function takeFromShelf(n, sh) {
+  if (!sh.items.length) return;
+  n.carry = sh.items.pop();
+  redrawShelf(sh);
 }
 
-// Rimuove dal mondo le sagome che hanno finito il percorso.
-export function tickNPCs(dt) {
-  G.npcs = G.npcs.filter((n) => {
-    const done = updateNPC(n, dt);
-    if (done) G.garage.remove(n.obj);
-    return !done;
-  });
+function payAtCounter(n) {
+  if (!n.carry) return;
+  const [id, tier] = splitKey(n.carry), price = shopPrice(id, tier);
+  n.carry = null;
+  S.money += price;
+  S.today.sales++;
+  S.suspicion = Math.max(0, S.suspicion - SALE_RELIEF);
+  toast(`Venduto: ${productLabel(id, tier)} (+${price} €)`);
+  addXp(XP_SALE);
+}
+
+// ---------- apertura e chiusura ----------
+export function openShop() {
+  if (S.open || S.phase !== 'day') return;
+  S.open = true;
+  S.custTimer = 2;
+  S.walkTimer = 6;
+  neonSwitch(true);
+  toast(powerOut() ? 'Manca la corrente: si apre lo stesso, con l’insegna al buio.' : `${S.shopName} è aperto!`);
+  fanta('*miao!* (si lavora)');
+}
+
+// Perché adesso non si può chiudere, oppure ''.
+export function whyOpen() {
+  if (S.fire) return 'prima si spegne l’incendio';
+  if (S.inspection) return 'ci sono i carabinieri';
+  if (bossBusy()) return 'oggi passa il boss';
+  return '';
+}
+
+// Insegna spenta: i clienti se ne vanno e comincia la notte.
+export function closeShop() {
+  if (S.phase !== 'day' || whyOpen()) return;
+  S.open = false;
+  S.skip = false;
+  neonSwitch(false);
+  for (const c of [...S.customers]) sendCustomerAway(c);
+  for (const n of [...G.npcs]) {
+    if (!n.shopper) continue;
+    if (n.isPerson) goHome(n);
+    else if (!G.npcs.some((p) => p.car === n)) carAway(n);
+  }
+  startNight();
+}
+
+// Riga in alto quando l'insegna aspetta qualcuno.
+export function signAlert() {
+  if (S.phase !== 'day') return '';
+  if (!S.open) return 'Siete chiusi: accendete l’insegna sotto l’arco per cominciare la giornata.';
+  if (S.t >= DAY_LEN) return 'Sono le 20: spegnete l’insegna per chiudere e passare alla notte.';
+  return '';
 }
 
 export function updateDay(dt) {
-  S.t += dt;
-  const neon = has('insegna') ? 1.25 : 1;
-  S.custTimer -= dt;
-  if (S.custTimer <= 0) {
-    const bay = freeBay();
-    if (bay && !powerOut() && !S.fire) spawnCustomer(bay);
-    // Più ponti, più auto.
-    S.custTimer = ((45 + Math.random() * 35) * carSlow()) / (1 + 0.6 * (custBays().length - 1)) / neon;
+  if (S.open) {
+    S.t = Math.min(DAY_LEN, S.t + dt);
+    if (S.t < DAY_LEN && !S.fire) arrivals(dt);
   }
-  S.walkTimer -= dt;
-  if (S.walkTimer <= 0) {
-    // Più scaffali, più gente in negozio.
-    const extra = S.shelves.length - 3;
-    if (G.npcs.filter((n) => n.shelf).length < 2 + Math.floor(extra / 2) && !S.fire) spawnWalkin();
-    S.walkTimer = ((20 + Math.random() * 14) * walkinSlow()) / (1 + 0.1 * extra) / neon;
-  }
+  const b = freeBay();
+  const next = b && S.customers.find((c) => c.state === 'parked');
+  if (next) takeBay(next, b);
   for (const c of [...S.customers]) {
-    if (c.state !== 'waiting') continue;
+    if (c.state !== 'waiting' && c.state !== 'parked') continue;
     c.waited += dt;
-    if (c.waited > 170) {
+    if (c.waited > PATIENCE) {
       sendCustomerAway(c);
       toast('Il cliente si stanca di aspettare e se ne va.');
     }
   }
   updateInspection(dt);
   updateBoss(dt);
-  // La notte aspetta che carabinieri e boss se ne siano andati.
-  if (S.t >= DAY_LEN && !S.inspection && !bossBusy()) startNight();
+  // Tasto K delle prove: chiude appena si può.
+  if (S.skip) {
+    if (!S.open) openShop();
+    S.t = DAY_LEN;
+    closeShop();
+  }
+}
+
+function arrivals(dt) {
+  const totem = has('insegna') ? 1.25 : 1;
+  S.custTimer -= dt;
+  if (S.custTimer <= 0) {
+    if (!powerOut()) spawnCustomer();
+    // Più ponti, più auto.
+    S.custTimer = ((45 + Math.random() * 35) * carSlow()) / (1 + 0.6 * (custBays().length - 1)) / totem;
+  }
+  S.walkTimer -= dt;
+  if (S.walkTimer <= 0) {
+    // Più scaffali, più gente in negozio. Un'auto e chi la guida contano per uno.
+    const extra = S.shelves.length - 3;
+    const inside = G.npcs.filter((n) => n.shopper && (n.isPerson || !G.npcs.some((p) => p.car === n))).length;
+    if (inside < 3 + Math.floor(extra / 2)) spawnWalkin();
+    S.walkTimer = ((20 + Math.random() * 14) * walkinSlow()) / (1 + 0.1 * extra) / totem;
+  }
 }

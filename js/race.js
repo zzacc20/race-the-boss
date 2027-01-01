@@ -6,7 +6,9 @@ import {
   S, G, LAPS, N, CUSTOM, CUSTOM_LABEL,
   carPerf, drive, nearest, shortestDiff, wrapN, toast, fanta, mainReady, pick, newToday,
 } from './state.js';
-import { LAYOUT, playerStart } from './world.js';
+import { LAYOUT, playerStart, START_HEADING } from './world.js';
+import { clearNPCs } from './traffic.js';
+import { deliver } from './delivery.js';
 import { resetFanta } from './fanta.js';
 import { saveGame } from './save.js';
 import { needsPad } from './pad.js';
@@ -376,17 +378,21 @@ export function endNight() {
     p.mesh.visible = true;
     const s = playerStart(p.index);
     p.mesh.position.set(s.x, 0, s.z);
+    p.heading = START_HEADING;
   }
+  // Il cortile si svuota e quello che era in viaggio arriva durante la notte.
+  clearNPCs();
+  S.van = null;
+  deliver();
   S.race = null;
   S.phase = 'day';
   S.t = 0;
   S.day++;
   S.today = newToday();
-  S.custTimer = 5;
   // Passo del boss: si salva dopo, così ricaricare la pagina non lo evita. A partita persa non si salva.
   if (newDayBoss()) return;
   const saved = saveGame();
-  toast(`Giorno ${S.day}. Si riapre l’officina. ${saved ? 'Partita salvata.' : 'Salvataggio non riuscito: il browser lo blocca.'}`);
+  toast(`Giorno ${S.day}. Accendete l’insegna per aprire. ${saved ? 'Partita salvata.' : 'Salvataggio non riuscito: il browser lo blocca.'}`);
 }
 
 export function drawMini(c, R) {

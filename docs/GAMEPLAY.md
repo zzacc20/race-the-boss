@@ -8,6 +8,23 @@ Keep the shop open, improve your one race car, and have enough clean money ready
 
 You start with 500 €. All players share the money, the stock and the car.
 
+## The site
+
+You choose the shop's name on the start screen. It lights up in neon on the arch over the main entrance.
+
+| Place | What is there |
+| --- | --- |
+| Garage | The lifts, both PCs, Fanta's bowl |
+| Shop | Shelves, counter, safe |
+| Passage | Joins the garage, the shop and the storeroom |
+| Storeroom | Your stock, and the floor hatch |
+| Unloading area | Where the delivery van stops |
+| Courtyard | Parking, the arch and its switch |
+
+You can walk anywhere on the site, but not onto the road.
+
+**Parking.** Five angled spaces are for cars waiting for a lift. Seven are for shop customers, and one is reserved for visitors you would rather not have.
+
 ## Growing the garage
 
 Three things move the game forward: the garage's level, race wins and clean money.
@@ -35,24 +52,29 @@ Three things move the game forward: the garage's level, race wins and clean mone
 | Fifth shelf | 3 | 0 | 1000 € | One more shelf |
 | Garage hall | 3 | 1 | 4000 € | A larger garage with a second customer lift |
 | Third tier | 4 | 0 | 3000 € | Nine items per shelf instead of six |
-| Second shop room | 5 | 3 | 8000 € | A larger shop with two more shelves |
+| Second shop room | 5 | 3 | 8000 € | A larger shop with two more shelves; it replaces four parking spaces |
 | Third customer lift | 6 | 4 | 10000 € | Needs the garage hall |
 | Two more shelves | 7 | 5 | 9000 € | Needs the second shop room |
-| Neon sign | 8 | 7 | 15000 € | Customers arrive 25% more often |
+| Light totem | 8 | 7 | 15000 € | Customers arrive 25% more often |
 
 More lifts bring more cars, and more shelves bring more walk-in customers.
 
 ## The day
 
-A day lasts 12 minutes of real time, from 8:00 to 20:00 on the game clock. Night waits until any inspection, boss visit or fire is over.
+The switch next to the arch starts and ends the working day.
+
+- **Sign off in the morning:** the clock is stopped and nobody arrives. You can still shop, fit parts and fill the shelves.
+- **Sign on:** the shop is open and the clock runs. A full day lasts 12 minutes of real time, from 8:00 to 20:00 on the game clock.
+- **After 20:00:** no more customers arrive, and the game waits for you to turn the sign off.
+- **Sign off again:** the day ends, unrepaired cars leave and the night begins. You can do this early, but not during an inspection, a boss visit or a fire.
 
 ### Repairing customers' cars
 
-1. A car arrives on a customer lift, and a message says which part it needs and the lowest quality the customer accepts.
-2. Buy that part on the PC (*mercato normale*). Parts a waiting car needs and you do not have are listed first.
+1. A message says which part the arriving car needs and the lowest quality the customer accepts. The car drives to a free lift, or parks and waits for one.
+2. Buy that part on the PC (*mercato normale*). Parts a waiting car needs and you do not have are listed first. A van delivers orders in about 20 seconds, and you can use them as soon as it unloads.
 3. Fit it at the lift to get paid.
 
-Customers leave after waiting 170 seconds. As the garage grows, they ask for better quality.
+Customers leave after waiting 170 seconds in the car park, or another 170 on the lift. As the garage grows, they ask for better quality.
 
 Pay depends on the quality you fit: 120 € for *pezzotto*, 200 € for *originale* and 380 € for *da corsa*. It rises by 10% for each level of the part above the first, and by 2% for each car you have repaired, up to 80%.
 
@@ -89,7 +111,7 @@ Every part and every shop product comes in three qualities.
 
 ### Running the shop
 
-Buy goods on the PC and put them on the shelves. Each shelf holds six items, or nine with the third tier. Walk-in customers pick an item and pay at the counter. The coloured tag shows the quality: grey, blue or gold.
+Buy goods on the PC and put them on the shelves. Each shelf holds six items, or nine with the third tier. Shop customers arrive by car or on foot, pick an item and pay at the counter. The coloured tag shows the quality: grey, blue or gold.
 
 Each cell shows what you pay and what the customer pays.
 
@@ -124,7 +146,7 @@ If you have less than 30 €, the PC offers a 100 € emergency grant once a day
 
 The car can race once it has an engine, brakes, shock absorbers and an exhaust. It already has *pezzotto* brakes, so the cheapest way to get ready costs 120 €. The other parts are optional and make it faster or easier to drive.
 
-The cousin sells custom parts on the second PC (*mercato nero*). He only takes dirty money.
+The cousin sells custom parts on the second PC (*mercato nero*). He only takes dirty money and hands the parts over at once.
 
 | Custom part | Price | Effect |
 | --- | --- | --- |
@@ -182,7 +204,7 @@ Each shop sale lowers suspicion by 0.5%.
 
 ## Inspections
 
-At 40% suspicion the Carabinieri come, at most once a day. You get 45 seconds of warning.
+At 40% suspicion the Carabinieri come, at most once a day. You get 45 seconds of warning, and you can see their car pull into the courtyard.
 
 | Evidence | Where to hide it | If they see it |
 | --- | --- | --- |
@@ -207,7 +229,7 @@ If you refuse or run out of time, the amount becomes a debt. From the next day, 
 | 1 | A phone call that names your family | Nothing |
 | 2 | A fish on the counter scares customers away | Feed it to Fanta; the smell lasts 2 more minutes |
 | 3 | Two "customers" stare at people all day | Wait a day |
-| 4 | Flat tyres on every car | Pump them up at the lift, or there is no race |
+| 4 | Flat tyres on the race car | Pump them up at the lift, or there is no race |
 | 5 | Broken shop window, fewer walk-in customers | Repair it for 150 € |
 | 6 | Shelves knocked over, goods lost | Stand them up again |
 | 7 | No power: the PC and the lifts stop working | Wait a day |
@@ -239,6 +261,9 @@ If he returns while you still owe him, he asks for the debt plus the new payment
 | Banco | Shop counter |
 | Scaffale | Shelf |
 | Ponte | Car lift |
+| Insegna | Sign |
+| Magazzino / Zona scarico | Storeroom / Unloading area |
+| Aperto / Chiuso | Open / Closed |
 | Monta | Fit (a part) |
 | Soldi sporchi / puliti | Dirty / clean money |
 | Ricicla | Launder |
