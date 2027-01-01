@@ -7,7 +7,7 @@ Fonte: pagina Notion privata "Videogioco officina a Napoli". Le scelte in quella
 
 ## Le basi
 - Ambientazione: Napoli.
-- Giocatori: coop fino a 4, anche in split screen. Prima versione: 1 o 2 giocatori in split screen.
+- Giocatori: coop fino a 4, anche in split screen. Il prototipo ha lo split screen da 1 a 4: due metà in 2, griglia due per due in 3 e 4 (in 3 l'ultimo riquadro mostra l'officina dall'alto).
 - Stile: cartone animato, simile a Roadside Research (grafica, negozio, ispezioni). Modelli 3D originali, nessun asset di marchi.
 - Riferimento per l'officina: Car Mechanic Simulator.
 - Centro del gioco: una sola auto, che tutti i giocatori migliorano insieme.
@@ -84,7 +84,7 @@ Fonte: pagina Notion privata "Videogioco officina a Napoli". Le scelte in quella
 ## Prima persona e Fanta
 - In officina ogni giocatore vede con gli occhi del suo personaggio.
 - Giocatore 1: mouse per guardare, WASD per muoversi (A/D passi laterali). Giocatore 2: frecce, con sinistra/destra che girano la visuale, perché il mouse è uno solo.
-- Pad per tutti i giocatori (`js/pad.js`), in aggiunta a tastiera e mouse: il primo pad attivato va all'ultimo giocatore.
+- Pad per tutti i giocatori (`js/pad.js`), in aggiunta a tastiera e mouse. I giocatori 3 e 4 hanno solo il pad: lo ricevono per primi, poi il 2 e infine l'1. Chi è senza comandi non viene scelto per guidare.
 - Menu e lettera si usano con mouse, tastiera e pad: ogni nuovo menu o minigioco deve funzionare con tutti e tre (`js/mouse.js`, `js/pad.js`).
 - In gara la telecamera è dietro l'auto.
 - Giocatori, clienti a piedi e Fanta hanno collisioni vere: non si attraversano tra loro né con mobili e muri.

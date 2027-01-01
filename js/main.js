@@ -10,12 +10,13 @@ import { readSave, applySave } from './save.js';
 import { updateDay, tickNPCs } from './customers.js';
 import { updateFanta } from './fanta.js';
 import { lockMouse, syncMouse, bindMenuMouse, MAX_PITCH } from './mouse.js';
-import { pollPads, padMove, padLook, padValue, padPressed, padStatus, buttonName } from './pad.js';
+import { needsPad, pollPads, padMove, padLook, padValue, padPressed, padStatus, buttonName } from './pad.js';
 
 // ---------- tasti ----------
 const KEYMAP = [
   { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', interact: 'KeyE', trick: 'Space', horn: 'KeyF' },
   { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', interact: 'Enter', trick: 'ControlRight', horn: 'ShiftRight' },
+  {}, {}, // giocatori 3 e 4: solo pad
 ];
 const PREVENT = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ControlRight']);
 const down = new Set();
@@ -85,8 +86,7 @@ function init() {
   topEl = document.getElementById('top');
 
   addEventListener('resize', () => renderer.setSize(innerWidth, innerHeight, false));
-  document.getElementById('b1').onclick = () => start(1);
-  document.getElementById('b2').onclick = () => start(2);
+  for (const n of [1, 2, 3, 4]) document.getElementById('b' + n).onclick = () => start(n);
   document.getElementById('bnew').onclick = () => { newGame = !newGame; showSaveChoice(); };
   showSaveChoice();
   requestAnimationFrame(frame);
@@ -107,20 +107,13 @@ function start(n) {
   ensureAudio();
   document.getElementById('start').style.display = 'none';
   for (let i = 0; i < n; i++) {
-    G.players.push(makePlayer(i));
+    G.players.push(makePlayer(i, n));
     bindMenuMouse(G.players[i]);
   }
   lockMouse();
-  const h0 = document.getElementById('hud0');
-  const h1 = document.getElementById('hud1');
-  if (n === 1) {
-    h0.className = 'hud full';
-    h1.style.display = 'none';
-  } else {
-    h0.className = 'hud left';
-    h1.className = 'hud right';
-    h1.style.display = 'block';
-  }
+  document.body.classList.toggle('split', n > 1);
+  document.body.classList.toggle('quad', n > 2);
+  document.getElementById('spare').hidden = n !== 3;
   started = true;
   if (saved && !newGame) {
     applySave(saved);
@@ -133,11 +126,30 @@ function start(n) {
   fanta('*miao* Si comincia.');
 }
 
-function makePlayer(i) {
-  const mesh = M.makePerson(i === 0 ? 0x2f6fd1 : 0xd94f70, { hair: i === 0 ? 0x3a2412 : 0x151515 });
-  mesh.position.set(-4 + 2 * i, 0, 7);
+const SHIRT = [0x2f6fd1, 0xd94f70, 0x2fa866, 0xf0a020];
+const HAIR = [0x3a2412, 0x151515, 0xa8481c, 0xd9b45a];
+
+// Posizione dell'HUD (classi CSS) secondo quanti si gioca.
+function hudClass(i, n) {
+  if (n === 1) return 'hud full';
+  const side = i % 2 ? 'right' : 'left';
+  return n === 2 ? `hud ${side}` : `hud ${side} ${i < 2 ? 'upper' : 'lower'}`;
+}
+
+function makePlayer(i, n) {
+  const mesh = M.makePerson(SHIRT[i], { hair: HAIR[i] });
+  const at = W.playerStart(i);
+  mesh.position.set(at.x, 0, at.z);
   G.garage.add(mesh);
-  const hud = document.getElementById('hud' + i);
+  const hud = document.getElementById('hudtpl').content.firstElementChild.cloneNode(true);
+  hud.id = 'hud' + i;
+  hud.className = hudClass(i, n);
+  document.getElementById('huds').append(hud);
+  if (n > 2) {
+    const who = hud.querySelector('.who');
+    who.textContent = `Giocatore ${i + 1}`;
+    who.style.background = `#${SHIRT[i].toString(16).padStart(6, '0')}`;
+  }
   const mini = hud.querySelector('canvas.mini');
   return {
     index: i,
@@ -272,7 +284,9 @@ function hudFrame(p, dt) {
   renderMenu(p);
 
   let prompt = '';
-  if (!p.driving && !p.menu && !G.modal) {
+  if (needsPad(p)) {
+    prompt = 'Collega un pad e premi un tasto';
+  } else if (!p.driving && !p.menu && !G.modal) {
     const s = nearestSpot(p);
     if (s) prompt = `[${buttonName(p, 'interact')}] ${spotLabel(s)}`;
   }
@@ -337,33 +351,39 @@ function topBar() {
   }
 }
 
-// ---------- disegno (una o due viste) ----------
+// ---------- disegno (da una a quattro viste) ----------
+// Riquadro i: in 1 tutto lo schermo, in 2 due metà affiancate, in 3 e 4 una griglia due per due.
+function drawView(cam, i, cols, rows) {
+  const col = i % cols, row = Math.floor(i / cols);
+  const x0 = Math.round((innerWidth * col) / cols), x1 = Math.round((innerWidth * (col + 1)) / cols);
+  const y0 = Math.round((innerHeight * row) / rows), y1 = Math.round((innerHeight * (row + 1)) / rows);
+  const w = x1 - x0, h = y1 - y0;
+  renderer.setViewport(x0, innerHeight - y1, w, h);   // Three.js conta dal basso
+  renderer.setScissor(x0, innerHeight - y1, w, h);
+  cam.aspect = w / h;
+  cam.updateProjectionMatrix();
+  renderer.render(scene, cam);
+}
+
 // Nella propria vista il giocatore non si vede (è la sua testa).
 function renderAll() {
-  const Wd = innerWidth, Ht = innerHeight;
-  if (!G.players.length) {
-    overview.aspect = Wd / Ht;
-    overview.updateProjectionMatrix();
+  const n = G.players.length;
+  const cols = n > 1 ? 2 : 1, rows = n > 2 ? 2 : 1;
+  for (const p of G.players) {
+    // Officina e città sono lontane tra loro: ogni vista disegna solo quella in cui si trova.
+    G.city.group.visible = p.driving;
+    G.garage.visible = !p.driving;
+    if (!p.driving) p.mesh.visible = false;
+    drawView(p.cam, p.index, cols, rows);
+    if (!p.driving) p.mesh.visible = true;
+  }
+  G.garage.visible = true;
+  G.city.group.visible = false;
+  // L'officina dall'alto: schermata iniziale, e quarto riquadro quando si gioca in 3.
+  if (n === 0 || n === 3) {
     overview.position.set(0, 22, 24);
     overview.lookAt(0, 0, 0);
-    renderer.setViewport(0, 0, Wd, Ht);
-    renderer.setScissor(0, 0, Wd, Ht);
-    renderer.render(scene, overview);
-    return;
-  }
-  const views = G.players.length === 1
-    ? [[G.players[0], 0, Wd]]
-    : [[G.players[0], 0, Wd / 2], [G.players[1], Wd / 2, Wd / 2]];
-  for (const [p, x, w] of views) {
-    const X = Math.floor(x), Wi = Math.floor(w);
-    renderer.setViewport(X, 0, Wi, Ht);
-    renderer.setScissor(X, 0, Wi, Ht);
-    p.cam.aspect = Wi / Ht;
-    p.cam.updateProjectionMatrix();
-    const hide = !p.driving;
-    if (hide) p.mesh.visible = false;
-    renderer.render(scene, p.cam);
-    if (hide) p.mesh.visible = true;
+    drawView(overview, n, cols, rows);
   }
 }
 
@@ -389,6 +409,5 @@ function frame(now) {
 }
 
 // Debug: accesso allo stato dalla console del browser (window.__officina).
-window.__officina = { S, G };
-
 init();
+window.__officina = { S, G, renderer };

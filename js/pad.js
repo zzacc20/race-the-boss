@@ -1,6 +1,6 @@
 // Gamepad (Xbox, PlayStation e compatibili), accanto a tastiera e mouse.
-// Un pad entra in gioco alla prima pressione di un tasto: va all'ultimo giocatore che non ne ha uno,
-// così in due il primo pad è del giocatore 2 e il giocatore 1 può restare su mouse e tastiera.
+// Un pad entra in gioco alla prima pressione di un tasto. Va prima ai giocatori 3 e 4, che non hanno
+// tasti sulla tastiera, poi al 2 e per ultimo all'1, che ha già mouse e WASD.
 import { G, toast } from './state.js';
 
 const DEAD = 0.18;                                        // zona morta delle levette
@@ -10,6 +10,11 @@ const NAMES = {
   ps: { interact: '✕', cancel: '○' },
 };
 const REPEAT_FIRST = 0.35, REPEAT_NEXT = 0.1;             // scorrimento dei menu tenendo premuto
+
+const PAD_ORDER = [2, 3, 1, 0];                           // indici dei giocatori
+
+// I giocatori 3 e 4 possono giocare solo con il pad.
+export const needsPad = (p) => p.index >= 2 && !p.pad;
 
 const joined = [];   // indici dei pad attivati, in ordine di pressione
 
@@ -46,12 +51,14 @@ export function pollPads(dt) {
     if (p) {
       p.pad = null;
       p.usingPad = false;
+      p.menu = null;
       toast(`Pad del ${p.name.toLowerCase()} scollegato.`);
     }
   }
 
-  for (const p of [...G.players].reverse()) {
-    if (p.pad) continue;
+  for (const k of PAD_ORDER) {
+    const p = G.players[k];
+    if (!p || p.pad) continue;
     const i = joined.find((j) => !G.players.some((q) => q.pad && q.pad.index === j));
     if (i === undefined) break;
     const gp = list.find((g) => g.index === i);
@@ -116,8 +123,7 @@ export function buttonName(p, action) {
 
 // Riga sullo stato dei pad nella schermata iniziale.
 export function padStatus() {
-  if (!joined.length) return 'Pad: collegalo e premi un tasto per attivarlo.';
-  return joined.length === 1
-    ? 'Pad attivo: 1. In due è del giocatore 2.'
-    : `Pad attivi: ${joined.length}. In due il primo è del giocatore 2, il secondo del giocatore 1.`;
+  const n = joined.length;
+  const need = 'In 3 ne serve almeno 1, in 4 almeno 2.';
+  return n ? `Pad attivi: ${n}. ${need}` : `Pad: collegalo e premi un tasto per attivarlo. ${need}`;
 }

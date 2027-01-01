@@ -6,9 +6,12 @@ import {
   S, G, LAPS, N, CUSTOM, CUSTOM_LABEL,
   carPerf, drive, nearest, shortestDiff, wrapN, toast, fanta, mainReady, pick,
 } from './state.js';
-import { LAYOUT } from './world.js';
+import { LAYOUT, playerStart } from './world.js';
 import { resetFanta } from './fanta.js';
 import { saveGame } from './save.js';
+import { needsPad } from './pad.js';
+
+const NO_PAD_WAIT = 30;   // secondi
 
 const modalEl = () => document.getElementById('modal');
 
@@ -20,11 +23,13 @@ export function startNight() {
   S.phase = 'night';
   S.nightT = 0;
   for (const p of G.players) { p.menu = null; }
-  let pool = G.players.filter((p) => !S.driverHistory.has(p.index));
-  if (!pool.length) { S.driverHistory.clear(); pool = G.players.slice(); }
+  // Può guidare solo chi ha dei comandi: ai giocatori 3 e 4 serve il pad.
+  const able = G.players.filter((p) => !needsPad(p));
+  let pool = able.filter((p) => !S.driverHistory.has(p.index));
+  if (!pool.length) { S.driverHistory.clear(); pool = able; }
   const driver = pick(pool);
-  S.driverHistory.add(driver.index);
   if (mainReady()) {
+    S.driverHistory.add(driver.index);
     toast(`Notte. Stanotte guida ${driver.name}.`);
     beginRace(driver);
   } else {
@@ -52,6 +57,7 @@ function beginRace(driver) {
     trickCD: 0,
     smokeT: 0,
     resultT: 0,
+    noPadT: 0,
   };
   R.rivalMesh = M.makeCar(0x2ecc71);
   G.scene.add(R.rivalMesh);
@@ -289,6 +295,16 @@ export function updateNight(dt) {
     if (S.nightT > 8) endNight();
     return;
   }
+  // Pad del pilota scollegato: la gara aspetta, e dopo 30 secondi si annulla senza perdite.
+  if (R.state === 'run' && needsPad(R.driver)) {
+    R.noPadT += dt;
+    if (R.noPadT > NO_PAD_WAIT) {
+      toast('Gara annullata: il pilota è senza pad.');
+      endNight();
+    }
+    return;
+  }
+  R.noPadT = 0;
   R.t += dt;
   if (R.trickCD > 0) R.trickCD -= dt;
   if (R.smokeT > 0) {
@@ -327,7 +343,8 @@ export function endNight() {
   for (const p of G.players) {
     p.driving = false;
     p.mesh.visible = true;
-    p.mesh.position.set(-4 + 2 * p.index, 0, 7);
+    const s = playerStart(p.index);
+    p.mesh.position.set(s.x, 0, s.z);
   }
   S.race = null;
   S.phase = 'day';

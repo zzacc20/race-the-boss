@@ -38,6 +38,13 @@ export const LAYOUT = {
   spawn: { carX: -6, walkinX: 6, frontZ: 12.5 },
 };
 
+// Dove comincia la giornata ogni giocatore: due file da due vicino alla porta dell'officina,
+// sfalsate così chi sta dietro non ha davanti la schiena di un compagno.
+export function playerStart(i) {
+  const row = Math.floor(i / 2);
+  return { x: -4 + 2 * (i % 2) - row, z: 7 + 1.8 * row };
+}
+
 // Punto davanti a uno scaffale, dove ci si mette per interagire.
 export function shelfStand(s) {
   const fx = Math.sin(s.rot), fz = Math.cos(s.rot);
