@@ -1,7 +1,7 @@
-# Race the Boss — regole di gioco
+# Cat'ch the Boss — regole di gioco
 
-Gioco online: https://zzacc20.github.io/race-the-boss/ (GitHub Pages: si aggiorna da solo a ogni push su `main`).
-Il gioco si chiamava "Officina Napoli": il vecchio nome resta solo nelle chiavi di `localStorage`, per non perdere i salvataggi, e nella cartella sul PC. Il vecchio indirizzo `/officina-napoli/` non funziona più.
+Gioco online: https://zzacc20.github.io/catch-the-boss/ (GitHub Pages: si aggiorna da solo a ogni push su `main`).
+Il gioco si chiamava "Officina Napoli" e poi "Race the Boss". "Officina Napoli" resta solo nelle chiavi di `localStorage`, per non perdere i salvataggi, e nella cartella sul PC. I vecchi indirizzi `/officina-napoli/` e `/race-the-boss/` non funzionano più.
 Il repository è pubblico: niente dati personali, link privati o password nei file e nei commit.
 
 Fonte: pagina Notion privata "Videogioco officina a Napoli". Le scelte in quella pagina sono confermate. Questo file ne è la copia di lavoro: se cambia qualcosa, aggiornare entrambi.
@@ -193,7 +193,7 @@ Fonte: pagina Notion privata "Videogioco officina a Napoli". Le scelte in quella
 - Partite di prova (dati in `TESTS`, `js/save.js`), con salvataggi separati e K attivo: `?prova=boss` parte dal giorno 14 alle 17:00; `?prova=crescita` parte al livello 7 con 7 vittorie, 60000 € e un'auto adatta a quel rivale, per provare ampliamenti e gare. Se si aggiungono dati al salvataggio, controllare che partano ancora.
 
 ## Struttura del prototipo (v1)
-- `icon.svg`, `icon.png`: icona (cappello da boss con fascia a scacchi). Il PNG è l'SVG a 512 px: se cambia uno, rifare l'altro.
+- `icon.svg`, `icon.png`: icona (boss grasso in poltrona che accarezza il gatto sulle gambe, ispirato al calendario). Il PNG è l'SVG a 512 px: se cambia uno, rifare l'altro.
 - `README.md`, `docs/`: documentazione in inglese. Se cambiano regole, cifre o file, aggiornarla.
 - `index.html`: pagina, CSS, HUD, menu di avvio. Three.js 0.160 da CDN (unpkg), nessuna installazione.
 - `js/main.js`: avvio, input, prima persona, split screen, HUD, telecamere, ciclo principale.

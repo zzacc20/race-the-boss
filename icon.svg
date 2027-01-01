@@ -1,16 +1,69 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Race the Boss">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Cat'ch the Boss">
   <defs>
-    <pattern id="flag" x="130" y="246" width="72" height="72" patternUnits="userSpaceOnUse">
-      <rect width="72" height="72" fill="#fff"/>
-      <path d="M0 0h36v36H0zM36 36h36v36H36z" fill="#1b1420"/>
+    <clipPath id="tile"><rect width="512" height="512" rx="112"/></clipPath>
+    <pattern id="dots" width="84" height="84" patternUnits="userSpaceOnUse">
+      <circle cx="21" cy="21" r="11" fill="#fff" opacity=".45"/><circle cx="63" cy="63" r="11" fill="#fff" opacity=".45"/>
     </pattern>
-    <clipPath id="crown"><path d="M130 330 156 150C162 104 214 104 256 134 298 104 350 104 356 150L382 330Z"/></clipPath>
+    <g id="flower">
+      <g fill="#fff"><circle cy="-12" r="10"/><circle cx="11.500" cy="-3.700" r="10"/><circle cx="7" cy="10" r="10"/><circle cx="-7" cy="10" r="10"/><circle cx="-11.500" cy="-3.700" r="10"/></g>
+      <circle r="7" fill="#ffd23f"/>
+    </g>
+    <path id="shirt" d="M256 216C214 216 184 228 166 258 136 312 134 384 160 450H352C378 384 376 312 346 258 328 228 298 216 256 216Z"/>
+    <clipPath id="shirtClip"><use href="#shirt"/></clipPath>
   </defs>
-  <rect width="512" height="512" rx="112" fill="#ffd23f"/>
-  <g clip-path="url(#crown)">
-    <rect width="512" height="512" fill="#1b1420"/>
-    <rect y="246" width="512" height="72" fill="url(#flag)"/>
-    <rect y="234" width="512" height="12" fill="#d62828"/>
+  <g clip-path="url(#tile)">
+    <rect width="512" height="512" fill="#ffc9da"/>
+    <rect width="512" height="512" fill="url(#dots)"/>
+    <g stroke="#1b1420" stroke-width="9" stroke-linejoin="round" stroke-linecap="round">
+      <!-- poltrona -->
+      <path d="M62 520V204C62 130 116 104 256 104S450 130 450 204V520Z" fill="#c42032"/>
+      <!-- giacca -->
+      <path d="M256 204C150 204 88 226 70 306 56 380 70 450 96 500H416C442 450 456 380 442 306 424 226 362 204 256 204Z" fill="#6b3a86"/>
+      <!-- camicia a fiori sul pancione -->
+      <use href="#shirt" fill="#3c1b4d"/>
+      <g clip-path="url(#shirtClip)" stroke="none">
+        <use href="#flower" x="190" y="282"/><use href="#flower" x="318" y="278"/><use href="#flower" x="254" y="316"/><use href="#flower" x="342" y="326"/><use href="#flower" x="172" y="340"/>
+      </g>
+      <!-- gambe -->
+      <path d="M70 520C62 452 100 414 166 414S262 452 256 520Z" fill="#552a6e"/>
+      <path d="M442 520C450 452 412 414 346 414S250 452 256 520Z" fill="#552a6e"/>
+      <!-- braccioli -->
+      <path d="M-10 520V376C-10 330 78 330 78 376V520Z" fill="#e0344a"/>
+      <path d="M522 520V376C522 330 434 330 434 376V520Z" fill="#e0344a"/>
+      <!-- catena -->
+      <path d="M176 236C196 300 316 300 336 236" fill="none" stroke-width="23"/>
+      <path d="M176 236C196 300 316 300 336 236" fill="none" stroke="#ffd23f" stroke-width="12"/>
+      <!-- testa: doppio mento e guance -->
+      <path d="M172 214C172 256 210 268 256 268S340 256 340 214Z" fill="#dba176"/>
+      <path d="M190 108C186 138 152 156 150 194 150 232 204 248 256 248S362 232 362 194C360 156 326 138 322 108Z" fill="#e9b48a"/>
+      <path d="M238 226C250 232 262 232 274 226" fill="none" stroke-width="7"/>
+      <!-- occhiali e baffi -->
+      <path d="M186 138H248V154C248 176 190 176 186 152ZM264 138H326V152C322 176 264 176 264 154ZM244 138H268V148H244Z" fill="#1b1420" stroke-width="4"/>
+      <path d="M256 190C232 172 192 180 176 214 208 224 240 218 256 204 272 218 304 224 336 214 320 180 280 172 256 190Z" fill="#1b1420" stroke-width="4"/>
+      <!-- panama -->
+      <path d="M182 96C180 46 194 20 222 20 238 20 246 30 256 30S274 20 290 20C318 20 332 46 330 96Z" fill="#f7efd9"/>
+      <path d="M181 66H331V98H181Z" fill="#6b3a86"/>
+      <path d="M126 98C126 78 196 86 256 86S386 78 386 98 314 122 256 122 126 118 126 98Z" fill="#f7efd9"/>
+      <!-- gatto e mano che lo accarezza -->
+      <g transform="translate(0 14)">
+        <path d="M362 440C414 430 430 458 408 486 392 502 370 494 376 478" fill="none" stroke-width="42"/>
+        <path d="M362 440C414 430 430 458 408 486 392 502 370 494 376 478" fill="none" stroke="#ff8a2b" stroke-width="24"/>
+        <path d="M156 440C150 394 200 354 272 354 346 354 388 396 386 440 386 470 366 480 336 480H196C168 480 158 466 156 440Z" fill="#ff8a2b"/>
+        <path d="M330 372 318 400M358 392 342 418" fill="none" stroke="#d9621a" stroke-width="10"/>
+        <path d="M200 482C200 462 220 456 242 458 262 460 268 482 250 484Z" fill="#ffa552" stroke-width="7"/>
+        <path d="M112 380 106 304 154 334H190L238 304 232 380Z" fill="#ff8a2b"/>
+        <path d="M172 328C220 328 248 358 248 398 248 440 216 462 172 462S96 440 96 398C96 358 124 328 172 328Z" fill="#ff8a2b"/>
+        <path d="M154 336V356M172 334V364M190 336V356" fill="none" stroke="#d9621a" stroke-width="9"/>
+        <path d="M116 394C125 378 142 378 151 394M193 394C202 378 219 378 228 394" fill="none" stroke-width="9"/>
+        <path d="M172 408C146 408 136 424 142 438 148 450 166 450 172 440 178 450 196 450 202 438 208 424 198 408 172 408Z" fill="#fff3e0" stroke="none"/>
+        <path d="M161 410H183L172 423Z" fill="#ff7aa2" stroke-width="4"/>
+        <path d="M172 423V433M172 433C166 444 151 444 149 433M172 433C178 444 193 444 195 433" fill="none" stroke-width="5"/>
+        <path d="M442 292C458 350 418 398 344 384L330 332C354 336 368 322 372 300" fill="#6b3a86"/>
+        <path d="M346 328 338 386 322 383 330 326Z" fill="#fff"/>
+        <path d="M328 330C300 316 268 322 250 342 238 354 246 372 262 368 256 382 274 392 288 378 298 390 314 390 326 382Z" fill="#e9b48a"/>
+        <path d="M264 366 284 352M290 376 304 360" fill="none" stroke-width="6"/>
+        <circle cx="276" cy="340" r="9" fill="#ffd23f" stroke-width="5"/>
+      </g>
+    </g>
   </g>
-  <path d="M40 306C120 334 392 334 472 306 462 420 50 420 40 306Z" fill="#1b1420"/>
 </svg>

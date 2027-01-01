@@ -41,7 +41,7 @@ const TESTS = {
 };
 export const TEST = TESTS[new URLSearchParams(location.search).get('prova')] || null;
 
-// Il gioco ora si chiama Race the Boss: le chiavi restano quelle vecchie per non perdere i salvataggi.
+// Il gioco ha cambiato nome: le chiavi restano quelle vecchie per non perdere i salvataggi.
 const KEY = TEST ? TEST.key : 'officina-napoli:save';
 
 const FIELDS = ['shopName', 'money', 'dirty', 'suspicion', 'cars', 'xp', 'wins', 'day', 'hunger', 'letters', 'mainCounted', 'emergencyDay', 'covered', 'safe', 'inspections', 'rep', 'reorder', 'market', 'loyal'];

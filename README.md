@@ -1,6 +1,6 @@
 <img src="icon.svg" alt="" width="96" height="96">
 
-# Race the Boss
+# Cat'ch the Boss
 
 A browser game set in Naples. By day you run a car repair shop, by night you race its car in illegal street races. Every two weeks the boss comes to collect protection money.
 
@@ -8,11 +8,11 @@ One to four players share the same screen and the same car. The game's interface
 
 ## Play
 
-**https://zzacc20.github.io/race-the-boss/**
+**https://zzacc20.github.io/catch-the-boss/**
 
 It runs in the browser on Windows and Mac, with nothing to install. You need a keyboard and an internet connection.
 
-To see the boss without playing for three hours, use the [test game](https://zzacc20.github.io/race-the-boss/?prova=boss). It starts on day 14, the evening before his first visit. To try the expansions, use the [growth test](https://zzacc20.github.io/race-the-boss/?prova=crescita), which starts at level 7 with plenty of money. Both have their own save, and the K key skips to the night.
+To see the boss without playing for three hours, use the [test game](https://zzacc20.github.io/catch-the-boss/?prova=boss). It starts on day 14, the evening before his first visit. To try the expansions, use the [growth test](https://zzacc20.github.io/catch-the-boss/?prova=crescita), which starts at level 7 with plenty of money. Both have their own save, and the K key skips to the night.
 
 ## What you do
 
