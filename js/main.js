@@ -9,16 +9,22 @@ import { activate, menuInput, renderMenu, spotLabel, redrawShelf } from './econo
 import { readSave, applySave } from './save.js';
 import { updateDay, tickNPCs } from './customers.js';
 import { updateFanta } from './fanta.js';
+import { alertText } from './inspection.js';
+import { gameStep, drawGame } from './minigame.js';
 import { lockMouse, syncMouse, bindMenuMouse, MAX_PITCH } from './mouse.js';
 import { needsPad, pollPads, padMove, padLook, padValue, padPressed, padStatus, buttonName } from './pad.js';
 
+// Strumenti di prova, solo sul server locale: K salta alla notte, window.__officina dà lo stato.
+const DEV = ['localhost', '127.0.0.1'].includes(location.hostname);
+
 // ---------- tasti ----------
+// Niente Ctrl, Alt o Maiusc: insieme ai tasti dell'altro giocatore attivano comandi del browser o di Windows.
 const KEYMAP = [
   { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', interact: 'KeyE', trick: 'Space', horn: 'KeyF' },
-  { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', interact: 'Enter', trick: 'ControlRight', horn: 'ShiftRight' },
+  { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', interact: 'Enter', trick: 'Period', horn: 'Comma' },
   {}, {}, // giocatori 3 e 4: solo pad
 ];
-const PREVENT = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ControlRight']);
+const PREVENT = new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 const down = new Set();
 const pressed = new Set();
 
@@ -30,8 +36,7 @@ addEventListener('keydown', (e) => {
   for (const p of G.players) {
     if (Object.values(KEYMAP[p.index]).includes(e.code)) p.usingPad = false;
   }
-  // Test: K salta alla notte (solo di giorno).
-  if (e.code === 'KeyK' && started && S.phase === 'day') S.t = DAY_LEN;
+  if (DEV && e.code === 'KeyK' && started && S.phase === 'day') S.t = DAY_LEN;
 });
 addEventListener('keyup', (e) => down.delete(e.code));
 addEventListener('blur', () => down.clear());
@@ -43,7 +48,7 @@ const wasPressed = (p, a) => pressed.has(KEYMAP[p.index][a]) || padPressed(p, a)
 setInputHooks(howDown, wasPressed);
 
 // ---------- variabili di modulo ----------
-let renderer, scene, hemi, sun, topEl, paintedCars = -1, started = false, lastSmoke = 0;
+let renderer, scene, hemi, sun, topEl, alertEl, painted = '', started = false, lastSmoke = 0;
 const saved = readSave();
 let newGame = false;
 const overview = new THREE.PerspectiveCamera(50, 1, 0.5, 900);
@@ -68,6 +73,7 @@ function init() {
   G.scene = scene;
   G.garage = built.group;
   G.board = built.board;
+  G.cousin = built.cousin;
   // Collega i riferimenti agli scaffali 3D allo stato.
   for (const sh of S.shelves) sh.group = built.shelves.find((b) => b.id === sh.id).group;
   G.city = W.buildCity(scene);
@@ -76,6 +82,8 @@ function init() {
   G.mainCar = M.makeCar(0xff5a3c);
   G.mainCar.position.set(bay.x, 0, bay.z);
   G.garage.add(G.mainCar);
+  G.cover = M.makeCover();
+  G.mainCar.add(G.cover);
   refreshMain();
 
   G.cat = M.makeCat();
@@ -84,6 +92,7 @@ function init() {
 
   G.smoke = new M.Smoke(scene);
   topEl = document.getElementById('top');
+  alertEl = document.getElementById('alert');
 
   addEventListener('resize', () => renderer.setSize(innerWidth, innerHeight, false));
   for (const n of [1, 2, 3, 4]) document.getElementById('b' + n).onclick = () => start(n);
@@ -159,6 +168,7 @@ function makePlayer(i, n) {
     pitch: -0.03,        // sguardo in alto (+) o in basso (-)
     phase: 0,
     menu: null,
+    game: null,          // minigioco in corso (minigame.js)
     driving: false,
     pad: null,           // gamepad assegnato (pad.js)
     usingPad: false,     // ultimo dispositivo usato: decide quali tasti mostrare
@@ -169,6 +179,7 @@ function makePlayer(i, n) {
     promptText: '',
     raceText: '',
     menuEl: hud.querySelector('.menu'),
+    gameEl: hud.querySelector('.game'),
     promptEl: hud.querySelector('.prompt'),
     toastsEl: hud.querySelector('.toasts'),
     raceEl: hud.querySelector('.race'),
@@ -226,6 +237,10 @@ function update(dt) {
   } else {
     for (const p of G.players) {
       if (p.driving) continue;
+      if (p.game) {
+        gameStep(p, dt, wasPressed);
+        continue;
+      }
       if (p.menu) {
         if (padPressed(p, 'cancel')) p.menu = null;
         else menuInput(p, wasPressed);
@@ -236,7 +251,7 @@ function update(dt) {
         if (s) activate(p, s);
       }
     }
-    for (const p of G.players) if (!p.driving && !p.menu) walk(p, dt);
+    for (const p of G.players) if (!p.driving && !p.menu && !p.game) walk(p, dt);
     updateFanta(dt);
     if (S.phase === 'day') updateDay(dt);
     else updateNight(dt);
@@ -247,7 +262,7 @@ function update(dt) {
   G.smoke.update(dt);
 
   // Il motore rotto fa fumo nel box.
-  if (G.mainCar.userData.smoking && S.phase === 'day') {
+  if (G.mainCar.userData.smoking && !S.covered && S.phase === 'day') {
     lastSmoke += dt;
     if (lastSmoke > 0.25) {
       lastSmoke = 0;
@@ -282,11 +297,12 @@ function hudFrame(p, dt) {
     p.toastsEl.innerHTML = th;
   }
   renderMenu(p);
+  drawGame(p);
 
   let prompt = '';
   if (needsPad(p)) {
     prompt = 'Collega un pad e premi un tasto';
-  } else if (!p.driving && !p.menu && !G.modal) {
+  } else if (!p.driving && !p.menu && !p.game && !G.modal) {
     const s = nearestSpot(p);
     if (s) prompt = `[${buttonName(p, 'interact')}] ${spotLabel(s)}`;
   }
@@ -343,12 +359,15 @@ function topBar() {
   const h = 8 + (12 * Math.min(S.t, DAY_LEN)) / DAY_LEN;
   const hh = Math.floor(h), mm = Math.floor((h - hh) * 60);
   const clock = S.phase === 'day' ? `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}` : 'NOTTE';
-  const html = `Giorno <b>${S.day}</b> · ${clock} · Puliti <b>${S.money} €</b> · Sporchi <b>${S.dirty} €</b> · Sospetto <b>${Math.round(S.suspicion)}%</b> · Auto riparate <b>${S.cars}</b>`;
+  const html = `Giorno <b>${S.day}</b> · ${clock} · Puliti <b>${S.money} €</b> · Sporchi <b>${S.dirty} €</b>${S.safe ? ` (+${S.safe} in cassaforte)` : ''} · Sospetto <b>${Math.round(S.suspicion)}%</b> · Auto riparate <b>${S.cars}</b>`;
   if (topEl.innerHTML !== html) topEl.innerHTML = html;
-  if (S.cars !== paintedCars) {
-    G.board.userData.paint(S.cars);
-    paintedCars = S.cars;
+  const board = `${S.today.cars}/${S.cars}`;
+  if (board !== painted) {
+    G.board.userData.paint(S.today.cars, S.cars);
+    painted = board;
   }
+  const alert = alertText();
+  if (alertEl.textContent !== alert) alertEl.textContent = alert;
 }
 
 // ---------- disegno (da una a quattro viste) ----------
@@ -408,6 +427,5 @@ function frame(now) {
   renderAll();
 }
 
-// Debug: accesso allo stato dalla console del browser (window.__officina).
 init();
-window.__officina = { S, G, renderer };
+if (DEV) window.__officina = { S, G, renderer };

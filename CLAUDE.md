@@ -64,6 +64,15 @@ Fonte: pagina Notion privata "Videogioco officina a Napoli". Le scelte in quella
 - I carabinieri chiedono della giornata vera (es. quante auto consegnate): lo schermetto in officina aiuta a rispondere.
 - Più clienti veri si servono, più soldi si possono riciclare senza dare nell'occhio.
 
+### Come funziona nel prototipo (`js/inspection.js`)
+- Il controllo scatta di giorno con il sospetto al 40% o più, al massimo una volta al giorno. La notte aspetta che finisca.
+- Avviso di 45 secondi, poi due carabinieri guardano auto, ricambi e cassa. Ciò che è in vista viene sequestrato: un pezzo montato se l'auto è scoperta, tutti i pezzi custom in magazzino, tutti i soldi sporchi in mano.
+- Nascondigli: telo (dal ponte dell'auto da corsa; coperta non si monta nulla e di notte si toglie da solo), botola (6 pezzi), cassaforte (1000 €). Ciò che è nascosto non si può usare finché non lo si riprende.
+- Poi due domande sulla giornata, 35 secondi l'una, si risponde al banco. Lo schermetto mostra le auto consegnate oggi.
+- Caffè al banco (minigioco, una volta a controllo): se riesce interrompe il giro per 15 secondi, se no +2% di sospetto.
+- Esito: sospetto -25%, +10% per ogni cosa che non va; multa di 60 € per ogni cosa che non va; verbale finale.
+- Durante il controllo il cugino sparisce e non si può riciclare.
+
 ## Il boss e il pizzo (fase successiva, non nel prototipo v1)
 - Il boss non accetta soldi sporchi: vanno prima riciclati.
 - Se non si paga, scala di 15 passi: ne scatta uno per ogni giorno di ritardo. Pagare l'arretrato fa scendere di 5 passi.
@@ -95,6 +104,9 @@ Fonte: pagina Notion privata "Videogioco officina a Napoli". Le scelte in quella
 - Auto da corsa, minimo per essere pronta: motore economico 60 + freni economici 30 + sospensioni economiche 40 + marmitta economica 20 = 150 €. Restano 350 €.
 - Incasso per auto del cliente (base): tier 1 = 120 €, tier 2 = 200 €, tier 3 = 380 €. Cresce con la reputazione: +2% per auto riparata, fino a +80%.
 - Margine tipico: economico 60 € di pezzo → 120 € incasso. Standard 140 € di pezzo → 200 € incasso.
+- Sospetto: -0,5% a ogni vendita; +5% a ogni sequestro in gara; il riciclaggio dipende dalla copertura.
+- Copertura del giorno: 150 € per auto consegnata + 40 € per vendita. Riciclare dentro la copertura costa 0,5% di sospetto ogni 100 €, oltre costa 5%.
+- Minigioco degli scontrini: 3 colpi riusciti dimezzano quel sospetto, 2 lo lasciano uguale, 1 lo porta a 1,5 volte, 0 lo raddoppia.
 - Oggetti del negozio: olio 5 € → 12 €; deodorante 2 € → 6 €; portachiavi 3 € → 9 €.
 - Sussidio di emergenza: +100 € una volta al giorno, solo se hai meno di 30 €. Evita il blocco.
 - Notte: gara 350 € sporchi (secondo) o 600 € (primo), riciclati al 70%.
@@ -111,9 +123,11 @@ Fonte: pagina Notion privata "Videogioco officina a Napoli". Le scelte in quella
 - `js/world.js`: layout dell'edificio (`LAYOUT`), ingombri e punti d'interazione, garage, tracciato e città.
 - `js/economy.js`: menu (PC, banco, scaffali, ponti, Fanta), soldi, montaggio.
 - `js/customers.js`: auto dei clienti, acquirenti a piedi, giorno.
+- `js/inspection.js`: controlli dei carabinieri. `js/minigame.js`: minigioco di tempismo (scontrini, caffè).
+- `js/pad.js`, `js/mouse.js`, `js/save.js`: gamepad, mouse, salvataggio.
 - `js/fanta.js`: IA di Fanta. `js/race.js`: notte, gara, polizia, lettera di dissequestro.
 - `js/models.js`: modelli 3D procedurali. `js/audio.js`: miao e clacson sintetizzati.
-- Per provare: `python -m http.server 8080` nella cartella, poi http://localhost:8080. Tasto K salta alla notte; `window.__officina` dà accesso allo stato dalla console (debug).
+- Per provare: `python -m http.server 8080` nella cartella, poi http://localhost:8080. Solo in locale: tasto K salta alla notte e `window.__officina` dà accesso allo stato dalla console. Online non ci sono.
 
 ## Regole di sviluppo
 - Interfaccia e testi in italiano.

@@ -28,6 +28,8 @@ export const LAYOUT = {
     { id: 's3', x: 10.9, z: -2.5, rot: -Math.PI / 2 },
   ],
   bowl: { x: -9.5, z: 6 },
+  hatch: { x: -1.2, z: 5.5 },   // botola nel pavimento: ci si cammina sopra
+  safe: { x: 10.75, z: 1.2 },
   board: { x: -4.5, z: -10.6 },
   plants: [{ x: -10.5, z: 9 }, { x: 10.5, z: 8 }],
   calendars: [
@@ -57,6 +59,7 @@ function addBox(cx, cz, hx, hz) { OBST.push({ x0: cx - hx, x1: cx + hx, z0: cz -
 for (const b of LAYOUT.bays) addBox(b.x, b.z, 1.4, 2.8);
 for (const d of LAYOUT.desks) addBox(d.x, d.z, 0.6, 0.9);
 addBox(LAYOUT.counter.x, LAYOUT.counter.z, 1.6, 0.5);
+addBox(LAYOUT.safe.x, LAYOUT.safe.z, 0.4, 0.45);
 for (const s of LAYOUT.shelves) {
   const quarter = Math.abs(Math.abs(s.rot) - Math.PI / 2) < 0.01;
   quarter ? addBox(s.x, s.z, 0.35, 1.3) : addBox(s.x, s.z, 1.3, 0.35);
@@ -71,6 +74,8 @@ export const SPOTS = [
   { id: 'black', x: -8.4, z: 0.5, r: 1.9 },
   { id: 'counter', x: 7, z: 4.6, r: 2.2 },
   { id: 'bowl', x: LAYOUT.bowl.x, z: LAYOUT.bowl.z + 1.2, r: 1.9 },
+  { id: 'hatch', x: LAYOUT.hatch.x, z: LAYOUT.hatch.z, r: 1.5 },
+  { id: 'safe', x: LAYOUT.safe.x - 1, z: LAYOUT.safe.z, r: 1.6 },
   ...LAYOUT.bays.map((b) => ({ id: `bay:${b.id}`, x: b.x, z: 0.4, r: 2.4 })),
   ...LAYOUT.shelves.map((s) => {
     const st = shelfStand(s);
@@ -203,6 +208,13 @@ export function buildGarage(scene) {
     return { id: s.id, x: s.x, z: s.z, rot: s.rot, group: sh };
   });
 
+  const hatch = M.makeHatch();
+  hatch.position.set(LAYOUT.hatch.x, 0, LAYOUT.hatch.z);
+  group.add(hatch);
+  const safe = M.makeSafe();
+  safe.position.set(LAYOUT.safe.x, 0, LAYOUT.safe.z);
+  group.add(safe);
+
   const bowl = M.makeBowl();
   bowl.position.set(LAYOUT.bowl.x, 0, LAYOUT.bowl.z);
   group.add(bowl);
@@ -213,7 +225,7 @@ export function buildGarage(scene) {
     group.add(pl);
   }
 
-  return { group, board, shelves };
+  return { group, board, shelves, cousin };
 }
 
 export function buildCity(scene) {

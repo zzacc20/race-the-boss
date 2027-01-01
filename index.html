@@ -15,6 +15,9 @@
   #top { position: fixed; top: 8px; left: 50%; transform: translateX(-50%); background: rgba(20,14,28,.82); color: #fff; padding: 6px 14px; border-radius: 12px; font-size: 14px; white-space: nowrap; border: 2px solid #ffd23f; z-index: 5; }
   #top b { color: #ffd23f; }
 
+  #alert { position: fixed; top: 46px; left: 50%; transform: translateX(-50%); background: #b3202c; color: #fff; padding: 5px 14px; border-radius: 10px; font-size: 14px; font-weight: bold; text-align: center; max-width: 92vw; z-index: 5; pointer-events: none; }
+  #alert:empty { display: none; }
+
   .hud { position: fixed; top: 0; bottom: 0; width: 50%; pointer-events: none; z-index: 4; }
   .hud.left { left: 0; border-right: 2px solid #ffd23f55; }
   .hud.right { right: 0; }
@@ -31,6 +34,14 @@
   .prompt:empty { display: none; }
   .menu { position: absolute; left: 50%; top: 100px; transform: translateX(-50%); width: min(380px, 90%); background: rgba(20,14,28,.92); border: 3px solid #ffd23f; border-radius: 14px; padding: 10px; color: #fff; max-height: calc(100vh - 120px); overflow: auto; pointer-events: auto; }
   .menu:empty { display: none; }
+  .game { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(360px, 90%); background: rgba(20,14,28,.94); border: 3px solid #ffd23f; border-radius: 14px; padding: 14px; color: #fff; text-align: center; }
+  .gt { font-weight: bold; color: #ffd23f; font-size: 18px; margin-bottom: 10px; }
+  .bar { position: relative; height: 26px; background: #4a3550; border-radius: 8px; overflow: hidden; }
+  .bar i { position: absolute; top: 0; bottom: 0; }
+  .zone { background: #38c172; }
+  .cur { width: 5px; margin-left: -2px; background: #fff; }
+  .dots { font-size: 20px; margin: 8px 0 4px; white-space: pre; }
+  .gh { opacity: .75; font-size: 13px; }
   .mt { font-weight: bold; color: #ffd23f; font-size: 18px; margin-bottom: 6px; }
   #mousehint { position: fixed; top: 100px; left: 50%; transform: translateX(-50%); pointer-events: none; z-index: 4; background: rgba(20,14,28,.85); color: #fff; padding: 8px 14px; border-radius: 10px; font-size: 15px; text-align: center; }
   .mi { padding: 5px 8px; border-radius: 8px; font-size: 14px; cursor: pointer; }
@@ -49,6 +60,7 @@
 
   /* In 3 e 4: riquadri più piccoli, scritte negli angoli esterni, Fanta al centro dello schermo. */
   .quad .hud { border: 1px solid #ffd23f66; }
+  .quad #mousehint { top: calc(50% - 110px); font-size: 13px; }
   .quad .corner { top: 10px; }
   .quad .toasts { top: 42px; bottom: auto; max-width: 260px; }
   .quad .toast { font-size: 12px; padding: 4px 8px; }
@@ -83,6 +95,7 @@
 <body>
 <canvas id="c"></canvas>
 <div id="top"></div>
+<div id="alert"></div>
 
 <!-- HUD di un giocatore: main.js ne crea uno a testa. -->
 <div id="huds"></div>
@@ -91,6 +104,12 @@
     <div class="corner"><span class="who"></span><span class="race"></span></div>
     <div class="prompt"></div>
     <div class="menu"></div>
+    <div class="game" hidden>
+      <div class="gt"></div>
+      <div class="bar"><i class="zone"></i><i class="cur"></i></div>
+      <div class="dots"></div>
+      <div class="gh"></div>
+    </div>
     <div class="toasts"></div>
     <canvas class="mini" width="180" height="180"></canvas>
   </div>
@@ -106,13 +125,12 @@
   <p class="help">
     Prototipo v1 · di giorno si lavora in officina, di notte si corre.<br>
     <b>Giocatore 1:</b> mouse guarda · WASD muovi · E interagisci · F clacson · Spazio trucco<br>
-    <b>Giocatore 2:</b> frecce muovi e gira · Invio interagisci · Shift dx clacson · Ctrl dx trucco<br>
+    <b>Giocatore 2:</b> frecce muovi e gira · Invio interagisci · punto trucco · virgola clacson<br>
     <b>Giocatori 3 e 4:</b> un pad a testa<br>
     <b>Pad:</b> levette muovi e guarda · A/✕ interagisci · B/○ chiudi<br>
     In gara: RT/R2 gas · LT/L2 freno · levetta sinistra sterza · X/□ trucco · Y/△ clacson<br>
     Nei menu: clicca la voce, oppure su/giù e interagisci. Esc libera il mouse.<br>
-    La partita si salva su questo PC all'inizio di ogni nuovo giorno.<br>
-    Test: K salta alla notte.
+    La partita si salva su questo PC all'inizio di ogni nuovo giorno.
   </p>
   <p id="padinfo"></p>
   <div id="save" hidden>

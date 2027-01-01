@@ -66,12 +66,18 @@ addEventListener('mousemove', (e) => {
   const p = G.players[0];
   // Dove la cattura non è permessa ci si guarda intorno trascinando col tasto sinistro.
   const dragging = e.buttons === 1 && e.target === canvas;
-  if (!p || !(locked() || dragging) || p.driving || needsPointer()) return;
+  if (!p || !(locked() || dragging) || p.driving || p.game || needsPointer()) return;
   // Alcuni browser ogni tanto mandano salti enormi: si ignorano.
   if (Math.abs(e.movementX) > 300 || Math.abs(e.movementY) > 300) return;
   p.usingPad = false;
   p.heading -= e.movementX * SPEED;
   p.pitch = clamp(p.pitch - e.movementY * SPEED, -MAX_PITCH, MAX_PITCH);
+});
+
+// Nel minigioco un clic vale come il tasto.
+addEventListener('mousedown', (e) => {
+  const p = G.players[0];
+  if (e.button === 0 && p && p.game) p.game.click = true;
 });
 
 document.getElementById('modal').addEventListener('click', (e) => {
@@ -80,5 +86,5 @@ document.getElementById('modal').addEventListener('click', (e) => {
 
 // Con un menu aperto il mouse è libero, quindi Esc arriva al gioco e chiude il menu.
 addEventListener('keydown', (e) => {
-  if (e.code === 'Escape' && G.players[0]) G.players[0].menu = null;
+  if (e.code === 'Escape' && G.players[0]) G.players[0].menu = G.players[0].game = null;
 });

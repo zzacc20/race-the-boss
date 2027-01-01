@@ -4,7 +4,7 @@ import * as M from './models.js';
 import { honk, siren } from './audio.js';
 import {
   S, G, LAPS, N, CUSTOM, CUSTOM_LABEL,
-  carPerf, drive, nearest, shortestDiff, wrapN, toast, fanta, mainReady, pick,
+  carPerf, drive, nearest, shortestDiff, wrapN, toast, fanta, mainReady, pick, newToday,
 } from './state.js';
 import { LAYOUT, playerStart } from './world.js';
 import { resetFanta } from './fanta.js';
@@ -17,12 +17,13 @@ const modalEl = () => document.getElementById('modal');
 
 export function refreshMain() {
   G.mainCar.userData.setParts(S.main);
+  G.cover.visible = S.covered;
 }
 
 export function startNight() {
   S.phase = 'night';
   S.nightT = 0;
-  for (const p of G.players) { p.menu = null; }
+  for (const p of G.players) { p.menu = null; p.game = null; }
   // Può guidare solo chi ha dei comandi: ai giocatori 3 e 4 serve il pad.
   const able = G.players.filter((p) => !needsPad(p));
   let pool = able.filter((p) => !S.driverHistory.has(p.index));
@@ -30,6 +31,8 @@ export function startNight() {
   const driver = pick(pool);
   if (mainReady()) {
     S.driverHistory.add(driver.index);
+    S.covered = false;
+    refreshMain();
     toast(`Notte. Stanotte guida ${driver.name}.`);
     beginRace(driver);
   } else {
@@ -251,21 +254,24 @@ function impound(R) {
   S.money -= paid;
   S.suspicion = Math.min(100, S.suspicion + 5);
   S.letters++;
-  showLetter(46 + S.letters, paid, lost);
+  showPaper(`Verbale di dissequestro n. ${46 + S.letters}`, [
+    'Veicolo: utilitaria "di serie", a detta del proprietario',
+    `Svincolo: 35 €${paid < 35 ? ` (pagati ${paid} €)` : ''}`,
+    `Pezzo trattenuto: ${lost === 'nessuno' ? 'nessuno (auto di serie)' : `${lost}, "trovata lì per caso"`}`,
+    'Sospetto sul negozio: +5%',
+  ], 'il conducente sostiene che stava andando a messa. Alle 2:40.', 'Ritira l’auto');
 }
 
-function showLetter(n, paid, lost) {
+// Foglio a tutto schermo: lettera di dissequestro o verbale dei carabinieri.
+export function showPaper(title, lines, remark, button) {
   G.modal = { type: 'letter' };
   const el = modalEl();
   el.innerHTML = `
     <div class="paper">
-      <h2>Verbale di dissequestro n. ${n}</h2>
-      <p>Veicolo: utilitaria "di serie", a detta del proprietario</p>
-      <p>Svincolo: 35 €${paid < 35 ? ` (pagati ${paid} €)` : ''}</p>
-      <p>Pezzo trattenuto: ${lost === 'nessuno' ? 'nessuno (auto di serie)' : `${lost}, "trovata lì per caso"`}</p>
-      <p>Sospetto sul negozio: +5%</p>
-      <p class="nota">Nota: <i>il conducente sostiene che stava andando a messa. Alle 2:40.</i></p>
-      <p class="btn">Ritira l’auto (clic, E, Invio, oppure A o ✕ sul pad)</p>
+      <h2>${title}</h2>
+      ${lines.map((l) => `<p>${l}</p>`).join('')}
+      <p class="nota">Nota: <i>${remark}</i></p>
+      <p class="btn">${button} (clic, E, Invio, oppure A o ✕ sul pad)</p>
     </div>`;
   el.style.display = 'flex';
 }
@@ -352,6 +358,7 @@ export function endNight() {
   S.phase = 'day';
   S.t = 0;
   S.day++;
+  S.today = newToday();
   S.custTimer = 5;
   refreshMain();
   const saved = saveGame();

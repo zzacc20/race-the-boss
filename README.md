@@ -24,11 +24,11 @@ Poi apri http://localhost:8080 nel browser. Three.js viene caricato da internet 
 
 - Giocatore 1: mouse guarda · WASD muovi · E interagisci · F clacson · Spazio trucco
 - Menu: clic sulla voce, oppure su/giù e interagisci · Esc chiude il menu o libera il mouse
-- Giocatore 2: frecce muovi e gira · Invio interagisci · Shift destro clacson · Ctrl destro trucco
+- Giocatore 2: frecce muovi e gira · Invio interagisci · punto (.) trucco · virgola (,) clacson
 - Pad (Xbox, PlayStation e compatibili): premi un tasto per attivarlo. I giocatori 3 e 4 giocano solo con il pad e lo ricevono per primi, poi il giocatore 2 e infine l'1. In 3 serve almeno un pad, in 4 almeno due
   - In officina: levetta sinistra muovi · levetta destra guarda · A/✕ interagisci · B/○ chiudi
   - In gara: RT/R2 gas · LT/L2 freno · levetta sinistra sterza · X/□ trucco · Y/△ clacson
-- Test: K salta alla notte
+- Solo in locale, per le prove: K salta alla notte
 
 ## Struttura
 

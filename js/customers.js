@@ -2,9 +2,10 @@
 import * as M from './models.js';
 import { LAYOUT, shelfStand } from './world.js';
 import {
-  S, G, DAY_LEN, PARTS, PART_TYPES, TIER, CAR_COLORS, SHIRTS, SHOP_ITEMS, pick, toast, resolve,
+  S, G, DAY_LEN, PARTS, PART_TYPES, TIER, CAR_COLORS, SHIRTS, SHOP_ITEMS, SALE_RELIEF, pick, toast, resolve,
 } from './state.js';
 import { startNight } from './race.js';
+import { updateInspection } from './inspection.js';
 import { redrawShelf, sendCustomerAway } from './economy.js';
 
 // Stadi: 'go' (segue il percorso) -> 'wait' (fermo) -> 'leave' (esce e viene rimosso).
@@ -116,7 +117,8 @@ function spawnWalkin() {
     if (n.carry) {
       const price = SHOP_ITEMS[n.carry].price;
       S.money += price;
-      S.suspicion = Math.max(0, S.suspicion - 1);
+      S.today.sales++;
+      S.suspicion = Math.max(0, S.suspicion - SALE_RELIEF);
       toast(`Cliente: ${SHOP_ITEMS[n.carry].name} venduto (+${price} €)`);
       n.carry = null;
     }
@@ -154,7 +156,7 @@ export function updateDay(dt) {
   }
   S.walkTimer -= dt;
   if (S.walkTimer <= 0) {
-    if (G.npcs.filter((n) => n.isPerson).length < 2) spawnWalkin();
+    if (G.npcs.filter((n) => n.shelf).length < 2) spawnWalkin();
     S.walkTimer = 20 + Math.random() * 14;
   }
   if (S.customer && S.customer.state === 'waiting') {
@@ -164,5 +166,7 @@ export function updateDay(dt) {
       toast('Il cliente si stanca di aspettare e se ne va.');
     }
   }
-  if (S.t >= DAY_LEN) startNight();
+  updateInspection(dt);
+  // La notte aspetta che i carabinieri se ne siano andati.
+  if (S.t >= DAY_LEN && !S.inspection) startNight();
 }

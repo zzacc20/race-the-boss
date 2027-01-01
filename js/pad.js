@@ -51,7 +51,7 @@ export function pollPads(dt) {
     if (p) {
       p.pad = null;
       p.usingPad = false;
-      p.menu = null;
+      p.menu = p.game = null;
       toast(`Pad del ${p.name.toLowerCase()} scollegato.`);
     }
   }

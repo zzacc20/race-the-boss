@@ -4,9 +4,12 @@ import * as M from './models.js';
 import {
   S, PARTS, PART_TYPES, TIER, BLACK_ITEMS, SHOP_ITEMS, SHELF_SLOTS, PAPPA_COST, EMERGENCY_BELOW,
   EMERGENCY_AMOUNT, key, inv, addInv, takeInv, toast, fanta, jobReward, mainReady,
+  CUSTOM, SAFE_MAX, HATCH_MAX, coverLeft, launderRisk,
 } from './state.js';
 import { refreshMain } from './race.js';
 import { buttonName } from './pad.js';
+import { startGame } from './minigame.js';
+import { inspectionOn, officersInside, asking, answerItems, canOfferCoffee, offerCoffee } from './inspection.js';
 
 // ---------- menu ----------
 export function openMenu(p, title, build) {
@@ -65,7 +68,9 @@ export function spotLabel(s) {
   switch (s.id) {
     case 'market': return 'PC · mercato normale';
     case 'black': return 'PC · mercato nero';
-    case 'counter': return 'Banco del negozio';
+    case 'counter': return asking() ? 'Rispondi al maresciallo' : 'Banco del negozio';
+    case 'hatch': return 'Botola dei pezzi';
+    case 'safe': return 'Cassaforte';
     case 'bowl': return 'Ciotola di Fanta';
     case 'bay:main': return 'Auto da corsa';
     case 'bay:cust': return S.customer ? 'Auto del cliente' : 'Ponte clienti (vuoto)';
@@ -81,7 +86,9 @@ export function activate(p, s) {
   switch (s.id) {
     case 'market': return openMenu(p, 'PC · mercato normale', () => marketItems(p));
     case 'black': return openMenu(p, 'PC · mercato nero (il cugino)', () => blackItems(p));
-    case 'counter': return openMenu(p, 'Banco del negozio', () => counterItems(p));
+    case 'counter': return openMenu(p, asking() ? 'Rispondi al maresciallo' : 'Banco del negozio', () => counterItems(p));
+    case 'hatch': return openMenu(p, 'Botola · pezzi del mercato nero', () => hatchItems(p));
+    case 'safe': return openMenu(p, 'Cassaforte · soldi sporchi', () => safeItems(p));
     case 'bay:main': return openMenu(p, 'Auto da corsa · pezzi da montare', () => mainItems(p));
     case 'bay:cust':
       if (!S.customer) return toast('Nessuna auto del cliente in officina.', p);
@@ -154,6 +161,7 @@ function buyDirty(b) {
 }
 
 function blackItems(p) {
+  if (inspectionOn()) return [{ label: 'Il cugino se l’è svignata: torna dopo il controllo', action: () => {} }, back(p)];
   const items = BLACK_ITEMS.map((b) => ({
     label: `${b.label} — ${b.price} € sporchi <small>(hai ${inv(`${b.id}:${b.tier}`)})</small>`,
     action: () => buyDirty(b),
@@ -163,24 +171,85 @@ function blackItems(p) {
 }
 
 // ---------- banco del negozio: riciclaggio ----------
-function launder(amount) {
-  amount = Math.min(amount, S.dirty);
-  S.dirty -= amount;
-  S.money += Math.floor(amount * 0.7);
-  const add = (amount / 100) * 2;
-  S.suspicion = Math.min(100, S.suspicion + add);
-  toast(`Riciclati ${amount} € (ricevi ${Math.floor(amount * 0.7)} €). Sospetto +${add.toFixed(1)}%`);
+// Il minigioco decide quanto si dà nell'occhio: sospetto moltiplicato secondo i colpi riusciti.
+const SKILL = [2, 1.5, 1, 0.5];
+
+function launder(p, amount) {
+  startGame(p, 'Batti gli scontrini', (hits) => {
+    if (officersInside()) return toast('Non davanti ai carabinieri! Riciclaggio annullato.');
+    const sum = Math.min(amount, S.dirty);   // nel frattempo un altro può averne presi
+    if (sum <= 0) return;
+    const add = launderRisk(sum) * SKILL[hits];
+    S.dirty -= sum;
+    S.money += Math.round(sum * 0.7);
+    S.today.laundered += sum;
+    S.suspicion = Math.min(100, S.suspicion + add);
+    toast(`Scontrini giusti: ${hits} su 3. Riciclati ${sum} € (ricevi ${Math.round(sum * 0.7)} €). Sospetto +${add.toFixed(1)}%`);
+  });
 }
 
 function counterItems(p) {
+  if (asking()) return [...answerItems(), back(p)];
   const items = [];
-  if (S.dirty > 0) {
-    items.push({ label: `Ricicla tutto: ${S.dirty} € sporchi → ${Math.floor(S.dirty * 0.7)} € puliti`, action: () => launder(S.dirty) });
-    if (S.dirty >= 100) items.push({ label: 'Ricicla 100 € sporchi → 70 € puliti', action: () => launder(100) });
+  if (canOfferCoffee()) items.push({ label: 'Offri un caffè ai carabinieri <small>(se riesce, 15 s in più)</small>', action: () => offerCoffee(p) });
+  if (officersInside()) {
+    items.push({ label: 'Niente riciclaggio davanti ai carabinieri', action: () => {} });
+  } else if (S.dirty > 0) {
+    for (const n of [...new Set([100, 300, S.dirty])].filter((v) => v <= S.dirty)) {
+      const risk = launderRisk(n);
+      items.push({
+        label: `Ricicla ${n} € → ${Math.round(n * 0.7)} € puliti <small>(sospetto da +${(risk * SKILL[3]).toFixed(1)}% a +${(risk * SKILL[0]).toFixed(1)}%)</small>`,
+        action: () => launder(p, n),
+      });
+    }
   } else {
     items.push({ label: 'Nessun soldo sporco da riciclare', action: () => {} });
   }
-  items.push({ label: `Sospetto sul negozio: ${Math.round(S.suspicion)}%`, action: () => {} });
+  items.push({ label: `Coperti dai clienti di oggi: ${coverLeft()} € <small>(oltre, il sospetto sale in fretta)</small>`, action: () => {} });
+  items.push(back(p));
+  return items;
+}
+
+// ---------- nascondigli ----------
+function safeItems(p) {
+  const items = [];
+  const room = Math.min(S.dirty, SAFE_MAX - S.safe);
+  const put = (n) => { S.dirty -= n; S.safe += n; };
+  if (room > 0) items.push({ label: `Nascondi ${room} € sporchi`, action: () => put(Math.min(S.dirty, SAFE_MAX - S.safe)) });
+  else if (S.dirty > 0) items.push({ label: 'Cassaforte piena', action: () => {} });
+  if (S.safe > 100) items.push({ label: 'Prendi 100 €', action: () => put(-Math.min(100, S.safe)) });
+  if (S.safe > 0) items.push({ label: `Prendi tutto (${S.safe} €)`, action: () => put(-S.safe) });
+  items.push({ label: `Dentro: ${S.safe} € su ${SAFE_MAX}`, action: () => {} });
+  items.push(back(p));
+  return items;
+}
+
+const customKeys = (bag) => Object.keys(bag).filter((k) => bag[k] > 0 && CUSTOM.includes(k.split(':')[0]));
+const partName = (k) => BLACK_ITEMS.find((b) => `${b.id}:${b.tier}` === k).label;
+const hatchCount = () => customKeys(S.hatch).reduce((n, k) => n + S.hatch[k], 0);
+
+function hatchItems(p) {
+  const items = [];
+  const loose = customKeys(S.inv);
+  if (loose.length && hatchCount() < HATCH_MAX) {
+    items.push({
+      label: 'Nascondi tutti i pezzi',
+      action: () => {
+        for (const k of customKeys(S.inv)) {
+          while (hatchCount() < HATCH_MAX && takeInv(k)) S.hatch[k] = (S.hatch[k] || 0) + 1;
+        }
+      },
+    });
+  } else if (loose.length) {
+    items.push({ label: 'Botola piena', action: () => {} });
+  }
+  for (const k of customKeys(S.hatch)) {
+    items.push({
+      label: `Riprendi ${partName(k)} <small>(${S.hatch[k]})</small>`,
+      action: () => { if (S.hatch[k] > 0) { S.hatch[k]--; addInv(k); } },
+    });
+  }
+  items.push({ label: `Dentro: ${hatchCount()} pezzi su ${HATCH_MAX}`, action: () => {} });
   items.push(back(p));
   return items;
 }
@@ -247,8 +316,17 @@ export function checkMainReady() {
   }
 }
 
+function setCover(on) {
+  S.covered = on;
+  refreshMain();
+  toast(on ? 'Auto coperta con il telo.' : 'Telo tolto.');
+}
+
 function mainItems(p) {
   const items = [];
+  if (S.covered) {
+    return [{ label: 'Togli il telo <small>(serve per montare i pezzi)</small>', action: () => setCover(false) }, back(p)];
+  }
   for (const t of PART_TYPES) {
     for (let tier = 1; tier <= 3; tier++) {
       if (inv(key(t, tier)) > 0 && S.main[t] < tier) {
@@ -263,6 +341,7 @@ function mainItems(p) {
     }
   }
   if (!items.length) items.push({ label: 'Niente da montare: compra al PC', action: () => {} });
+  items.push({ label: 'Copri l’auto con il telo <small>(nasconde i pezzi modificati)</small>', action: () => setCover(true) });
   items.push(back(p));
   return items;
 }
@@ -282,6 +361,8 @@ function finishJob(p, c, tier) {
   const reward = jobReward(tier);
   S.money += reward;
   S.cars++;
+  S.today.cars++;
+  S.today.lastPart = c.type;
   toast(`Cliente soddisfatto! +${reward} €`);
   sendCustomerAway(c);
 }

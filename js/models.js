@@ -100,6 +100,16 @@ export function makeCar(color, opts = {}) {
   return car;
 }
 
+// Telo grigio: figlio dell'auto da corsa, visibile quando è coperta.
+export function makeCover() {
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.BoxGeometry(2.55, 1.15, 4.75), 0x9a958a, 0, 0.72, 0.05));
+  g.add(mesh(new THREE.BoxGeometry(2.0, 0.62, 2.5), 0xa8a397, 0, 1.55, 0.35));
+  for (const z of [-1.5, 1.6]) g.add(mesh(new THREE.BoxGeometry(2.62, 1.18, 0.1), 0xc26a3a, 0, 0.73, z, { outline: false }));
+  g.visible = false;
+  return g;
+}
+
 // ---------- persone ----------
 export function makePerson(shirt, opts = {}) {
   const { pants = 0x2b3a55, skin = 0xf2c294, hair = 0x2a1a0e, glasses = false } = opts;
@@ -152,6 +162,24 @@ export function makeCousin() {
   em.position.set(0, 1.4, -0.216);
   em.rotation.y = Math.PI;
   p.add(em);
+  return p;
+}
+
+// Carabiniere di fantasia: divisa scura, banda rossa, bandoliera bianca e berretto. Nessuno stemma vero.
+export function makeOfficer() {
+  const navy = 0x1b2747, red = 0xc8202f;
+  const p = makePerson(navy, { pants: navy, hair: navy });
+  p.add(mesh(new THREE.CylinderGeometry(0.4, 0.34, 0.14, 16), navy, 0, 2.34, 0));
+  p.add(mesh(new THREE.BoxGeometry(0.44, 0.04, 0.24), 0x111111, 0, 2.24, -0.36, { outline: false }));
+  p.add(mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.05, 16), red, 0, 2.27, 0, { outline: false }));
+  for (const z of [-0.222, 0.222]) {
+    const band = mesh(new THREE.BoxGeometry(0.1, 1.02, 0.02), 0xf5f5f5, 0, 1.35, z, { outline: false });
+    band.rotation.z = z < 0 ? 0.62 : -0.62;
+    p.add(band);
+  }
+  for (const [leg, x] of [[p.userData.legL, -0.135], [p.userData.legR, 0.135]]) {
+    leg.add(mesh(new THREE.BoxGeometry(0.02, 0.85, 0.08), red, x, -0.42, 0, { outline: false }));
+  }
   return p;
 }
 
@@ -240,21 +268,23 @@ export function makeCalendar(color) {
   return new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.25), new THREE.MeshBasicMaterial({ map: tex }));
 }
 
-// Lavagnetta "AUTO RIPARATE": paint(n) aggiorna il numero.
+// Schermetto dell'officina: auto consegnate oggi (serve per rispondere ai carabinieri) e totale.
 export function makeCounterBoard() {
   const { canvas, ctx, tex } = canvasTex(256, 128);
-  const paint = (n) => {
+  const paint = (today, total) => {
     ctx.fillStyle = '#0d1b12';
     ctx.fillRect(0, 0, 256, 128);
     ctx.fillStyle = '#7dff9a';
     ctx.textAlign = 'center';
     ctx.font = 'bold 26px monospace';
-    ctx.fillText('AUTO RIPARATE', 128, 44);
-    ctx.font = 'bold 64px monospace';
-    ctx.fillText(String(n).padStart(3, '0'), 128, 110);
+    ctx.fillText('CONSEGNATE OGGI', 128, 30);
+    ctx.font = 'bold 60px monospace';
+    ctx.fillText(String(today).padStart(2, '0'), 128, 88);
+    ctx.font = 'bold 18px monospace';
+    ctx.fillText(`RIPARATE IN TUTTO ${total}`, 128, 116);
     tex.needsUpdate = true;
   };
-  paint(0);
+  paint(0, 0);
   const m = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 0.9), new THREE.MeshBasicMaterial({ map: tex }));
   m.userData.paint = paint;
   m.userData.canvas = canvas;
@@ -269,6 +299,29 @@ export function makeBay() {
   for (const x of [-1.6, 1.6]) {
     for (const z of [-2.2, 2.2]) g.add(mesh(new THREE.CylinderGeometry(0.15, 0.15, 2.6, 8), 0x5b6b7a, x, 1.3, z));
   }
+  return g;
+}
+
+// Botola nel pavimento per i pezzi del mercato nero.
+export function makeHatch() {
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.BoxGeometry(1.3, 0.05, 1.3), 0x5b4630, 0, 0.025, 0));
+  g.add(mesh(new THREE.BoxGeometry(1.1, 0.03, 1.1), 0x8a6a45, 0, 0.055, 0, { outline: false }));
+  const ring = mesh(new THREE.TorusGeometry(0.13, 0.03, 8, 16), 0xd0d3d6, 0, 0.085, 0.35, { outline: false });
+  ring.rotation.x = -Math.PI / 2;
+  g.add(ring);
+  return g;
+}
+
+// Cassaforte, fronte verso -x.
+export function makeSafe() {
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.BoxGeometry(0.8, 1.2, 0.9), 0x4a545e, 0, 0.6, 0));
+  g.add(mesh(new THREE.BoxGeometry(0.06, 1.0, 0.72), 0x66727d, -0.42, 0.6, 0, { outline: false }));
+  const dial = mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.08, 16), 0xffd23f, -0.48, 0.72, 0, { outline: false });
+  dial.rotation.z = Math.PI / 2;
+  g.add(dial);
+  g.add(mesh(new THREE.BoxGeometry(0.08, 0.05, 0.28), 0xd0d3d6, -0.48, 0.42, 0, { outline: false }));
   return g;
 }
 

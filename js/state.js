@@ -16,6 +16,17 @@ export const JOB_REWARD = [0, 120, 200, 380];
 export const REPUTATION_STEP = 0.02; // +2% incasso per auto riparata...
 export const REPUTATION_MAX = 0.8;   // ...fino a +80%
 
+// ---------- sospetto e carabinieri ----------
+export const INSPECTION_AT = 40;       // sospetto (%) da cui arriva un controllo, al massimo uno al giorno
+export const SALE_RELIEF = 0.5;        // ogni vendita vera abbassa un po' il sospetto
+// I clienti veri di oggi "coprono" una parte dei soldi riciclati.
+export const COVER_PER_CAR = 150;
+export const COVER_PER_SALE = 40;
+export const SUSPICION_COVERED = 0.5;  // % ogni 100 € riciclati dentro la copertura
+export const SUSPICION_EXPOSED = 5;    // % ogni 100 € riciclati oltre la copertura
+export const SAFE_MAX = 1000;          // capienza della cassaforte
+export const HATCH_MAX = 6;            // pezzi che stanno nella botola
+
 export const DAY_SKY = new THREE.Color(0xbfe9ff);
 export const NIGHT_SKY = new THREE.Color(0x1a1f3d);
 
@@ -64,6 +75,8 @@ export function jobReward(tier) {
   return Math.round(JOB_REWARD[tier] * (1 + rep));
 }
 
+export const newToday = () => ({ cars: 0, sales: 0, laundered: 0, lastPart: null });
+
 export const S = {
   money: START_MONEY,
   dirty: 0,
@@ -85,13 +98,20 @@ export const S = {
   mainCounted: false,
   nightT: 0,
   subT: 0,
-  emergencyDay: 0,       // ultimo giorno in cui è stato usato il sussidio
+  today: newToday(),     // giornata vera: auto consegnate, vendite, soldi riciclati, ultimo pezzo montato
+  covered: false,        // telo sull'auto da corsa
+  hatch: {},             // pezzi del mercato nero nella botola: 'turbo:1' -> quantità
+  safe: 0,               // soldi sporchi in cassaforte
+  inspection: null,      // controllo in corso (inspection.js)
+  inspectedDay: 0,
+  inspections: 0,
+  emergencyDay: 0,      // ultimo giorno in cui è stato usato il sussidio
   shelves: LAYOUT.shelves.map((s) => ({ id: s.id, items: [], x: s.x, z: s.z, rot: s.rot, group: null })),
 };
 
 // Riferimenti agli oggetti 3D e ai personaggi, impostati in main.js.
 export const G = {
-  scene: null, garage: null, city: null, board: null, mainCar: null, cat: null, smoke: null,
+  scene: null, garage: null, city: null, board: null, mainCar: null, cover: null, cousin: null, cat: null, smoke: null,
   players: [], npcs: [], modal: null,
   // Stato di Fanta (IA che gira nell'edificio).
   fanta: { target: null, wait: 2, stuckT: 0, lastX: 0, lastZ: 0 },
@@ -103,6 +123,16 @@ export function takeInv(k) {
   if (inv(k) <= 0) return false;
   S.inv[k]--;
   return true;
+}
+
+// Quanti soldi si possono ancora riciclare oggi senza dare nell'occhio.
+export function coverLeft() {
+  return Math.max(0, S.today.cars * COVER_PER_CAR + S.today.sales * COVER_PER_SALE - S.today.laundered);
+}
+// Sospetto che si prende riciclando 'amount' adesso (prima del minigioco).
+export function launderRisk(amount) {
+  const covered = Math.min(amount, coverLeft());
+  return (covered * SUSPICION_COVERED + (amount - covered) * SUSPICION_EXPOSED) / 100;
 }
 
 export function mainReady() {

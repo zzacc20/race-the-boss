@@ -4,11 +4,11 @@ import { S, SHOP_ITEMS, SHELF_SLOTS } from './state.js';
 
 const KEY = 'officina-napoli:save';
 const VERSION = 1;
-const FIELDS = ['money', 'dirty', 'suspicion', 'cars', 'day', 'hunger', 'letters', 'mainCounted', 'emergencyDay'];
+const FIELDS = ['money', 'dirty', 'suspicion', 'cars', 'day', 'hunger', 'letters', 'mainCounted', 'emergencyDay', 'covered', 'safe', 'inspections'];
 
 // Restituisce false se il browser non permette di salvare.
 export function saveGame() {
-  const data = { version: VERSION, inv: S.inv, main: S.main, drivers: [...S.driverHistory], shelves: {} };
+  const data = { version: VERSION, inv: S.inv, hatch: S.hatch, main: S.main, drivers: [...S.driverHistory], shelves: {} };
   for (const f of FIELDS) data[f] = S[f];
   for (const sh of S.shelves) data.shelves[sh.id] = sh.items;
   try {
@@ -32,6 +32,7 @@ export function readSave() {
 export function applySave(data) {
   for (const f of FIELDS) if (data[f] !== undefined) S[f] = data[f];
   S.inv = { ...data.inv };
+  S.hatch = { ...data.hatch };
   Object.assign(S.main, data.main);
   S.driverHistory = new Set(data.drivers);
   for (const sh of S.shelves) {
