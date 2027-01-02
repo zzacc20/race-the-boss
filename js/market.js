@@ -9,7 +9,7 @@ const GROUPS = {
     up: ['Fonderia ferma per la partita: motori e iniettori più rari', 'I meccanici del Vomero fanno scorta di motori'], down: ['Trovato un capannone pieno di motori: «Erano di mio zio»', 'Troppi motori in giro, i grossisti piangono'] },
   freni: { name: 'freni', ids: ['freni', 'liquidoFreni', 'pastiglie', 'dischi'],
     up: ['Nuovi dossi in tutta la città: freni a ruba', 'La discesa di via Tasso consuma una pastiglia al giorno'], down: ['Sciopero degli automobilisti: nessuno frena, nessuno compra', 'Fabbrica di dischi svuota il magazzino'] },
-  gomme: { name: 'gomme e cerchi', ids: ['pneumatici', 'cerchi'],
+  gomme: { name: 'gomme e cerchi', ids: ['pneumatici', 'invernali', 'cerchi'],
     up: ['Buche: il Comune conferma che restano. Gommisti in festa', 'In arrivo pioggia e chiodi: gomme più care'], down: ['Nave carica di pneumatici attracca per sbaglio', 'Asfaltata una strada intera: crollano le gomme'] },
   elettrico: { name: 'parte elettrica', ids: ['alternatore', 'batteria', 'lampadine', 'alternatoreScatola', 'motorino'],
     up: ['Prima ondata di freddo: batterie introvabili', 'Rame alle stelle, alternatori pure'], down: ['Una signora vende trecento batterie «quasi nuove»', 'Lampadine in saldo: il fornitore ha visto la luce'] },
@@ -65,7 +65,7 @@ export const LEVELS5 = [
 ];
 export const priceLevel = (id) => S.prices[id] ?? 2;
 // Il prezzo di vendita segue il mercato: rincara anche la merce comprata prima. Mai sotto il prezzo base d'acquisto.
-export const sellPrice = (id, tier, level = priceLevel(id)) => Math.max(base(id, tier) + 1, Math.round((base(id, tier) * factor(id) * 1.4 + 5) * LEVELS5[level].mult));
+export const sellPrice = (id, tier, level = priceLevel(id)) => Math.max(base(id, tier) + 1, Math.round((base(id, tier) * factor(id) * 1.5 + 7) * LEVELS5[level].mult));
 // Probabilità che un cliente compri: se la merce è rara accetta di più, se abbonda meno.
 export function willBuy(id) {
   const f = factor(id);

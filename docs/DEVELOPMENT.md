@@ -18,7 +18,7 @@ Then open http://localhost:8080.
 | --- | --- | --- |
 | K key | Locally, and in the test games | Skips to the night |
 | `window.__officina` | Locally only | Gives the console access to the state (`S`), the 3D references (`G`) and the renderer |
-| `?prova=boss` | Everywhere | Starts a test game on day 14 at 17:00, just before the boss's first visit |
+| `?prova=boss` | Everywhere | Starts a test game on day 14 at 17:15, just before the boss's first visit |
 | `?prova=crescita` | Everywhere | Starts a test game at level 7 with 7 race wins and 60000 €, to try the expansions |
 
 Each test game has its own save and never touches the real one.
@@ -39,12 +39,16 @@ GitHub Pages serves the `main` branch. Each push to `main` updates the online ga
 | `js/catalog.js` | Parts, products, qualities, levels, expansions, customers, staff and improvements: data only |
 | `js/progress.js` | Points, levels, race wins, buying and building expansions |
 | `js/state.js` | Shared state, balance constants, car physics, walking collisions |
-| `js/world.js` | Site layout, parking spaces, obstacles, interaction spots, race track and city |
+| `js/world.js` | Site layout, building stages, parking spaces, obstacles, interaction spots, houses |
+| `js/city.js` | Streets, buildings, race routes, collisions with buildings |
+| `js/clock.js` | Opening hours, the break, floor stains |
+| `js/home.js` | Homes, beds and furniture |
 | `js/menu.js` | Menu component: lists, grids, pages, input |
 | `js/tablet.js` | The players' tablets: jobs, markets, cousin, premises |
 | `js/economy.js` | Menus of each place on the site, money, fitting parts, laundering, hiding places |
 | `js/customers.js` | Customers' requests, shoppers, checkout queue, opening and closing |
 | `js/market.js` | Daily prices, newspaper, the boss's tips, selling prices |
+| `js/overnight.js` | Customers' cars that stay on the lifts at night and in the save |
 | `js/mount.js` | Fitting a part: places on the car, camera, button sequence |
 | `js/social.js` | Speech bubbles, slaps and pushes |
 | `js/thumbs.js` | Product pictures for the tablet, rendered from the 3D models |
@@ -57,10 +61,14 @@ GitHub Pages serves the `main` branch. Each push to `main` updates the online ga
 | `js/delivery.js` | Tablet orders, the delivery van and its parcels |
 | `js/inspection.js` | Carabinieri inspections |
 | `js/boss.js` | Boss visits, debt, the 15 steps, the fire |
-| `js/race.js` | Night, race, police, minimap, start of a new day |
+| `js/race.js` | Evening, the cousin's races, police, minimap, start of a new day |
 | `js/fanta.js` | How Fanta moves around the site |
 | `js/minigame.js` | The timing minigame and the fitting bar |
 | `js/models.js` | 3D models generated in code |
+| `js/look-a.js` | Default cyberpunk look: materials, light edges, neon, sky, lights, bloom. `?versione=cartone` turns it off |
+| `js/mesh.js` | Shared model helpers: outline, merging, materials |
+| `js/cars.js` | Cars, van, paintwork, cover, wheel and body movement (`rollCar`) |
+| `js/people.js` | People and cat with a skeleton, and how they move (`animate`) |
 | `js/audio.js` | Synthesised sounds |
 | `js/mouse.js`, `js/pad.js` | Mouse and gamepad input |
 | `js/save.js` | Saving, loading, the test games' starting data |
@@ -82,15 +90,21 @@ Two objects in `state.js` are shared by every module:
 
 **Add a part.** Add a line to `PARTS` in `js/catalog.js`, its model to `makePart` in `js/models.js`, its place on the car to `PLACE` in `js/mount.js` and its group to `GROUPS` in `js/market.js`. Customers start asking for it at its level. To give it an effect on the race car, use it in `carPerf` in `js/state.js`.
 
-**Add an expansion.** Add an entry to `UPGRADES` in `js/catalog.js` and one with the same id to `EXTRA` in `js/world.js`, listing its new lifts and shelves. If it changes walls or floors, add a function with that id to `WORKS`. People find their own way around new obstacles.
+**Add an expansion.** Add an entry to `UPGRADES` in `js/catalog.js` and one with the same id to `EXTRA` in `js/world.js`, listing its new lifts and shelves. If it changes walls, floors or roofs, add a function with that id to `WORKS`. To give it a plot with a sign, add it to `LOTS`. People find their own way around new obstacles.
 
-**Move a parking space, a lane or a wall.** Edit `STALLS`, `LANE` or `buildGarage` in `js/world.js`. Car routes in `js/traffic.js` are built from `LANE`. Then simulate a full day from the console with every expansion, and check that no cars touch each other or a wall. People's paths update by themselves.
+**Move a parking space, a lane or a wall.** Edit `STALLS`, `LANE`, `WORKS` or `buildGarage` in `js/world.js`. Car routes in `js/traffic.js` are built from `LANE`. Then simulate a full day from the console with every expansion, and check that no cars touch each other or a wall. People's paths update by themselves.
 
-**Add a customer type.** Add a line to `CLIENTS` in `js/catalog.js`, clothes to `makeClient` and, if needed, a car look to `makeNpcCar` in `js/models.js`.
+**Add a customer type.** Add a line to `CLIENTS` in `js/catalog.js`, clothes to `makeClient` in `js/people.js` and, if needed, a car look to `makeNpcCar` in `js/cars.js`.
 
 **Add an object to place.** Add a line to `DECOR` in `js/catalog.js` and its model to `makeDecor`.
 
-**Add scenery.** Put objects that never move in a group and pass it to `bake` in `js/models.js`. It merges them into two meshes, which keeps split screen fast.
+**Add a race route.** Add a line to the list of routes at the end of `buildCity` in `js/city.js`. The two numbers are the streets that lead in and out of the square.
+
+**Add furniture.** Add a line to `FURNITURE` in `js/catalog.js` and its model to `makeFurniture` in `js/models.js`.
+
+**Change suspicion.** Always call `suspect(amount, reason)` in `js/state.js`: the tablet shows the reason.
+
+**Add scenery.** Put objects that never move in a group and pass it to `bake` in `js/mesh.js`. It merges them into two meshes, which keeps split screen fast.
 
 **Add a menu.** Call `openMenu(player, title, build)` from `js/menu.js`. `build` returns the list of items and runs on every frame, so the menu always shows the current state. The item types, such as headings, notes, buttons and grid rows, are listed at the top of the file. Give items a `key` if the list can change while it is open.
 
@@ -100,9 +114,9 @@ Two objects in `state.js` are shared by every module:
 
 ## Saves
 
-Saves are in `localStorage`, under `officina-napoli:save`, `officina-napoli:prova` and `officina-napoli:prova-crescita`. These keys keep the game's original name so that existing saves still load.
+Saves are in `localStorage`, under `officina-napoli:save`, `officina-napoli:prova` and `officina-napoli:prova-crescita`. These keys keep the game's original name.
 
-Stock and shelves use keys such as `olio:2`: the item and its quality, from 1 to 3. Older saves without qualities or levels still load. Their shelf goods count as *pezzotto*, and their points come from the cars already repaired.
+Stock and shelves use keys such as `olio:2`: the item and its quality, from 1 to 3. Saves from before the new layout (`VERSION` 1) cannot be resumed; the start screen says so.
 
 The game saves only at the start of a new day, after the boss's step has been applied. Reloading the page therefore does not undo a step.
 

@@ -35,9 +35,9 @@ function rounded(p) {
     const r = Math.min(4.5, la / 2, lb / 2);
     const A = { x: c.x + ((a.x - c.x) / la) * r, z: c.z + ((a.z - c.z) / la) * r };
     const B = { x: c.x + ((b.x - c.x) / lb) * r, z: c.z + ((b.z - c.z) / lb) * r };
-    for (let k = 0; k <= 6; k++) {
-      const t = k / 6, u = 1 - t;
-      out.push({ x: u * u * A.x + 2 * u * t * c.x + t * t * B.x, z: u * u * A.z + 2 * u * t * c.z + t * t * B.z, rev: c.rev, act: k === 6 ? c.act : undefined });
+    for (let k = 0; k <= 12; k++) {
+      const t = k / 12, u = 1 - t;
+      out.push({ x: u * u * A.x + 2 * u * t * c.x + t * t * B.x, z: u * u * A.z + 2 * u * t * c.z + t * t * B.z, rev: c.rev, act: k === 12 ? c.act : undefined });
     }
   }
   return out;
@@ -46,7 +46,7 @@ function rounded(p) {
 export function addPerson(obj, x, z, extra = {}) {
   obj.position.set(x, 0, z);
   G.garage.add(obj);
-  const n = { obj, isPerson: true, speed: 2.4, phase: 0, path: [], goals: [], i: 0, idle: true, done: null, ...extra };
+  const n = { obj, isPerson: true, speed: 2.4, v: 0, path: [], goals: [], i: 0, idle: true, done: null, ...extra };
   G.npcs.push(n);
   return n;
 }
@@ -58,7 +58,7 @@ export function addCar(obj, extra = {}) {
   obj.position.set(x, 0, LANE.top);
   obj.rotation.y = Math.PI / 2;
   G.garage.add(obj);
-  const n = { obj, isCar: true, path: [], goals: [], i: 0, idle: true, done: null, blockT: 0, half: 2.05, zone: null, inner: null, ...extra };
+  const n = { obj, isCar: true, v: 0, path: [], goals: [], i: 0, idle: true, done: null, blockT: 0, half: 2.05, zones: [], left: false, leaving: false, ...extra };
   G.npcs.push(n);
   return n;
 }
@@ -68,64 +68,49 @@ export const freeStall = (kind) => STALLS.find((s) => s.kind === kind && !G.npcs
 const stallOf = (n) => STALLS.find((s) => s.id === n.stall);
 
 // ---------- giri delle auto ----------
-// Strada in alto -> a destra -> in basso -> arco. Nel cortile si tiene la destra (corsie in LANE, world.js):
-// chi ha finito di comprare o di aspettare esce in alto a destra, le auto riparate escono dall'arco.
+// Strada in alto -> a destra -> in basso -> arco. Nel cortile si tiene la destra (corsie in LANE, world.js): chi va a destra
+// prende la corsia in basso, chi va a sinistra quella in alto. Si esce sempre dall'arco.
 const AWAY = { x: -110, z: LANE.bottom };
 const ROAD_IN = [{ x: LANE.right, z: LANE.top }, { x: LANE.right, z: LANE.bottom }, { x: LANE.enter, z: LANE.bottom }];
-const OUT_EAST = [{ x: LANE.up, z: LANE.exit }, { x: LANE.right, z: LANE.exit }, { x: LANE.right, z: LANE.bottom }, AWAY];
-const OUT_ARCH = [{ x: LANE.leave, z: LANE.bayOut }, { x: LANE.leave, z: LANE.bottom }, AWAY];
+const OUT = [{ x: LANE.leave, z: LANE.bottom }, AWAY];
 const gone = () => true;
+const comeIn = (onArch, lane) => [...ROAD_IN, { x: LANE.enter, z: LAYOUT.arch.z, act: onArch }, { x: LANE.enter, z: lane }];
 
-const intoBay = (b) => [{ x: b.x, z: LANE.bayIn }, { x: b.x, z: b.z, h: 0 }];
+// Retromarcia fino alla corsia, girando il muso: side = 1 verso sinistra, -1 verso destra. 'act' scatta a manovra finita.
+const backOut = (x, side, act) => { const z = side > 0 ? LANE.west : LANE.east; return [{ x, z, rev: true }, { x: x + 4 * side, z, rev: true, act }]; };
 
-// onArch: chiamata quando l'auto passa sotto l'arco (suono dell'arrivo).
+// onArch: chiamata quando l'auto passa sotto l'arco (suono dell'arrivo). Ogni ponte ha il suo portone.
 export function carToBay(n, b, done, onArch) {
-  const s = stallOf(n);
-  if (!s) return driveTo(n, [...ROAD_IN, { x: LANE.enter, z: LAYOUT.arch.z, act: onArch }, { x: LANE.enter, z: LANE.bayIn }, ...intoBay(b)], done);
-  // Dal posto in attesa: esce in retromarcia sulla corsia che torna verso l'officina.
-  n.inner = 'bay';
-  driveTo(n, [
-    { x: LANE.down, z: s.z, rev: true }, { x: LANE.down, z: s.z - 5, rev: true, act: () => { n.stall = null; } },
-    { x: LANE.down, z: LANE.west }, { x: 17, z: LANE.west }, { x: 9, z: LANE.bayIn }, ...intoBay(b),
-  ], done);
+  const s = stallOf(n), end = { x: b.x, z: b.z, h: 0 };
+  if (!s) return driveTo(n, [...comeIn(onArch, LANE.east), { x: b.x, z: LANE.east }, end], done);
+  const side = b.x < s.x ? 1 : -1;
+  driveTo(n, [...backOut(s.x, side, () => { n.stall = null; }), { x: b.x, z: side > 0 ? LANE.west : LANE.east }, end], done);
 }
 
 export function carToStall(n, s, done, onArch) {
   n.stall = s.id;
-  const end = { x: s.x, z: s.z, h: s.h };
-  const way = [...ROAD_IN, { x: LANE.enter, z: LAYOUT.arch.z, act: onArch }, { x: LANE.enter, z: LANE.east }];
-  if (s.kind === 'shop') way.push({ x: s.x, z: LANE.east }, end);
-  else if (s.kind === 'vip') way.push({ x: s.x - 7, z: LANE.east }, { x: s.x - 3, z: s.z }, end);
-  else if (s.z > 9) way.push({ x: 44, z: LANE.east }, { x: 50.5, z: s.z }, end);
-  else way.push({ x: LANE.up, z: LANE.east }, { x: LANE.up, z: s.z }, end);
-  driveTo(n, way, done);
+  n.left = s.x < 0;
+  const lane = s.x > 0 ? LANE.east : LANE.west;
+  driveTo(n, [...comeIn(onArch, lane), { x: s.x, z: lane }, { x: s.x, z: s.z, h: s.h }], done);
 }
 
 // L'auto se ne va da dovunque si trovi e, arrivata in fondo alla strada, sparisce.
 export function carAway(n) {
+  M.seat(n.obj, true);   // chi guida è risalito
   const free = () => { n.stall = null; n.bay = null; };
-  const p = n.obj.position, s = stallOf(n);
+  const p = n.obj.position, s = stallOf(n), right = p.x > LANE.leave;
+  const home = { x: LANE.leave, z: right ? LANE.west : LANE.east };
   if (!n.idle) {
-    // Ancora in viaggio: dalla strada tira dritto, dal cortile o dall'officina prende l'uscita più vicina.
-    free();
-    if (p.z > LAYOUT.arch.z + 1.5) return driveTo(n, [AWAY], gone);
-    if (p.x > 60) return driveTo(n, [...ROAD_IN.slice(p.z < -20 ? 0 : 1, 2), AWAY], gone);
-    if (p.x < 1) return driveTo(n, [{ x: p.x, z: LANE.bayOut }, ...OUT_ARCH], gone);
-    if (p.x < 19) return driveTo(n, [{ x: LANE.leave, z: Math.max(LANE.west, p.z) }, ...OUT_ARCH.slice(1)], gone);
-    return driveTo(n, [...(p.x < 42 ? [{ x: LANE.up, z: LANE.east }] : []), ...OUT_EAST], gone);
+    // Ancora in viaggio: dalla strada tira dritto, dal cortile torna verso l'arco.
+    const reversing = n.path[n.i] && n.path[n.i].rev;
+    if (p.x > 38) { free(); return driveTo(n, [...ROAD_IN.slice(p.z < -20 ? 0 : 1, 2), AWAY], gone); }
+    if (p.z > LAYOUT.arch.z + 1.5) { free(); return driveTo(n, [AWAY], gone); }
+    if ((p.z > 6 && p.z < 15 && !reversing) || (Math.abs(p.x) < 6 && p.z > 6)) { free(); return driveTo(n, [home, ...OUT], gone); }
   }
-  if (s) {
-    const back = {
-      // In retromarcia sulla corsia interna, che è quasi sempre vuota; poi si immette in quella di uscita.
-      shop: [{ x: s.x, z: LANE.west, rev: true }, { x: s.x - 4, z: LANE.west, rev: true, act: free }, { x: s.x + 1, z: LANE.west }, { x: s.x + 6, z: LANE.east }, { x: LANE.up, z: LANE.east }],
-      vip: [{ x: s.x + 4, z: s.z - 0.4, act: free }, { x: s.x + 9, z: LANE.east }, { x: LANE.up, z: LANE.east }],
-      wait: [{ x: LANE.up, z: s.z, rev: true }, { x: LANE.up, z: s.z + 3.2, rev: true, act: free }],
-    }[s.kind];
-    n.inner = s.kind === 'shop' ? 'shop' : null;
-    return driveTo(n, [...back, ...OUT_EAST], gone);
-  }
-  const b = LAYOUT.bays.find((x) => x.id === n.bay);
-  driveTo(n, [{ x: b.x, z: LANE.bayOut, rev: true }, { x: b.x - 4.5, z: LANE.bayOut, rev: true }, { x: 1.5, z: LANE.bayOut, act: free }, ...OUT_ARCH], gone);
+  const x = s ? s.x : p.x;
+  n.left = !right;
+  n.leaving = true;
+  driveTo(n, [...backOut(x, right ? 1 : -1, free), home, ...OUT], gone);
 }
 
 // Un cliente con l'auto da riparare se ne va, servito o no.
@@ -169,9 +154,10 @@ function touch(ax, az, ah, al, bx, bz, bh, bl) {
 }
 export const carsTouch = (a, b) => touch(a.obj.position.x, a.obj.position.z, a.obj.rotation.y, a.half, b.obj.position.x, b.obj.position.z, b.obj.rotation.y, b.half);
 
-// Dove sarà un'auto in marcia tra poco: serve a chi fa retromarcia, che dà la precedenza.
-function soon(m) {
-  if (m.idle || m.blockT > 0 || !m.path[m.i] || m.path[m.i].rev) return [];
+// Dove sarà tra poco un'auto che si muove nell'altro verso: chi fa retromarcia dà la precedenza a chi va avanti, e chi va avanti
+// non si infila dove un altro sta già facendo manovra. Chi dei due è fermo non conta, così uno passa sempre.
+function soon(m, rev) {
+  if (m.idle || m.held || m.blockT > 0 || !m.path[m.i] || !!m.path[m.i].rev === rev) return [];
   const out = [];
   let { x, z } = m.obj.position, left = 7.5;
   for (let i = m.i; i < m.path.length && left > 0; i++) {
@@ -189,20 +175,22 @@ function soon(m) {
 
 // Percorre con la fantasia i prossimi metri: restituisce la prima auto che ci si trova, se c'è.
 function carAhead(n, v) {
-  const rev = n.path[n.i].rev;
+  const rev = !!n.path[n.i].rev;
   const o = n.obj.position, far = (rev ? 4.5 : 2.6) + v * 0.45;
-  const near = G.npcs.filter((m) => m !== n && m.isCar && Math.hypot(m.obj.position.x - o.x, m.obj.position.z - o.z) < far + (rev ? 13 : 7) && !carsTouch(n, m));
+  const near = G.npcs.filter((m) => m !== n && m.isCar && Math.hypot(m.obj.position.x - o.x, m.obj.position.z - o.z) < far + 13 && !carsTouch(n, m));
   if (!near.length) return null;
-  const next = rev ? new Map(near.map((m) => [m, soon(m)])) : null;
-  let x = o.x, z = o.z, left = far;
+  const next = new Map(near.map((m) => [m, soon(m, rev)]));
+  // Chi va avanti si ferma più indietro da chi è in manovra, così gli lascia lo spazio per girare.
+  const room = rev ? 0 : 5;
+  let x = o.x, z = o.z, left = far + room;
   for (let i = n.i; i < n.path.length && left > 0; i++) {
     const t = n.path[i], len = Math.hypot(t.x - x, t.z - z);
     if (len < 0.01) continue;
     const ux = (t.x - x) / len, uz = (t.z - z) / len, h = Math.atan2(-ux, -uz);
     const go = Math.min(len, left);
     for (let d = Math.min(0.5, go); ; d = Math.min(go, d + 0.6)) {
-      const hit = near.find((m) => touch(x + ux * d, z + uz * d, h, n.half, m.obj.position.x, m.obj.position.z, m.obj.rotation.y, m.half)
-        || (rev && next.get(m).some(([mx, mz, mh]) => touch(x + ux * d, z + uz * d, h, n.half, mx, mz, mh, m.half))));
+      const hit = near.find((m) => (left - d >= room && touch(x + ux * d, z + uz * d, h, n.half, m.obj.position.x, m.obj.position.z, m.obj.rotation.y, m.half))
+        || next.get(m).some(([mx, mz, mh]) => touch(x + ux * d, z + uz * d, h, n.half, mx, mz, mh, m.half)));
       if (hit) return hit;
       if (d >= go) break;
     }
@@ -213,20 +201,21 @@ function carAhead(n, v) {
   return null;
 }
 
-// Dove passa un'auto alla volta. In officina le altre aspettano fuori dal portone, o ferme sul ponte;
-// sulla corsia interna si alternano chi esce dai posti del negozio e chi, dall'attesa, torna verso l'officina:
-// quest'ultimo la tiene occupata da quando lascia il posto.
+// Dove passa un'auto alla volta: l'incrocio dietro l'arco, dove chi entra taglia la strada a chi esce, e il lato sinistro del
+// cortile, dove chi parcheggia attraversa la corsia di chi fa manovra. Chi deve andarci aspetta fuori dall'arco, o nel suo posto.
+// Servono tutte insieme: chi aspetta una zona non ne tiene occupata un'altra.
 const ZONES = [
-  { id: 'officina', inside: (x, z) => x < 2.5 && z > -11 && z < 13, who: () => true },
-  { id: 'interna', inside: (x, z, n) => x > 16 && (n.inner === 'bay' || (x < 45.5 && z > 8.5 && z < 13.3)), who: (n) => n.inner },
+  // Chi entra e gira subito a destra non taglia la strada a nessuno.
+  { id: 'incrocio', inside: (x, z, n) => (n.left || n.leaving) && Math.abs(x) < 5.5 && z > 7.5 && z < 17 },
+  { id: 'sinistra', inside: (x, z, n) => n.left && x < 5.5 && z > 6 && z < 20.5 },
+  // A destra si fa retromarcia uno per volta: due che escono insieme si bloccherebbero a vicenda.
+  { id: 'manovra', inside: (x, z, n) => !n.left && !!n.path[n.i] && !!n.path[n.i].rev },
 ];
 function mayEnter(n, ux, uz) {
   const o = n.obj.position;
-  const at = ZONES.find((q) => q.who(n) && (q.inside(o.x, o.z, n) || q.inside(o.x + ux * 4, o.z + uz * 4, n)));
-  if (!at) { n.zone = null; return true; }
-  if (n.zone === at.id) return true;
-  if (G.npcs.some((m) => m !== n && m.zone === at.id && !m.idle)) return false;
-  n.zone = at.id;
+  const now = ZONES.filter((q) => q.inside(o.x, o.z, n) || q.inside(o.x + ux * 4, o.z + uz * 4, n)).map((q) => q.id);
+  if (now.some((id) => !n.zones.includes(id) && G.npcs.some((m) => m !== n && m.isCar && m.zones.includes(id)))) return false;
+  n.zones = now;
   return true;
 }
 
@@ -234,32 +223,49 @@ const turn = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 function carSpeed(p, rev) {
   if (rev) return 3;
-  if (p.z < -20) return p.x < 9 ? 4 : 11;
-  if (p.x > 60 || p.z > LAYOUT.arch.z + 2) return 11;
-  return p.x < 1 ? 3.5 : 5.2;
+  if (p.z < -20) return p.x < 14 ? 4 : 11;
+  if (p.x > 38 || p.z > LAYOUT.arch.z + 2) return 11;
+  return p.z < 4 ? 3.5 : 5.2;
 }
 
 function moveCar(n, tgt, d, ux, uz, dt) {
   const o = n.obj.position, rot = n.obj.rotation;
   const v = carSpeed(o, tgt.rev);
-  if (!mayEnter(n, ux, uz)) return;
+  n.held = !mayEnter(n, ux, uz);   // aspetta che si liberi la zona
+  if (n.held) { n.v = 0; return; }
+  let brake = false;
   const who = inTheWay(n, ux, uz) || (carAhead(n, v) ? 'car' : null);
   if (who) {
     n.blockT += dt;
     if (who === 'player' && n.blockT > 2.5 && !n.honked) { n.honked = true; honk(); }
     // Dopo un po' passa comunque, così il cortile non si blocca mai.
-    if (n.blockT < (who === 'car' ? 15 : who === 'npc' ? 4 : 7)) return;
-    n.forced = (n.forced || 0) + dt;
+    brake = n.blockT < (who === 'car' ? 15 : who === 'npc' ? 4 : 7);
+    if (!brake) n.forced = (n.forced || 0) + dt;
   } else {
     n.blockT = 0;
     n.honked = false;
   }
-  const st = Math.min(d, v * dt);
+  // Parte e frena con gradualità: rallenta prima dell'ultimo punto e prima di invertire la marcia. Davanti a un ostacolo inchioda.
+  const want = brake ? 0 : Math.min(v, Math.sqrt(0.16 + 1.2 * BRAKE * stopIn(n, d)));
+  n.v += Math.max(-(brake ? 2 : 1) * BRAKE * dt, Math.min(ACCEL * dt, want - n.v));
+  if (brake && n.v < 0.05) return;
+  const st = Math.min(d, n.v * dt);
   o.x += ux * st;
   o.z += uz * st;
-  const want = Math.atan2(-ux, -uz) + (tgt.rev ? Math.PI : 0);
+  const diff = turn(Math.atan2(-ux, -uz) + (tgt.rev ? Math.PI : 0) - rot.y);
   const k = Math.max(2.2, v * 0.55) * dt;
-  rot.y += Math.max(-k, Math.min(k, turn(want - rot.y)));
+  rot.y += Math.max(-k, Math.min(k, diff * Math.min(1, dt * 9)));
+}
+const ACCEL = 4.5, BRAKE = 8;   // metri al secondo quadrato
+// Metri che mancano alla prossima fermata: fine del percorso o cambio di marcia. Oltre i 6 non importa.
+function stopIn(n, d) {
+  let left = d;
+  for (let i = n.i; left < 6; i++) {
+    const a = n.path[i], b = n.path[i + 1];
+    if (!b || !!b.rev !== !!a.rev) return left;
+    left += Math.hypot(b.x - a.x, b.z - a.z);
+  }
+  return left;
 }
 
 function movePerson(n, tgt, d, ux, uz, dt) {
@@ -270,12 +276,11 @@ function movePerson(n, tgt, d, ux, uz, dt) {
     const c = Math.cos(a), s = Math.sin(a);
     [ux, uz] = [ux * c - uz * s, ux * s + uz * c];
   }
-  const st = Math.min(d, n.speed * dt);
+  n.v += (n.speed - n.v) * Math.min(1, dt * 7);   // parte piano
+  const st = Math.min(d, n.v * dt);
   o.x += ux * st;
   o.z += uz * st;
   n.obj.rotation.y = Math.atan2(-ux, -uz);
-  n.phase += dt * 9;
-  M.setWalkPose(n.obj, n.phase, 1);
   // Ultima risorsa: dopo 10 secondi passa comunque, così il negozio non si blocca mai.
   if (n.stuckT < 10) resolve(o, 0.35, n);
 }
@@ -284,6 +289,7 @@ function movePerson(n, tgt, d, ux, uz, dt) {
 function updateNPC(n, dt) {
   if (n.pause > 0) {
     n.pause -= dt;
+    n.v = 0;
     if (n.pause <= 0) { const go = n.then; n.then = null; if (go) go(); }
     return false;
   }
@@ -298,8 +304,8 @@ function updateNPC(n, dt) {
       return false;
     }
     n.idle = true;
-    n.zone = null;
-    if (n.isPerson) M.setWalkPose(n.obj, 0, 0);
+    n.zones = [];
+    n.v = 0;
     const done = n.done;
     n.done = null;
     return !!done && done(n) === true;
@@ -337,14 +343,27 @@ function updateNPC(n, dt) {
 export function tickNPCs(dt) {
   // Durante il giro può entrare qualcuno di nuovo (chi scende da un'auto): si tolgono solo quelli usciti.
   const out = [...G.npcs].filter((n) => updateNPC(n, dt));
+  for (const n of G.npcs) n.isCar ? M.rollCar(n.obj, dt) : M.animate(n.obj, dt, { hold: !!n.hands, talk: !!n.bubble, look: n.idle || n.pause > 0 ? watched(n) : null });
   if (!out.length) return;
-  for (const n of out) G.garage.remove(n.obj);
+  for (const n of out) { G.garage.remove(n.obj); M.release(n.obj); }
   G.npcs = G.npcs.filter((n) => !out.includes(n));
 }
 
-// Mattina nuova: cortile e negozio vuoti.
-export function clearNPCs() {
-  for (const n of G.npcs) G.garage.remove(n.obj);
-  G.npcs = [];
-  S.customers = [];
+// Chi sta fermo guarda il giocatore più vicino, se è a pochi passi.
+function watched(n) {
+  let best = null, bd = 4;
+  for (const p of G.players) {
+    if (p.driving) continue;
+    const d = Math.hypot(p.mesh.position.x - n.obj.position.x, p.mesh.position.z - n.obj.position.z);
+    if (d < bd) { bd = d; best = p.mesh.position; }
+  }
+  return best;
+}
+
+// Mattina nuova: cortile e negozio vuoti. stay: clienti che hanno lasciato l'auto sul ponte.
+export function clearNPCs(stay = []) {
+  const keep = stay.map((c) => c.npc);
+  for (const n of G.npcs) if (!keep.includes(n)) { G.garage.remove(n.obj); M.release(n.obj); }
+  G.npcs = keep;
+  S.customers = stay;
 }

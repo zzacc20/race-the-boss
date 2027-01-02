@@ -152,4 +152,5 @@ export const wrongSound = play(() => { note('sawtooth', 210, 0.07, 0, 0.18, 90);
 export const slapSound = play(() => { hiss(0.5, 0, 0.07, 1900); note('triangle', 320, 0.16, 0, 0.09, 140); });
 export const pushSound = play(() => { note('sine', 150, 0.2, 0, 0.16, 70); hiss(0.06, 0, 0.14, 700); });
 // Foglio di giornale.
+export const phoneSound = play(() => { for (let i = 0; i < 2; i++) for (let k = 0; k < 6; k++) note('square', k % 2 ? 1180 : 940, 0.05, i * 0.9 + k * 0.07, 0.07); });
 export const paperSound = play(() => { hiss(0.09, 0, 0.12, 4200); hiss(0.07, 0.1, 0.16, 3000); });

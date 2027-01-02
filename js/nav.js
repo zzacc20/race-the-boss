@@ -20,7 +20,7 @@ function build() {
     for (let i = 0; i < W; i++) {
       const x = cx(i), z = cz(j);
       // Le strade non si attraversano a piedi.
-      const road = z > 26.7 || x > 61.6 || (z < -20.2 && x > 4);
+      const road = z > 26.7 || x > 39.6 || (z < -20.2 && x > 12);
       const box = OBST.some((b) => !b.players && x > b.x0 - MARGIN && x < b.x1 + MARGIN && z > b.z0 - MARGIN && z < b.z1 + MARGIN);
       const stall = STALLS.some((s) => {
         const dx = x - s.x, dz = z - s.z, c = Math.cos(s.h), n = Math.sin(s.h);

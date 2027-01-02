@@ -1,257 +1,14 @@
+// Modelli 3D di arredi, prodotti, attrezzi ed esterno. Le auto sono in cars.js, persone e gatto in people.js, i mattoni comuni in mesh.js.
 import * as THREE from 'three';
+import { SHOP_ITEMS, TIER_COLOR } from './catalog.js';
+import { mesh, bake, canvasTex, label, OUTLINE } from './mesh.js';
+import { makeCat } from './people.js';
 
-// Contorno cartoon: guscio scuro rovesciato sotto ogni mesh.
-const OUTLINE = new THREE.MeshBasicMaterial({ color: 0x1b1420, side: THREE.BackSide });
+export * from './mesh.js';
+export * from './people.js';
+export * from './cars.js';
 
-export function mesh(geom, color, x = 0, y = 0, z = 0, opts = {}) {
-  const { outline = true, ...mopts } = opts;
-  const m = new THREE.Mesh(geom, new THREE.MeshToonMaterial({ color, ...mopts }));
-  m.position.set(x, y, z);
-  if (outline) {
-    const o = new THREE.Mesh(geom, OUTLINE);
-    o.scale.setScalar(1.045);
-    m.add(o);
-  }
-  return m;
-}
-
-// Unisce le mesh ferme di un gruppo in due sole (colori e contorni): il cortile pieno di auto resta fluido.
-// Restano separate le parti con disegni, trasparenti, luminose o nascoste.
-export function bake(root) {
-  root.updateMatrixWorld(true);
-  const inv = root.matrixWorld.clone().invert();
-  const solid = [], lines = [];
-  root.traverseVisible((o) => {
-    const m = o.material;
-    if (!o.isMesh || o.isInstancedMesh || Array.isArray(m) || m.map || m.transparent) return;
-    if (m === OUTLINE) lines.push(o);
-    else if (!m.emissive || m.emissive.getHex() === 0) solid.push(o);
-  });
-  const merge = (list, colored) => {
-    const pos = [], nor = [], col = [], v = new THREE.Vector3(), nm = new THREE.Matrix3(), mx = new THREE.Matrix4();
-    for (const o of list) {
-      const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry;
-      mx.multiplyMatrices(inv, o.matrixWorld);
-      nm.getNormalMatrix(mx);
-      const p = g.attributes.position, n = g.attributes.normal, c = o.material.color;
-      for (let i = 0; i < p.count; i++) {
-        v.fromBufferAttribute(p, i).applyMatrix4(mx);
-        pos.push(v.x, v.y, v.z);
-        v.fromBufferAttribute(n, i).applyMatrix3(nm).normalize();
-        nor.push(v.x, v.y, v.z);
-        if (colored) col.push(c.r, c.g, c.b);
-      }
-    }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-    if (colored) g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-    return g;
-  };
-  const a = solid.length && new THREE.Mesh(merge(solid, true), new THREE.MeshToonMaterial({ vertexColors: true }));
-  const b = lines.length && new THREE.Mesh(merge(lines, false), OUTLINE);
-  for (const o of [...lines, ...solid]) o.removeFromParent();
-  if (a) root.add(a);
-  if (b) root.add(b);
-  return root;
-}
-
-export function blob(r) {
-  const m = new THREE.Mesh(
-    new THREE.CircleGeometry(r, 18),
-    new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false })
-  );
-  m.rotation.x = -Math.PI / 2;
-  m.position.y = 0.02;
-  return m;
-}
-
-export function canvasTex(w, h, draw) {
-  const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext('2d');
-  if (draw) draw(ctx, w, h);
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return { canvas, ctx, tex };
-}
-
-// ---------- auto ----------
-// Origine a terra, il muso guarda verso -z.
-export function makeCar(color, opts = {}) {
-  const car = new THREE.Group();
-  const add = (g, c, x, y, z, o) => {
-    const m = mesh(g, c, x, y, z, o);
-    car.add(m);
-    return m;
-  };
-  const body = add(new THREE.BoxGeometry(2.0, 0.75, 4.2), color, 0, 0.75, 0);
-  add(new THREE.BoxGeometry(1.7, 0.62, 2.1), 0xa8dcff, 0, 1.45, 0.3);
-  const engine = add(new THREE.BoxGeometry(1.3, 0.2, 1.0), 0x3b434d, 0, 1.28, -1.3);
-  for (const x of [-0.65, 0.65]) {
-    add(new THREE.SphereGeometry(0.16, 10, 8), 0xfff3b0, x, 0.85, -2.12, { emissive: 0xffe680, emissiveIntensity: 0.6 });
-    add(new THREE.BoxGeometry(0.36, 0.18, 0.08), 0xff3344, x, 0.85, 2.12);
-  }
-  const exhaust = add(new THREE.CylinderGeometry(0.12, 0.12, 0.5, 10), 0x9aa0a6, 0.55, 0.38, 2.28);
-  exhaust.rotation.x = Math.PI / 2;
-  const turbo = add(new THREE.CylinderGeometry(0.22, 0.22, 0.5, 12), 0xff8a2b, 1.02, 0.95, -0.6);
-  turbo.rotation.z = Math.PI / 2;
-  const spoiler = add(new THREE.BoxGeometry(1.9, 0.12, 0.45), 0x222222, 0, 1.45, 2.0);
-  const horn = add(new THREE.BoxGeometry(0.5, 0.22, 0.3), 0xffd84a, 0.45, 1.72, 0.6);
-
-  const wheels = [];
-  for (const [x, z] of [[-1.05, -1.3], [1.05, -1.3], [-1.05, 1.3], [1.05, 1.3]]) {
-    const w = new THREE.Group();
-    w.position.set(x, 0.45, z);
-    const tyre = mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.4, 14), 0x1d1d1d);
-    tyre.rotation.z = Math.PI / 2;
-    const rim = mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.42, 10), 0xd9dde2, 0, 0, 0, { outline: false });
-    rim.rotation.z = Math.PI / 2;
-    const disc = mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.44, 8), 0xe0523a, 0, 0, 0, { outline: false });
-    disc.rotation.z = Math.PI / 2;
-    w.add(tyre, rim, disc);
-    car.add(w);
-    wheels.push(w);
-  }
-
-  let bar = null;
-  if (opts.police) {
-    const a = add(new THREE.BoxGeometry(0.45, 0.2, 0.3), 0xff2a2a, -0.25, 1.98, 0.3, { emissive: 0xff2a2a, emissiveIntensity: 0.6 });
-    const b = add(new THREE.BoxGeometry(0.45, 0.2, 0.3), 0x2a7bff, 0.25, 1.98, 0.3, { emissive: 0x2a7bff, emissiveIntensity: 0.6 });
-    bar = [a, b];
-  }
-
-  const sh = blob(1.1);
-  sh.scale.set(1, 2.1, 1);
-  car.add(sh);
-
-  const setParts = (s) => {
-    const tiers = [0x2a2a2a, 0x4c5a6b, 0x3d7bd1, 0xf0b429];
-    engine.material.color.set(tiers[s.motore] ?? tiers[0]);
-    body.position.y = s.sospensioni === 0 ? 0.6 : 0.75;
-    exhaust.material.color.set(s.marmitta ? 0xc8ccd2 : 0x444444);
-    wheels.forEach((w) => {
-      w.children[2].visible = s.freni > 0;
-      w.children[1].material.color.set([0xd9dde2, 0xaab0b6, 0x3d7bd1, 0xf0b429][s.cerchi || 0]);
-    });
-    turbo.visible = spoiler.visible = s.turbo > 0;
-    horn.visible = !!s.clacson;
-    // Le versioni più forti dei pezzi del cugino si vedono: sono più grosse.
-    turbo.scale.setScalar(1 + 0.25 * Math.max(0, s.turbo - 1));
-    horn.scale.setScalar(1 + 0.45 * Math.max(0, s.clacson - 1));
-    horn.position.y = 1.61 + 0.11 * horn.scale.y;
-    car.userData.smoking = s.motore === 0;
-  };
-
-  car.userData = { body, engine, wheels, bar, setParts, smoking: false };
-  return car;
-}
-
-// Telo grigio: figlio dell'auto da corsa, visibile quando è coperta.
-export function makeCover() {
-  const g = new THREE.Group();
-  g.add(mesh(new THREE.BoxGeometry(2.55, 1.15, 4.75), 0x9a958a, 0, 0.72, 0.05));
-  g.add(mesh(new THREE.BoxGeometry(2.0, 0.62, 2.5), 0xa8a397, 0, 1.55, 0.35));
-  for (const z of [-1.5, 1.6]) g.add(mesh(new THREE.BoxGeometry(2.62, 1.18, 0.1), 0xc26a3a, 0, 0.73, z, { outline: false }));
-  g.visible = false;
-  return g;
-}
-
-// ---------- persone ----------
-export function makePerson(shirt, opts = {}) {
-  const { pants = 0x2b3a55, skin = 0xf2c294, hair = 0x2a1a0e, glasses = false } = opts;
-  const p = new THREE.Group();
-  p.add(mesh(new THREE.BoxGeometry(0.7, 0.85, 0.42), shirt, 0, 1.35, 0));
-  p.add(mesh(new THREE.SphereGeometry(0.3, 16, 12), skin, 0, 2.0, 0));
-  p.add(mesh(new THREE.SphereGeometry(0.33, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), hair, 0, 2.06, -0.02));
-  if (glasses) p.add(mesh(new THREE.BoxGeometry(0.46, 0.1, 0.05), 0x111111, 0, 2.02, -0.3, { outline: false }));
-
-  const armL = new THREE.Group();
-  armL.position.set(-0.47, 1.72, 0);
-  armL.add(mesh(new THREE.BoxGeometry(0.2, 0.75, 0.22), shirt, 0, -0.36, 0));
-  const armR = new THREE.Group();
-  armR.position.set(0.47, 1.72, 0);
-  armR.add(mesh(new THREE.BoxGeometry(0.2, 0.75, 0.22), shirt, 0, -0.36, 0));
-  const legL = new THREE.Group();
-  legL.position.set(-0.18, 0.85, 0);
-  legL.add(mesh(new THREE.BoxGeometry(0.26, 0.85, 0.28), pants, 0, -0.42, 0));
-  const legR = new THREE.Group();
-  legR.position.set(0.18, 0.85, 0);
-  legR.add(mesh(new THREE.BoxGeometry(0.26, 0.85, 0.28), pants, 0, -0.42, 0));
-  p.add(armL, armR, legL, legR, blob(0.4));
-  p.userData = { armL, armR, legL, legR };
-  return p;
-}
-
-export function setWalkPose(obj, phase, amt) {
-  const u = obj.userData;
-  if (!u || !u.legL) return;
-  const s = Math.sin(phase) * amt;
-  u.legL.rotation.x = s * 0.6;
-  u.legR.rotation.x = -s * 0.6;
-  u.armL.rotation.x = -s * 0.5;
-  u.armR.rotation.x = s * 0.5;
-}
-
-export function makeCousin() {
-  const p = makePerson(0x2e8b3a, { hair: 0x111111, glasses: true });
-  const emblem = canvasTex(128, 128, (c, w, h) => {
-    c.fillStyle = '#1d4d22';
-    c.fillRect(0, 0, w, h);
-    c.fillStyle = '#ffd23f';
-    c.beginPath();
-    c.moveTo(72, 14); c.lineTo(36, 74); c.lineTo(62, 74); c.lineTo(50, 116);
-    c.lineTo(96, 50); c.lineTo(70, 50); c.lineTo(84, 14);
-    c.closePath();
-    c.fill();
-  }).tex;
-  const em = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42), new THREE.MeshBasicMaterial({ map: emblem }));
-  em.position.set(0, 1.4, -0.216);
-  em.rotation.y = Math.PI;
-  p.add(em);
-  return p;
-}
-
-// Carabiniere di fantasia: divisa scura, banda rossa, bandoliera bianca e berretto. Nessuno stemma vero.
-export function makeOfficer() {
-  const navy = 0x1b2747, red = 0xc8202f;
-  const p = makePerson(navy, { pants: navy, hair: navy });
-  p.add(mesh(new THREE.CylinderGeometry(0.4, 0.34, 0.14, 16), navy, 0, 2.34, 0));
-  p.add(mesh(new THREE.BoxGeometry(0.44, 0.04, 0.24), 0x111111, 0, 2.24, -0.36, { outline: false }));
-  p.add(mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.05, 16), red, 0, 2.27, 0, { outline: false }));
-  for (const z of [-0.222, 0.222]) {
-    const band = mesh(new THREE.BoxGeometry(0.1, 1.02, 0.02), 0xf5f5f5, 0, 1.35, z, { outline: false });
-    band.rotation.z = z < 0 ? 0.62 : -0.62;
-    p.add(band);
-  }
-  for (const [leg, x] of [[p.userData.legL, -0.135], [p.userData.legR, 0.135]]) {
-    leg.add(mesh(new THREE.BoxGeometry(0.02, 0.85, 0.08), red, x, -0.42, 0, { outline: false }));
-  }
-  return p;
-}
-
-// Il boss: completo viola, panama, occhiali e catena d'oro. Personaggio di fantasia.
-export function makeBoss() {
-  const p = makePerson(0x5a2a6b, { pants: 0x4a2058, hair: 0x1a1a1a, glasses: true });
-  p.add(mesh(new THREE.SphereGeometry(0.44, 16, 12), 0x5a2a6b, 0, 1.2, -0.12));
-  p.add(mesh(new THREE.CylinderGeometry(0.52, 0.52, 0.04, 18), 0xf3ead2, 0, 2.2, 0));
-  p.add(mesh(new THREE.CylinderGeometry(0.29, 0.33, 0.24, 18), 0xf3ead2, 0, 2.34, 0));
-  p.add(mesh(new THREE.CylinderGeometry(0.335, 0.335, 0.07, 18), 0x2b1a30, 0, 2.25, 0, { outline: false }));
-  const chain = mesh(new THREE.TorusGeometry(0.2, 0.025, 8, 20), 0xffd23f, 0, 1.68, -0.24, { outline: false });
-  chain.rotation.x = 0.35;
-  p.add(chain);
-  p.scale.setScalar(1.12);
-  return p;
-}
-
-// Uomo del boss: abito nero e occhiali scuri.
-export function makeGoon() {
-  const p = makePerson(0x24242a, { pants: 0x1a1a1f, hair: 0x0e0e0e, glasses: true });
-  p.add(mesh(new THREE.BoxGeometry(0.12, 0.5, 0.02), 0xf5f5f5, 0, 1.5, -0.222, { outline: false }));
-  return p;
-}
-
+// ---------- attrezzi e guai ----------
 export function makeCrutches() {
   const g = new THREE.Group();
   for (const x of [-0.66, 0.66]) {
@@ -283,40 +40,40 @@ export function makeFish() {
   return g;
 }
 
-// Vetrina del negozio, da mettere a cavallo del muro. setBroken(true) mostra il vetro rotto.
-export function makeWindow() {
-  const pane = (broken) => canvasTex(220, 160, (c, w, h) => {
-    c.fillStyle = '#a9dcf2';
-    c.fillRect(0, 0, w, h);
-    c.fillStyle = 'rgba(255,255,255,0.45)';
-    c.beginPath(); c.moveTo(30, h); c.lineTo(90, 0); c.lineTo(125, 0); c.lineTo(65, h); c.fill();
-    if (!broken) return;
-    const cx = 118, cy = 78;
+// Vetrina trasparente, da mettere nel buco del muro. Rotta si vedono le crepe e un foro.
+export function makeWindow(w, h, x, y) {
+  const g = new THREE.Group(), flat = { outline: false };
+  const pane = new THREE.PlaneGeometry(w, h);
+  const glass = new THREE.Mesh(pane, new THREE.MeshBasicMaterial({ color: 0xbfe9ff, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false }));
+  const shine = new THREE.Mesh(pane, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false, map: canvasTex(220, 180, (c, cw, ch) => {
+    c.fillStyle = '#ffffff';
+    c.beginPath(); c.moveTo(20, ch); c.lineTo(80, 0); c.lineTo(104, 0); c.lineTo(44, ch); c.fill();
+    c.beginPath(); c.moveTo(64, ch); c.lineTo(124, 0); c.lineTo(132, 0); c.lineTo(72, ch); c.fill();
+  }).tex }));
+  const cracks = new THREE.Mesh(pane, new THREE.MeshBasicMaterial({ transparent: true, side: THREE.DoubleSide, depthWrite: false, map: canvasTex(220, 180, (c) => {
+    const cx = 118, cy = 86;
     c.fillStyle = '#1b1420';
     c.beginPath();
     for (let i = 0; i < 14; i++) {
-      const r = i % 2 ? 22 : 52, a = (i / 14) * Math.PI * 2;
+      const r = i % 2 ? 16 : 40, a = (i / 14) * Math.PI * 2;
       c.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
     }
     c.fill();
-    c.strokeStyle = '#f5fbff';
-    c.lineWidth = 2;
-    for (let i = 0; i < 9; i++) {
-      const a = i * 0.7 + 0.2;
-      c.beginPath(); c.moveTo(cx + Math.cos(a) * 30, cy + Math.sin(a) * 30); c.lineTo(cx + Math.cos(a) * 140, cy + Math.sin(a) * 140); c.stroke();
+    c.strokeStyle = '#ffffff';
+    c.lineWidth = 2.5;
+    for (let i = 0; i < 11; i++) {
+      const a = i * 0.58 + 0.2;
+      c.beginPath(); c.moveTo(cx + Math.cos(a) * 24, cy + Math.sin(a) * 24); c.lineTo(cx + Math.cos(a) * 150, cy + Math.sin(a) * 150); c.stroke();
     }
-  }).tex;
-  const whole = pane(false), broken = pane(true);
-  const g = new THREE.Group();
-  g.add(mesh(new THREE.BoxGeometry(2.4, 1.8, 0.46), 0x1f6f8b, 0, 1.9, 0));
-  const mat = new THREE.MeshBasicMaterial({ map: whole });
+  }).tex }));
+  cracks.visible = false;
+  g.add(glass, shine, cracks);
   for (const s of [-1, 1]) {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.6), mat);
-    m.position.set(0, 1.9, s * 0.245);
-    if (s < 0) m.rotation.y = Math.PI;
-    g.add(m);
+    g.add(mesh(new THREE.BoxGeometry(w + 0.16, 0.1, 0.5), 0x1f6f8b, 0, (s * h) / 2, 0, flat), mesh(new THREE.BoxGeometry(0.1, h, 0.5), 0x1f6f8b, (s * w) / 2, 0, 0, flat));
   }
-  g.userData.setBroken = (b) => { mat.map = b ? broken : whole; };
+  g.add(mesh(new THREE.BoxGeometry(0.06, h, 0.08), 0x1f6f8b, 0, 0, 0, flat));
+  g.position.set(x, y, 0);
+  g.userData.setBroken = (b) => { cracks.visible = b; shine.visible = !b; };
   return g;
 }
 
@@ -328,25 +85,6 @@ export function makeFire() {
     g.add(f);
   }
   return g;
-}
-
-// ---------- gatto Fanta ----------
-export function makeCat() {
-  const c = new THREE.Group();
-  const orange = 0xff8a2b;
-  c.add(mesh(new THREE.SphereGeometry(0.28, 16, 12), orange, 0, 0.3, 0));
-  c.add(mesh(new THREE.SphereGeometry(0.2, 16, 12), orange, 0, 0.62, -0.22));
-  for (const x of [-0.12, 0.12]) {
-    c.add(mesh(new THREE.ConeGeometry(0.08, 0.18, 8), orange, x, 0.86, -0.22));
-    c.add(mesh(new THREE.SphereGeometry(0.035, 8, 6), 0x111111, x * 0.6, 0.66, -0.41, { outline: false }));
-  }
-  c.add(mesh(new THREE.SphereGeometry(0.03, 8, 6), 0xff7aa2, 0, 0.6, -0.43, { outline: false }));
-  const curve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0, 0.2, 0.3), new THREE.Vector3(0, 0.3, 0.6),
-    new THREE.Vector3(0, 0.75, 0.65), new THREE.Vector3(0, 0.95, 0.45),
-  ]);
-  c.add(mesh(new THREE.TubeGeometry(curve, 12, 0.06, 8), orange, 0, 0, 0));
-  return c;
 }
 
 // ---------- arredo officina ----------
@@ -362,19 +100,7 @@ export function makeTablet(color) {
   return g;
 }
 
-// Cartello con una scritta, da appoggiare davanti a un mobile.
-function label(text, w, h, bg, fg, size) {
-  const { tex } = canvasTex(Math.round(w * 200), Math.round(h * 200), (c, cw, ch) => {
-    c.fillStyle = bg;
-    c.fillRect(0, 0, cw, ch);
-    c.fillStyle = fg;
-    c.font = `bold ${size}px "Trebuchet MS", sans-serif`;
-    c.textAlign = 'center';
-    c.textBaseline = 'middle';
-    c.fillText(text, cw / 2, ch / 2 + 2);
-  });
-  return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex }));
-}
+export const makeBillboard = label;   // la stessa scritta, per le insegne della città
 
 // Banco del negozio, fronte verso +z: bancone a doghe, registratore di cassa e mobile alle spalle.
 // Tra banco e mobile c'è il posto di chi batte gli scontrini.
@@ -584,6 +310,9 @@ export function makeSafe() {
 export function makeBowl() {
   const g = new THREE.Group();
   g.add(mesh(new THREE.CylinderGeometry(0.35, 0.25, 0.15, 14), 0xe0523a, 0, 0.08, 0));
+  const food = mesh(new THREE.CylinderGeometry(0.29, 0.27, 0.05, 14), 0x8a5a2b, 0, 0.15, 0, { outline: false }), empty = mesh(new THREE.CylinderGeometry(0.29, 0.27, 0.02, 14), 0x7a2418, 0, 0.15, 0, { outline: false });
+  g.add(food, empty);
+  g.userData.fill = (full) => { food.visible = full; empty.visible = !full; };
   return g;
 }
 
@@ -602,65 +331,182 @@ export function makeShelf() {
   return g;
 }
 
-// Un prodotto sullo scaffale, appoggiato a y = 0, con il cartellino colorato secondo la qualità.
-export function makeProduct(def, tierColor) {
-  const [w, h, d] = def.size;
-  const g = new THREE.Group();
-  const geo = def.round ? new THREE.CylinderGeometry(w / 2, w / 2, def.round === 'z' ? d : h, 14) : new THREE.BoxGeometry(w, h, d);
-  const box = mesh(geo, def.color, 0, h / 2, 0, { outline: false });
-  if (def.round === 'z') box.rotation.x = Math.PI / 2;
-  g.add(box, mesh(new THREE.BoxGeometry(0.34, 0.07, 0.02), tierColor, 0, -0.03, 0.32, { outline: false }));
+// Un oggetto adattato al suo posto: larghezza, altezza e profondità massime, appoggiato a y = 0.
+function fitted(obj, w, h, d) {
+  const b = new THREE.Box3().setFromObject(obj), size = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());
+  const k = Math.min(w / size.x, h / size.y, d / size.z), g = new THREE.Group();
+  obj.scale.multiplyScalar(k);
+  obj.position.set(-c.x * k, -b.min.y * k, -c.z * k);
+  g.add(obj);
   return g;
 }
 
-// ---------- esterno ----------
-// Auto di passaggio, unita in poche mesh. look: 'vecchia', 'taxi' o 'corsa'; senza è un'utilitaria normale.
-export function makeNpcCar(color, opts = {}) {
-  const { look } = opts, race = look === 'corsa';
-  const car = makeCar(color, opts);
-  const add = (w, h, d, c, x, y, z, o = { outline: false }) => { const m = mesh(new THREE.BoxGeometry(w, h, d), c, x, y, z, o); car.add(m); return m; };
-  car.userData.setParts({ motore: race ? 3 : 2, freni: 1, sospensioni: race ? 0 : 1, marmitta: 1, cerchi: race ? 3 : 0, turbo: 0, clacson: 0 });
-  if (race) {
-    // Da corsa: assetto basso, alettone alto, strisce, parafanghi larghi e presa d'aria.
-    for (const x of [-0.28, 0.28]) { add(0.3, 0.02, 4.22, 0xffffff, x, 0.99, 0); add(0.3, 0.02, 2.12, 0xffffff, x, 1.77, 0.3); }
-    for (const x of [-1.02, 1.02]) for (const z of [-1.3, 1.3]) add(0.34, 0.3, 1.15, 0x23262d, x, 0.98, z);
-    add(2.1, 0.1, 0.5, 0x23262d, 0, 1.95, 1.95, {});
-    for (const x of [-0.75, 0.75]) add(0.08, 0.85, 0.3, 0x23262d, x, 1.5, 1.95);
-    add(2.1, 0.12, 0.5, 0xffd23f, 0, 0.32, -2.1, {});
-    add(0.7, 0.2, 0.6, 0x23262d, 0, 1.44, -1.3);
-  } else if (look === 'vecchia') {
-    // Scassata: portiera e cofano di un altro colore, ruggine e paraurti storto.
-    add(0.04, 0.6, 1.0, 0xd9c6a5, 1.0, 0.8, 0.2);
-    add(1.5, 0.03, 1.1, 0x8a8f96, 0, 1.14, -1.45);
-    for (const [x, y, z] of [[-1.01, 0.62, 1.1], [1.01, 0.6, -1.0], [-1.01, 0.9, -0.5]]) add(0.03, 0.3, 0.5, 0x8a4b23, x, y, z);
-    add(2.0, 0.16, 0.12, 0x6b6f76, 0, 0.5, -2.16).rotation.z = 0.09;
-  } else if (look === 'taxi') {
-    add(0.04, 0.22, 3.2, 0xffd23f, 1.01, 0.75, 0);
-    add(0.04, 0.22, 3.2, 0xffd23f, -1.01, 0.75, 0);
-  }
-  const { bar } = car.userData;
-  car.scale.setScalar(0.92);
-  bake(car);
-  if (race) {
-    for (const s of [-1, 1]) {
-      const n = label(String(7 + Math.floor(Math.random() * 90)), 0.62, 0.5, '#ffffff', '#1b1420', 66);
-      n.position.set(s * 1.03, 0.68, 0.2);
-      n.rotation.y = (s * Math.PI) / 2;
-      car.add(n);
+// Dischi e ruote sono modellati di profilo: sullo scaffale si girano verso chi guarda.
+const facing = (obj, id) => { if (['dischi', 'freni', 'pneumatici', 'invernali', 'cerchi'].includes(id)) obj.rotation.y = Math.PI / 2; return obj; };
+
+// Forma vera di ogni prodotto da scaffale. Quelli che sono anche pezzi usano il modello del pezzo.
+function productShape(id, tier) {
+  const { color, size: [w, h, d] } = SHOP_ITEMS[id], g = new THREE.Group(), flat = { outline: false };
+  const DARK = 0x2a2d33, METAL = 0xb9c0c8, WHITE = 0xf7f3e8, TRIM = TIER_COLOR[tier - 1];
+  const add = (geo, c, x = 0, y = 0, z = 0, o = flat) => { const m = mesh(geo, c, x, y, z, o); g.add(m); return m; };
+  const box = (a, b, c) => new THREE.BoxGeometry(a, b, c), cyl = (a, b, c, n = 16) => new THREE.CylinderGeometry(a, b, c, n);
+  switch (id) {
+    case 'olio': case 'lavavetri': case 'refrigerante': // tanica con manico, tappo ed etichetta
+      add(box(w, h * 0.72, d), color, 0, h * 0.36, 0, {});
+      add(box(w * 0.5, h * 0.14, d * 0.7), color, -w * 0.2, h * 0.77, 0);
+      add(box(w * 0.14, h * 0.2, d * 0.3), color, w * 0.38, h * 0.8, 0); add(box(w * 0.5, h * 0.06, d * 0.3), color, w * 0.18, h * 0.9, 0);
+      add(cyl(0.032, 0.032, h * 0.13, 12), DARK, -w * 0.2, h * 0.9, 0);
+      add(box(w * 0.78, h * 0.36, 0.01), WHITE, 0, h * 0.36, d / 2 + 0.005); add(box(w * 0.78, h * 0.09, 0.012), TRIM, 0, h * 0.42, d / 2 + 0.007);
+      break;
+    case 'liquidoFreni':
+      add(cyl(w / 2, w / 2, h * 0.7), color, 0, h * 0.35, 0, {}); add(cyl(w * 0.22, w / 2, h * 0.14), color, 0, h * 0.77, 0);
+      add(cyl(w * 0.24, w * 0.24, h * 0.16), DARK, 0, h * 0.92, 0); add(cyl(w * 0.51, w * 0.51, h * 0.3), WHITE, 0, h * 0.36, 0); add(cyl(w * 0.52, w * 0.52, h * 0.06), TRIM, 0, h * 0.42, 0);
+      break;
+    case 'deo': // alberello profumato, con il laccio
+      for (const [y, r] of [[0.2, 0.5], [0.42, 0.4], [0.64, 0.29]]) { const c = add(new THREE.ConeGeometry(w * r * 1.3, h * 0.34, 3), color, 0, h * y + 0.02, 0, {}); c.scale.z = 0.28; c.rotation.y = Math.PI; }
+      add(box(w * 0.2, h * 0.1, 0.02), 0x7a5230, 0, h * 0.04, 0); add(new THREE.TorusGeometry(w * 0.13, 0.006, 6, 14), WHITE, 0, h * 0.92, 0);
+      break;
+    case 'portachiavi': // anello, targhetta e chiave
+      add(new THREE.TorusGeometry(0.05, 0.01, 8, 18), METAL, -0.04, h * 0.95, 0); add(box(0.11, 0.08, 0.02), color, -0.04, h * 0.4, 0.01, {}); add(box(0.07, 0.02, 0.022), TRIM, -0.04, h * 0.4, 0.012);
+      add(new THREE.TorusGeometry(0.024, 0.008, 6, 12), METAL, 0.06, h * 0.75, 0); add(box(0.014, 0.08, 0.01), METAL, 0.06, h * 0.26, 0); add(box(0.03, 0.014, 0.01), METAL, 0.07, 0.01, 0);
+      break;
+    case 'filtroOlio':
+      add(cyl(w / 2, w / 2, h * 0.86), color, 0, h * 0.43, 0, {}); add(cyl(w * 0.46, w * 0.5, h * 0.1), DARK, 0, h * 0.9, 0); add(cyl(w * 0.13, w * 0.13, h * 0.12), METAL, 0, h * 0.94, 0);
+      add(cyl(w * 0.51, w * 0.51, h * 0.2), WHITE, 0, h * 0.5, 0); add(cyl(w * 0.52, w * 0.52, h * 0.06), TRIM, 0, h * 0.5, 0);
+      break;
+    case 'filtroAria': case 'filtroAbitacolo': { // pannello a fisarmonica, in piedi
+      const H = id === 'filtroAria' ? 0.34 : h;
+      for (const y of [0.02, H - 0.02]) add(box(w, 0.04, 0.09), id === 'filtroAria' ? 0xd62828 : DARK, 0, y, 0);
+      for (const s of [-1, 1]) add(box(0.04, H, 0.09), id === 'filtroAria' ? 0xd62828 : DARK, (s * w) / 2, H / 2, 0);
+      for (let i = 0; i < 11; i++) add(box(w / 15, H - 0.06, 0.05), i % 2 ? color : WHITE, -w / 2 + ((i + 1) * w) / 12, H / 2, 0);
+      add(box(0.12, 0.05, 0.1), TRIM, 0, H - 0.02, 0);
+      break;
     }
+    case 'tergicristalli': // due spazzole sul cartoncino
+      add(box(w, 0.3, 0.015), 0x1f6f8b, 0, 0.15, -0.03); add(box(w * 0.5, 0.06, 0.018), TRIM, 0, 0.26, -0.03);
+      for (const y of [0.07, 0.17]) { add(box(w * 0.94, 0.02, 0.03), DARK, 0, y, 0); add(box(w * 0.94, 0.012, 0.012), METAL, 0, y + 0.016, 0); add(box(0.07, 0.035, 0.045), DARK, 0, y + 0.014, 0); }
+      break;
+    case 'lampadine': // due lampadine su un cartoncino
+      add(box(w, 0.28, 0.015), 0x23262d, 0, 0.14, -0.05); add(box(w, 0.05, 0.018), TRIM, 0, 0.255, -0.05);
+      for (const x of [-0.07, 0.07]) { add(new THREE.SphereGeometry(0.045, 12, 10), color, x, 0.16, 0, { outline: false, emissive: 0x554400 }); add(cyl(0.03, 0.035, 0.07, 10), METAL, x, 0.09, 0); add(cyl(0.014, 0.014, 0.03, 8), DARK, x, 0.045, 0); }
+      break;
+    case 'filtroCarburante':
+      add(cyl(w / 2, w / 2, h * 0.6), color, 0, h * 0.5, 0, {}); for (const s of [-1, 1]) { add(cyl(w * 0.3, w * 0.3, h * 0.08), DARK, 0, h * (0.5 + s * 0.33), 0); add(cyl(0.018, 0.018, h * 0.2, 8), METAL, 0, h * (0.5 + s * 0.42), 0); }
+      add(cyl(w * 0.52, w * 0.52, h * 0.1), TRIM, 0, h * 0.5, 0);
+      break;
+    case 'candele': // tre candele in piedi
+      for (const x of [-0.1, 0, 0.1]) { add(cyl(0.02, 0.026, 0.12, 10), color, x, 0.2, 0); add(cyl(0.036, 0.036, 0.045, 6), METAL, x, 0.12, 0, {}); add(cyl(0.02, 0.02, 0.08, 10), 0x8d8478, x, 0.06, 0); add(cyl(0.012, 0.012, 0.04, 6), DARK, x, 0.28, 0); add(cyl(0.022, 0.028, 0.02, 10), TRIM, x, 0.155, 0); }
+      add(box(0.3, 0.02, 0.1), 0x7a5230, 0, 0.01, 0);
+      break;
+    case 'pastiglie': // due pastiglie appoggiate
+      for (const s of [-1, 1]) { const q = new THREE.Group(); q.add(mesh(box(0.34, 0.2, 0.03), METAL), mesh(box(0.29, 0.15, 0.045), color, 0, 0, 0.035, flat), mesh(box(0.06, 0.05, 0.032), TRIM, 0, 0.12, 0, flat)); q.position.set(s * 0.03, 0.11, s * 0.06); q.rotation.x = -0.14; g.add(q); }
+      break;
+    case 'cinghia': { const t = add(new THREE.TorusGeometry(0.17, 0.028, 8, 30), color, 0, 0.21, 0, {}); t.scale.set(1.15, 1, 1.6); const q = add(new THREE.TorusGeometry(0.17, 0.03, 8, 30, 0.9), TRIM, 0, 0.21, 0); q.scale.copy(t.scale); break; }
+    case 'batteria':
+      add(box(w, h * 0.8, d), color, 0, h * 0.4, 0, {}); add(box(w * 1.02, h * 0.1, d * 1.02), DARK, 0, h * 0.82, 0);
+      for (const [x, c] of [[-0.15, 0xd62828], [0.15, 0x111111]]) add(cyl(0.028, 0.032, h * 0.16, 12), c, x, h * 0.93, 0.05);
+      add(box(w * 0.7, h * 0.34, 0.01), WHITE, 0, h * 0.4, d / 2 + 0.006); add(box(w * 0.7, h * 0.1, 0.012), TRIM, 0, h * 0.44, d / 2 + 0.008);
+      break;
+    default: return fitted(facing(makePart(id, tier), id), w * 1.25, h * 1.1, 0.5);
   }
-  if (look === 'taxi') {
-    for (const s of [-1, 1]) {
-      const n = label('TAXI', 0.7, 0.26, '#ffd23f', '#1b1420', 40);
-      n.position.set(0, 1.92, 0.3 + s * 0.09);
-      if (s < 0) n.rotation.y = Math.PI;
-      car.add(n);
-    }
-  }
-  car.userData = { bar };
-  return car;
+  return g;
 }
 
+// Modello di un oggetto in giacenza, prodotto o pezzo, pronto per uno scaffale. Ogni tipo si costruisce una volta sola e poi si copia.
+const ready = new Map();
+export function makeItem(id, tier) {
+  const k = `${id}:${tier}`;
+  if (!ready.has(k)) ready.set(k, bake(SHOP_ITEMS[id] ? productShape(id, tier) : fitted(facing(makePart(id, tier), id), 0.74, 0.56, 0.58)));
+  return ready.get(k).clone();
+}
+// Un prodotto in vendita, con il cartellino colorato secondo la qualità sul bordo del ripiano.
+export function makeProduct(id, tier) {
+  const g = new THREE.Group();
+  g.add(makeItem(id, tier), mesh(new THREE.BoxGeometry(0.34, 0.07, 0.02), TIER_COLOR[tier - 1], 0, -0.03, 0.32, { outline: false }));
+  return g;
+}
+
+// Attrezzi che si vedono durante il montaggio (mount.js). La punta guarda verso -z, l'impugnatura verso il basso o verso +z.
+export function makeTool(id) {
+  const g = new THREE.Group(), flat = { outline: false }, STEEL = 0xcfd4da, DARK = 0x2a2d33, RED = 0xd62828;
+  const box = (w, h, d, c, x = 0, y = 0, z = 0, o = {}) => { const m = mesh(new THREE.BoxGeometry(w, h, d), c, x, y, z, o); g.add(m); return m; };
+  const rod = (r, len, c, z, n = 12, o = {}) => { const m = mesh(new THREE.CylinderGeometry(r, r, len, n), c, 0, 0, z, o); m.rotation.x = Math.PI / 2; g.add(m); return m; };
+  if (id === 'pistola') { // avvitatore ad aria, con il tubo
+    rod(0.085, 0.26, RED, 0.02); rod(0.06, 0.1, DARK, -0.15); rod(0.04, 0.12, STEEL, -0.25, 6);
+    box(0.08, 0.24, 0.1, DARK, 0, -0.17, 0.08); box(0.03, 0.06, 0.04, STEEL, 0, -0.1, 0.01, flat);
+    const hose = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0, -0.28, 0.08), new THREE.Vector3(0.05, -0.5, 0.2), new THREE.Vector3(0.3, -0.62, 0.5), new THREE.Vector3(0.8, -0.6, 0.8)]), 16, 0.022, 6), 0xffd23f, 0, 0, 0, flat);
+    g.add(hose);
+  } else if (id === 'chiave') { // chiave inglese
+    box(0.055, 0.03, 0.46, STEEL, 0, 0, 0.1); box(0.15, 0.035, 0.1, STEEL, 0, 0, -0.14);
+    for (const x of [-0.055, 0.055]) box(0.04, 0.035, 0.1, STEEL, x, 0, -0.22);
+    box(0.06, 0.034, 0.16, RED, 0, 0, 0.26, flat);
+  } else if (id === 'cricchetto') { // chiave a cricchetto con bussola
+    rod(0.07, 0.06, STEEL, -0.1); rod(0.045, 0.12, DARK, -0.2, 6); box(0.05, 0.4, 0.04, STEEL, 0, -0.22, -0.08); box(0.06, 0.16, 0.06, 0x1f6f8b, 0, -0.38, -0.08, flat);
+  } else { // cacciavite
+    rod(0.018, 0.3, STEEL, -0.14, 8); rod(0.055, 0.2, 0xffd23f, 0.1, 10); rod(0.058, 0.05, DARK, 0.19, 10, flat);
+  }
+  return g;
+}
+
+// ---------- casa e pulizie ----------
+// Sporco lasciato dai clienti: impronte di fango, cartacce o una pozza.
+export function makeDirt(kind) {
+  const g = new THREE.Group(), flat = { outline: false };
+  const puddle = (r, c, x, z) => { const m = mesh(new THREE.CircleGeometry(r, 12), c, x, 0.002 * (1 + r), z, { ...flat, transparent: true, opacity: 0.8 }); m.rotation.x = -Math.PI / 2; g.add(m); };
+  if (kind === 0) for (let i = 0; i < 5; i++) { puddle(0.1, 0x5b4630, (i % 2 ? 0.13 : -0.13), -0.5 + i * 0.25); puddle(0.065, 0x5b4630, (i % 2 ? 0.13 : -0.13), -0.38 + i * 0.25); }
+  else if (kind === 1) for (const [x, z, c, r] of [[0, 0, 0xf5f0e0, 0.3], [0.32, 0.2, 0xd62828, 1.2], [-0.28, 0.24, 0xffd23f, 2.1], [0.1, -0.33, 0xf5f0e0, 0.9]]) { const p = mesh(new THREE.DodecahedronGeometry(0.11, 0), c, x, 0.08, z, {}); p.rotation.set(r, r, 0); g.add(p); }
+  else for (const [r, x, z] of [[0.42, 0, 0], [0.24, 0.42, 0.14], [0.2, -0.36, -0.24], [0.1, 0.5, -0.3]]) puddle(r, 0x3b2a1c, x, z);
+  return g;
+}
+// Letto, testata verso -z: 0 branda, 1 singolo, da 2 in su matrimoniale.
+export function makeBed(tier) {
+  const g = new THREE.Group(), w = tier > 1 ? 1.6 : 0.9, flat = { outline: false };
+  g.add(mesh(new THREE.BoxGeometry(w, tier ? 0.3 : 0.12, 1.9), tier ? 0x8a6a45 : 0x6b7a5a, 0, tier ? 0.2 : 0.34, 0));
+  if (!tier) for (const [x, z] of [[-0.4, -0.85], [0.4, -0.85], [-0.4, 0.85], [0.4, 0.85]]) g.add(mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.32, 8), 0x3a3f47, x, 0.16, z, flat));
+  const y = tier ? 0.45 : 0.45;
+  g.add(mesh(new THREE.BoxGeometry(w - 0.06, 0.2, 1.84), 0xf7f3e8, 0, y, 0), mesh(new THREE.BoxGeometry(w, 0.1, 1.2), [0x6b7a5a, 0xc0573a, 0x1f6f8b, 0x8a2a6b][tier], 0, y + 0.1, 0.32, flat));
+  for (const x of tier > 1 ? [-0.38, 0.38] : [0]) g.add(mesh(new THREE.BoxGeometry(0.58, 0.14, 0.34), 0xffffff, x, y + 0.15, -0.66));
+  if (tier) g.add(mesh(new THREE.BoxGeometry(w + 0.1, 0.95, 0.1), 0x6b4a2a, 0, 0.5, -0.97));
+  return g;
+}
+// Scrivania con il computer, fronte verso -z.
+export function makeDesk() {
+  const g = new THREE.Group(), flat = { outline: false };
+  g.add(mesh(new THREE.BoxGeometry(1.4, 0.06, 0.7), 0xc98b4e, 0, 0.76, 0));
+  for (const x of [-0.62, 0.62]) g.add(mesh(new THREE.BoxGeometry(0.08, 0.74, 0.6), 0x8a6a45, x, 0.37, 0));
+  g.add(mesh(new THREE.BoxGeometry(0.72, 0.46, 0.06), 0x23262d, 0, 1.14, 0.12), mesh(new THREE.BoxGeometry(0.64, 0.38, 0.01), 0x5cc8ff, 0, 1.14, 0.085, { ...flat, emissive: 0x2a7bff, emissiveIntensity: 0.5 }), mesh(new THREE.BoxGeometry(0.1, 0.16, 0.1), 0x23262d, 0, 0.86, 0.14, flat));
+  g.add(mesh(new THREE.BoxGeometry(0.5, 0.03, 0.17), 0xd9dde2, 0, 0.81, -0.16, flat), mesh(new THREE.BoxGeometry(0.07, 0.03, 0.11), 0xd9dde2, 0.38, 0.81, -0.16, flat));
+  return g;
+}
+// Arredi di casa (FURNITURE in catalog.js), fronte verso +z.
+export function makeFurniture(id) {
+  const g = new THREE.Group(), flat = { outline: false };
+  const box = (w, h, d, c, x = 0, y = 0, z = 0, o = {}) => { const m = mesh(new THREE.BoxGeometry(w, h, d), c, x, y, z, o); g.add(m); return m; };
+  const cyl = (a, b, h, c, x = 0, y = 0, z = 0, o = {}) => { const m = mesh(new THREE.CylinderGeometry(a, b, h, 16), c, x, y, z, o); g.add(m); return m; };
+  switch (id) {
+    case 'tappeto': box(2, 0.02, 1.4, 0xc42032, 0, 0.012, 0, flat); box(1.7, 0.02, 1.1, 0xffd23f, 0, 0.018, 0, flat); box(1.5, 0.02, 0.9, 0x1f6f8b, 0, 0.024, 0, flat); break;
+    case 'quadro': {
+      box(1.3, 0.9, 0.05, 0x6b4a2a, 0, 1.8, 0);
+      const art = canvasTex(240, 160, (c) => {
+        c.fillStyle = '#ffb27a'; c.fillRect(0, 0, 240, 90); c.fillStyle = '#2a7fa8'; c.fillRect(0, 90, 240, 70);
+        c.fillStyle = '#6b4a6b'; c.beginPath(); c.moveTo(30, 92); c.lineTo(95, 32); c.lineTo(118, 48); c.lineTo(138, 36); c.lineTo(215, 92); c.fill();
+        c.fillStyle = '#fff4c2'; c.beginPath(); c.arc(198, 34, 15, 0, 7); c.fill();
+      }).tex, m = new THREE.Mesh(new THREE.PlaneGeometry(1.18, 0.78), new THREE.MeshBasicMaterial({ map: art }));
+      m.position.set(0, 1.8, 0.03); g.add(m); break;
+    }
+    case 'lampada': cyl(0.2, 0.22, 0.05, 0x3a3f47, 0, 0.03); cyl(0.02, 0.02, 1.5, 0x3a3f47, 0, 0.78, 0, flat); cyl(0.14, 0.26, 0.3, 0xfff0a0, 0, 1.6, 0, { ...flat, emissive: 0xffd860, emissiveIntensity: 0.6 }); break;
+    case 'cuccia': cyl(0.42, 0.46, 0.2, 0x1f6f8b, 0, 0.1); cyl(0.33, 0.33, 0.06, 0xffd9a0, 0, 0.2, 0, flat); break;
+    case 'divano': box(2.2, 0.4, 0.95, 0x2a9d8f, 0, 0.28, 0); box(2.2, 0.6, 0.22, 0x23877b, 0, 0.7, -0.38); for (const x of [-1, 1]) box(0.22, 0.6, 0.95, 0x23877b, x, 0.42, 0); for (const x of [-0.45, 0.45]) box(0.82, 0.14, 0.66, 0x38b5a5, x, 0.53, 0.08); break;
+    case 'tv': box(1.8, 0.45, 0.45, 0x8a6a45, 0, 0.23, 0); box(1.5, 0.86, 0.07, 0x17191e, 0, 0.95, -0.05); box(1.4, 0.76, 0.01, 0x3d7bd1, 0, 0.95, -0.01, { ...flat, emissive: 0x2a5bbf, emissiveIntensity: 0.5 }); break;
+    case 'ficus': { const p = makeHousePlant(); p.scale.setScalar(1.3); g.add(p); break; }
+    case 'cucina': box(3, 0.9, 0.7, 0xf3ead2, 0, 0.45, 0); box(3.05, 0.06, 0.75, 0x4a505c, 0, 0.93, 0, flat); box(0.7, 0.03, 0.5, 0x17191e, 0.9, 0.97, 0, flat); for (const [x, z] of [[0.75, -0.1], [1.05, -0.1], [0.75, 0.13], [1.05, 0.13]]) cyl(0.07, 0.07, 0.02, 0xd62828, x, 0.995, z, flat); cyl(0.13, 0.1, 0.18, 0xb9c0c8, 0.78, 1.08, -0.05); box(0.7, 1.9, 0.7, 0xb9c0c8, -1.2, 0.95, 0); box(1.9, 0.6, 0.4, 0xc42032, 0.4, 1.9, -0.15); break;
+    case 'tavolo': cyl(0.7, 0.7, 0.06, 0xc98b4e, 0, 0.76); cyl(0.07, 0.25, 0.74, 0x8a6a45, 0, 0.37); for (const a of [0.8, 2.35, 3.95, 5.5]) { const x = Math.cos(a) * 0.95, z = Math.sin(a) * 0.95; box(0.4, 0.06, 0.4, 0xd62828, x, 0.46, z); cyl(0.03, 0.03, 0.44, 0x3a3f47, x, 0.22, z, flat); } cyl(0.12, 0.08, 0.14, 0xe0a030, 0, 0.86, 0); break;
+    case 'libreria': box(1.6, 2, 0.06, 0x6b4a2a, 0, 1, -0.17); for (const y of [0.05, 0.55, 1.05, 1.55, 2]) box(1.6, 0.05, 0.4, 0x8a6a45, 0, y, 0); for (const x of [-0.8, 0.8]) box(0.05, 2, 0.4, 0x8a6a45, x, 1, 0); for (let i = 0; i < 24; i++) box(0.07, 0.28 + (i % 3) * 0.04, 0.24, [0xd62828, 0x1f6f8b, 0xe0a030, 0x2a9d5c, 0x8a5a9e][i % 5], -0.66 + (i % 8) * 0.13, 0.25 + Math.floor(i / 8) * 0.5, 0, flat); break;
+  }
+  return bake(g);
+}
+
+// ---------- esterno ----------
 // Anello sottile sul pezzo da cambiare: si vede da ogni lato e pulsa piano, senza coprire l'auto.
 let ringTex = null;
 export function makeMarker() {
@@ -705,7 +551,10 @@ export function makePart(id, tier = 1) {
       lie(add(cyl(0.18, 0.18, 0.52), METAL, 0, 0, 0), 'x'); lie(add(cyl(0.06, 0.06, 0.34, 12), TRIM, 0.06, -0.04, 0.4), 'x'); lie(add(cyl(0.05, 0.05, 0.3, 12), DARK, -0.05, 0.05, -0.38), 'x');
       break;
     }
-    case 'pneumatici': {
+    case 'pneumatici': case 'invernali': {
+      // Le invernali hanno i tasselli e una fascia azzurra.
+      if (id === 'invernali') for (let i = 0; i < 14; i++) { const a = (i * Math.PI) / 7, k = add(box(0.24, 0.05, 0.07), 0x2f3a44, 0, Math.cos(a) * 0.42, Math.sin(a) * 0.42, flat); k.rotation.x = a; }
+      if (id === 'invernali') lie(add(cyl(0.235, 0.235, 0.17, 20), 0x7fd0f5, 0, 0, 0, flat));
       const t = add(new THREE.TorusGeometry(0.3, 0.13, 12, 26), 0x1d1d1d); t.rotation.y = Math.PI / 2;
       lie(add(cyl(0.19, 0.19, 0.16, 18), METAL, 0, 0, 0, flat)); lie(add(cyl(0.06, 0.06, 0.2, 12), TRIM, 0, 0, 0, flat));
       break;
@@ -765,41 +614,6 @@ export function makePart(id, tier = 1) {
   return g;
 }
 
-// ---------- clienti e dipendenti ----------
-// Il tipo di cliente si riconosce da com'è vestito (CLIENTS in catalog.js).
-export function makeClient(type) {
-  const flat = { outline: false };
-  const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
-  if (type === 'studente') {
-    const p = makePerson(0x9b59b6, { pants: 0x4a6fa5, hair: 0x5b3a1e });
-    p.add(mesh(box(0.5, 0.62, 0.24), 0x2ecc71, 0, 1.38, 0.32), mesh(box(0.34, 0.24, 0.06), 0x1f9d55, 0, 1.25, 0.46, flat));
-    p.add(mesh(new THREE.TorusGeometry(0.33, 0.035, 8, 18, Math.PI), 0x222222, 0, 2.06, 0, flat));
-    return p;
-  }
-  if (type === 'tirchio') {
-    const p = makePerson(0xb08d57, { pants: 0x5d5343, hair: 0x777777 });
-    p.add(mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.04, 16), 0x6b5a3a, 0, 2.2, 0), mesh(new THREE.CylinderGeometry(0.26, 0.3, 0.24, 16), 0x6b5a3a, 0, 2.33, 0));
-    p.add(mesh(box(0.3, 0.07, 0.05), 0x444444, 0, 1.92, -0.3, flat));
-    return p;
-  }
-  if (type === 'pensionata') {
-    const p = makePerson(0xd98fb0, { pants: 0x6d5a7a, hair: 0xd9d9de, glasses: true });
-    p.add(mesh(new THREE.SphereGeometry(0.17, 12, 10), 0xd9d9de, 0, 2.38, 0.1), mesh(box(0.78, 0.26, 0.5), 0x8e6bb0, 0, 1.68, 0));
-    p.add(mesh(box(0.36, 0.28, 0.16), 0x6b3f2a, 0.56, 0.95, -0.05));
-    return p;
-  }
-  if (type === 'tassista') {
-    const p = makePerson(0xf5f5f5, { pants: 0x23262d, hair: 0x2a1a0e });
-    p.add(mesh(box(0.72, 0.7, 0.44), 0x23262d, 0, 1.3, 0), mesh(box(0.16, 0.7, 0.02), 0xf5f5f5, 0, 1.36, -0.23, flat));
-    p.add(mesh(new THREE.CylinderGeometry(0.34, 0.36, 0.13, 16), 0x4a505c, 0, 2.24, 0), mesh(box(0.4, 0.04, 0.22), 0x4a505c, 0, 2.18, -0.34, flat));
-    return p;
-  }
-  // Pilota della domenica: tuta e casco.
-  const p = makePerson(0xd62828, { pants: 0xd62828, hair: 0xd62828 });
-  p.add(mesh(box(0.14, 0.86, 0.44), 0xffffff, 0, 1.35, 0, flat), mesh(new THREE.SphereGeometry(0.39, 16, 12), 0xffffff, 0, 2.05, 0.03), mesh(box(0.56, 0.17, 0.2), 0x12305a, 0, 2.05, -0.28, flat));
-  return p;
-}
-
 // Nuvoletta con una battuta, da mettere sopra la testa. mood: 1 contento, -1 scocciato, 0 neutro.
 export function makeBubble(text, mood = 0) {
   const probe = canvasTex(8, 8).ctx, font = 'bold 30px "Trebuchet MS", sans-serif';
@@ -843,15 +657,6 @@ export function makeHand(skin = 0xf2c294) {
   return g;
 }
 
-export function makeStaff(role) {
-  const cashier = role === 'cassiere';
-  const p = makePerson(cashier ? 0xf5f5f5 : 0xe0a030, { pants: cashier ? 0x23262d : 0x4a5a3a, hair: cashier ? 0x7a2e12 : 0x1a1a1a });
-  p.add(mesh(new THREE.BoxGeometry(0.56, 0.95, 0.04), cashier ? 0xd62828 : 0x5b4630, 0, 1.1, -0.24, { outline: false }));
-  if (!cashier) p.add(mesh(new THREE.CylinderGeometry(0.33, 0.35, 0.14, 16), 0xd62828, 0, 2.24, 0), mesh(new THREE.BoxGeometry(0.4, 0.04, 0.24), 0xd62828, 0, 2.19, -0.36, { outline: false }));
-  return p;
-}
-
-// Pacco della consegna. Origine a terra.
 export function makeParcel() {
   const g = new THREE.Group();
   g.add(mesh(new THREE.BoxGeometry(0.8, 0.58, 0.62), 0xc9a06a, 0, 0.29, 0));
@@ -862,6 +667,26 @@ export function makeParcel() {
   back.position.set(-0.24, 0.36, -0.315);
   back.rotation.y = Math.PI;
   g.add(tag, back);
+  return g;
+}
+
+// Cartone vuoto, schiacciato.
+export function makeCarton() {
+  const g = new THREE.Group();
+  const flap = (w, d, x, y, z, r) => { const f = mesh(new THREE.BoxGeometry(w, 0.03, d), 0xc9a06a, x, y, z); f.rotation.z = r; g.add(f); };
+  flap(0.8, 0.62, 0, 0.03, 0, 0); flap(0.34, 0.6, 0.5, 0.1, 0, 0.45); flap(0.34, 0.6, -0.5, 0.1, 0, -0.45);
+  g.add(mesh(new THREE.BoxGeometry(0.12, 0.035, 0.62), 0xe8d3a8, 0, 0.035, 0, { outline: false }));
+  return g;
+}
+// Cassone del cartone, aperto verso +z.
+export function makeDumpster() {
+  const g = new THREE.Group(), C = 0x1f6f8b;
+  g.add(mesh(new THREE.BoxGeometry(2, 0.12, 1.1), C, 0, 0.14, 0), mesh(new THREE.BoxGeometry(2, 1.15, 0.1), C, 0, 0.7, -0.5), mesh(new THREE.BoxGeometry(2, 0.85, 0.1), C, 0, 0.55, 0.5));
+  for (const x of [-1, 1]) g.add(mesh(new THREE.BoxGeometry(0.1, 1.05, 1.1), C, x, 0.65, 0));
+  for (const [x, z, r] of [[-0.4, 0.05, 0.2], [0.35, -0.1, -0.3]]) { const c = makeCarton(); c.position.set(x, 0.75, z); c.rotation.set(0.3, r, 0.2); g.add(c); }
+  const tag = label('CARTONE', 1.4, 0.4, '#1f6f8b', '#ffffff', 60);
+  tag.position.set(0, 0.6, 0.56);
+  g.add(tag);
   return g;
 }
 
@@ -900,8 +725,7 @@ export function makeDecor(id) {
     case 'statua': {
       add(box(0.95, 0.7, 0.95), 0xe8dcc0, 0, 0.35, 0);
       add(box(1.1, 0.12, 1.1), 0xc9b48a, 0, 0.72, 0);
-      const cat = makeCat();
-      cat.traverse((o) => { if (o.isMesh && o.material.color && o.material.type === 'MeshToonMaterial') o.material.color.set(0xffd23f); });
+      const cat = makeCat(true);
       cat.position.y = 0.78;
       cat.scale.setScalar(1.5);
       g.add(cat);
@@ -965,37 +789,6 @@ export function makeDecor(id) {
       add(new THREE.SphereGeometry(0.2, 12, 10), 0x9fe3ff, 0, 1.56, 0, flat);
       break;
   }
-  return g;
-}
-
-// Furgone delle consegne, muso verso -z come le auto.
-export function makeVan() {
-  const g = new THREE.Group();
-  g.add(mesh(new THREE.BoxGeometry(2.2, 2.1, 3.7), 0xf3ead2, 0, 1.6, 0.85));
-  g.add(mesh(new THREE.BoxGeometry(2.1, 1.0, 1.7), 0xe67e22, 0, 1.0, -1.8));
-  g.add(mesh(new THREE.BoxGeometry(1.95, 0.8, 1.0), 0xa8dcff, 0, 1.85, -1.4));
-  for (const x of [-1, 1]) for (const z of [-1.7, 1.6]) {
-    const w = mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.35, 14), 0x1d1d1d, x, 0.45, z);
-    w.rotation.z = Math.PI / 2;
-    g.add(w);
-  }
-  bake(g);
-  const { tex } = canvasTex(256, 128, (c, w, h) => {
-    c.fillStyle = '#e67e22';
-    c.fillRect(0, 0, w, h);
-    c.fillStyle = '#fff';
-    c.font = 'bold 42px Trebuchet MS, sans-serif';
-    c.textAlign = 'center';
-    c.fillText('CONSEGNE', w / 2, 78);
-  });
-  for (const s of [-1, 1]) {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.2), new THREE.MeshBasicMaterial({ map: tex }));
-    m.position.set(s * 1.13, 1.7, 0.85);
-    m.rotation.y = (s * Math.PI) / 2;
-    g.add(m);
-  }
-  g.add(Object.assign(blob(1.2), {}));
-  g.children[g.children.length - 1].scale.set(1, 2.3, 1);
   return g;
 }
 
@@ -1064,7 +857,7 @@ export function makeArch(w) {
     c.fillStyle = on ? '#ffd23f' : '#5a4f2a';
     c.fillRect(0, 282, W, 10);
     neonText(c, name, W / 2, 158, 190, '#ff3b8d', on, 830);
-    neonText(c, 'OFFICINA  ·  RICAMBI  ·  NAPOLI', W / 2, 334, 44, '#36d6ff', on, 760, '"Trebuchet MS", sans-serif');
+    neonText(c, 'RICAMBI  ·  ACCESSORI  ·  NAPOLI', W / 2, 334, 44, '#36d6ff', on, 760, '"Trebuchet MS", sans-serif');
     // Due frecce che indicano l'ingresso.
     for (const s of [-1, 1]) {
       const x = W / 2 + s * 450;
@@ -1165,18 +958,78 @@ export function makeTotem() {
   return g;
 }
 
-// Scatoloni del magazzino: se ne vedono tanti quanti sono i pezzi in giacenza, fino a riempire gli scaffali.
-export function makeStock(spots) {
-  const m = new THREE.InstancedMesh(new THREE.BoxGeometry(0.62, 0.46, 0.46), new THREE.MeshToonMaterial(), spots.length);
-  const mx = new THREE.Matrix4(), c = new THREE.Color();
-  const tint = [0xc9a06a, 0xb98a55, 0xd8b480, 0xa9784a];
-  spots.forEach((p, i) => {
-    m.setMatrixAt(i, mx.makeTranslation(p.x, p.y + 0.23, p.z));
-    m.setColorAt(i, c.set(tint[i % 4]));
-  });
-  m.count = 0;
-  m.frustumCulled = false;
-  return m;
+// Cartello di un lotto da costruire: titolo, prezzo e cosa manca. Fronte verso +z.
+export function makeLotSign() {
+  const g = new THREE.Group(), { ctx: c, tex } = canvasTex(600, 360);
+  for (const x of [-1.25, 1.25]) g.add(mesh(new THREE.BoxGeometry(0.12, 1.5, 0.12), 0x7a5230, x, 0.75, -0.08));
+  g.add(mesh(new THREE.BoxGeometry(3.1, 1.9, 0.1), 0x23262d, 0, 1.95, -0.06));
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(3, 1.8), new THREE.MeshBasicMaterial({ map: tex }));
+  face.position.set(0, 1.95, 0);
+  g.add(face);
+  let last = '';
+  // ready: si può comprare adesso.
+  g.userData.paint = ({ title, price, text, ready: on }) => {
+    const now = [title, price, text, on].join('|');
+    if (now === last) return;
+    last = now;
+    c.fillStyle = on ? '#1e9e57' : '#1f6f8b';
+    c.fillRect(0, 0, 600, 360);
+    c.strokeStyle = '#ffffff';
+    c.lineWidth = 8;
+    c.strokeRect(12, 12, 576, 336);
+    c.textAlign = 'center';
+    c.fillStyle = '#ffffff';
+    c.font = 'bold 34px "Trebuchet MS", sans-serif';
+    c.fillText(on ? 'SI PUÒ COSTRUIRE' : price ? 'QUI SI COSTRUISCE' : 'UN GIORNO, QUI', 300, 64);
+    c.fillStyle = '#ffd23f';
+    c.font = 'bold 66px "Trebuchet MS", sans-serif';
+    c.fillText(title, 300, 142, 550);
+    c.fillStyle = '#ffffff';
+    c.font = 'bold 60px "Trebuchet MS", sans-serif';
+    if (price) c.fillText(price, 300, 222);
+    c.font = 'bold 32px "Trebuchet MS", sans-serif';
+    c.fillText(text, 300, price ? 300 : 230, 550);
+    tex.needsUpdate = true;
+  };
+  return g;
+}
+
+// Torre dell'orologio: quattro quadranti con l'ora del gioco, in lancette e in cifre.
+export function makeClockTower() {
+  const g = new THREE.Group(), { ctx: c, tex } = canvasTex(256, 256);
+  const stone = new THREE.Group();
+  stone.add(mesh(new THREE.BoxGeometry(1.9, 0.5, 1.9), 0xb9a98a, 0, 0.25, 0), mesh(new THREE.BoxGeometry(1.5, 7.2, 1.5), 0xe8dcc0, 0, 3.7, 0));
+  for (const y of [4.9, 7.3]) stone.add(mesh(new THREE.BoxGeometry(1.75, 0.2, 1.75), 0xb5653a, 0, y, 0));
+  const top = mesh(new THREE.ConeGeometry(1.35, 1.5, 4), 0xc0573a, 0, 8.15, 0);
+  top.rotation.y = Math.PI / 4;
+  stone.add(top);
+  g.add(bake(stone));
+  const mat = new THREE.MeshBasicMaterial({ map: tex });
+  for (let i = 0; i < 4; i++) {
+    const f = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.4), mat), a = (i * Math.PI) / 2;
+    f.position.set(Math.sin(a) * 0.765, 6.1, Math.cos(a) * 0.765);
+    f.rotation.y = a;
+    g.add(f);
+  }
+  let last = -1;
+  // h: ora con i decimali. Si ridisegna ogni 5 minuti di gioco. Di notte il quadrante è scuro.
+  g.userData.set = (h, night) => {
+    const step = Math.floor(h * 12) + (night ? 1000 : 0);
+    if (step === last) return;
+    last = step;
+    const m = (Math.floor(h * 12) * 5) % 60, hh = Math.floor(h), ink = night ? '#fff4c2' : '#1b1420';
+    c.fillStyle = '#b5653a'; c.fillRect(0, 0, 256, 256);
+    c.fillStyle = night ? '#1a1f3d' : '#fffaf0';
+    c.beginPath(); c.arc(128, 128, 118, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = c.fillStyle = ink;
+    for (let i = 0; i < 12; i++) { const a = (i * Math.PI) / 6; c.lineWidth = i % 3 ? 5 : 11; c.beginPath(); c.moveTo(128 + Math.sin(a) * 96, 128 - Math.cos(a) * 96); c.lineTo(128 + Math.sin(a) * 110, 128 - Math.cos(a) * 110); c.stroke(); }
+    c.font = 'bold 38px "Trebuchet MS", sans-serif'; c.textAlign = 'center'; c.fillText(`${String(hh).padStart(2, '0')}:${String(m).padStart(2, '0')}`, 128, 196);
+    c.lineCap = 'round';
+    for (const [a, len, w] of [[((hh % 12) + m / 60) * (Math.PI / 6), 52, 13], [(m * Math.PI) / 30, 82, 8]]) { c.lineWidth = w; c.beginPath(); c.moveTo(128, 128); c.lineTo(128 + Math.sin(a) * len, 128 - Math.cos(a) * len); c.stroke(); }
+    c.fillStyle = '#d62828'; c.beginPath(); c.arc(128, 128, 9, 0, Math.PI * 2); c.fill();
+    tex.needsUpdate = true;
+  };
+  return g;
 }
 
 export function makePlant() {
@@ -1186,6 +1039,19 @@ export function makePlant() {
     g.add(mesh(new THREE.SphereGeometry(s, 10, 8), 0x3fae5a, x, 0.9, z));
   }
   return g;
+}
+
+// Pianta d'arredo per il negozio: vaso alto e foglie lunghe.
+export function makeHousePlant() {
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.CylinderGeometry(0.26, 0.2, 0.55, 16), 0xf3ead2, 0, 0.28, 0), mesh(new THREE.CylinderGeometry(0.23, 0.23, 0.04, 16), 0x5b4630, 0, 0.55, 0, { outline: false }));
+  for (let i = 0; i < 11; i++) {
+    const a = i * 2.4, lean = 0.12 + (i % 4) * 0.13, h = 1.15 - (i % 4) * 0.17, leaf = mesh(new THREE.ConeGeometry(0.075, h, 5), i % 3 ? 0x2f8f4e : 0x4fb36a, Math.cos(a) * (0.05 + lean * 0.35), 0.55 + h / 2, Math.sin(a) * (0.05 + lean * 0.35), {});
+    leaf.rotation.set(Math.sin(a) * lean, 0, -Math.cos(a) * lean);
+    leaf.scale.z = 0.5;
+    g.add(leaf);
+  }
+  return bake(g);
 }
 
 // ---------- città ----------
@@ -1233,6 +1099,35 @@ export function makeTree() {
   g.add(mesh(new THREE.CylinderGeometry(0.15, 0.2, 1.6, 6), 0x7a5230, 0, 0.8, 0));
   g.add(mesh(new THREE.SphereGeometry(1.0, 10, 8), 0x3fae5a, 0, 2.3, 0));
   return g;
+}
+
+// Albero grande del parcheggio: la chioma cambia con la stagione (setSeason vale per tutti insieme).
+const LEAF = new THREE.MeshToonMaterial({ color: 0x3fae5a }), BLOOM = new THREE.MeshToonMaterial({ color: 0xffb3cf }), SNOW = new THREE.MeshToonMaterial({ color: 0xffffff });
+const crowns = [], blooms = [], snows = [];
+export function makeBigTree(k = 1) {
+  const g = new THREE.Group(), wood = new THREE.Group(), crown = new THREE.Group(), bloom = new THREE.Group(), snow = new THREE.Group();
+  wood.add(mesh(new THREE.CylinderGeometry(0.22, 0.38, 3.4, 9), 0x6b4a2a, 0, 1.7, 0));
+  for (const [a, l, y] of [[0.3, 1.9, 2.9], [2.3, 2.1, 3.1], [4.3, 1.8, 2.8], [5.4, 1.5, 3.5]]) { const b = mesh(new THREE.CylinderGeometry(0.07, 0.13, l, 7), 0x6b4a2a, Math.cos(a) * 0.62, y + l * 0.36, Math.sin(a) * 0.62); b.rotation.set(Math.sin(a) * 0.8, 0, -Math.cos(a) * 0.8); wood.add(b); }
+  for (const [x, y, z, r] of [[0, 5, 0, 1.55], [1.2, 4.3, 0.3, 1.15], [-1.15, 4.4, 0.5, 1.2], [0.2, 4.2, -1.2, 1.1], [0.1, 4.1, 1.2, 1.05]]) {
+    const geo = new THREE.SphereGeometry(r, 12, 9), ball = new THREE.Mesh(geo, LEAF), edge = new THREE.Mesh(geo, OUTLINE);
+    ball.position.set(x, y, z);
+    ball.userData.leaf = true;   // nella grafica cyberpunk è un ologramma
+    edge.scale.setScalar(1.03);
+    ball.add(edge);
+    crown.add(ball);
+    for (let i = 0; i < 5; i++) { const a = i * 1.9 + x, e = 0.4 + (i % 3) * 0.4, f = new THREE.Mesh(new THREE.SphereGeometry(0.17, 7, 5), BLOOM); f.position.set(x + Math.cos(a) * Math.cos(e) * r, y + Math.sin(e) * r, z + Math.sin(a) * Math.cos(e) * r); bloom.add(f); }
+  }
+  for (const [x, y, z, r] of [[0, 3.45, 0, 0.3], [0.95, 3.75, 0.3, 0.2], [-0.95, 4.05, 0.95, 0.22], [-0.5, 3.7, -1, 0.2]]) { const c = new THREE.Mesh(new THREE.SphereGeometry(r, 9, 6), SNOW); c.scale.y = 0.5; c.position.set(x, y, z); snow.add(c); }
+  g.add(bake(wood), crown, bloom, snow);
+  g.scale.setScalar(k);
+  crowns.push(crown); blooms.push(bloom); snows.push(snow);
+  return g;
+}
+export function setSeason(name) {
+  LEAF.color.set({ primavera: 0x7cc96a, estate: 0x2f9a4c, autunno: 0xd9822b }[name] || 0x3fae5a);
+  for (const c of crowns) c.visible = name !== 'inverno';
+  for (const b of blooms) b.visible = name === 'primavera';
+  for (const s of snows) s.visible = name === 'inverno';
 }
 
 // ---------- fumo (particelle a sfera che salgono e svaniscono) ----------

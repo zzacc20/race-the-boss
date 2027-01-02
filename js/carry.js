@@ -3,19 +3,66 @@
 // Con le mani occupate il tasto per interagire serve a posarle, quello per chiudere a rinunciare.
 import * as THREE from 'three';
 import * as M from './models.js';
-import { LAYOUT, KEEP_CLEAR } from './world.js';
-import { S, G, DECOR, SHOP_ITEMS, TIER_COLOR, PARTS, addInv, takeInv, splitKey, toast, partLabel, custom } from './state.js';
+import { LAYOUT, ROADWAY, RACKS, DUMP, shelfStand } from './world.js';
+import { S, G, DECOR, SHOP_ITEMS, PARTS, addInv, takeInv, splitKey, toast, partLabel, custom } from './state.js';
 import { shelfSlots } from './progress.js';
 import { startMount, standAt, placeName } from './mount.js';
 import { isFree } from './nav.js';
-import { boxText, liftBox, placeBox, storeBox } from './delivery.js';
+import { boxText, dropBox, liftBox, placeBox, storeBox, dropCarton, liftCarton, CARTON } from './delivery.js';
 import { canPlace, addDecor, removeDecor, decorName, decorSize } from './decor.js';
 import { buySound, boxSound } from './audio.js';
 
 const ahead = (p, d) => ({ x: p.mesh.position.x - Math.sin(p.heading) * d, z: p.mesh.position.z - Math.cos(p.heading) * d });
-export const nearStore = (p) => Math.hypot(p.mesh.position.x - LAYOUT.store.x, p.mesh.position.z - LAYOUT.store.z) < 2.6;
+const near = (p, list) => list.find((s) => { const at = shelfStand(s); return Math.hypot(p.mesh.position.x - at.x, p.mesh.position.z - at.z) < 1.7; });
+// Scaffale delle scorte a portata di mano, in magazzino o in officina.
+const rackNear = (p) => near(p, RACKS);
 
 // ---------- pacchi ----------
+// Un pacco chiuso si sistema tra le scorte; aperto in mano riempie uno scaffale del negozio, o dà subito il pezzo che serve all'auto lì accanto.
+const isGoods = (k) => !!SHOP_ITEMS[splitKey(k)[0]];
+let partFor = () => null;
+export const onBoxAtCar = (fn) => { partFor = fn; };   // economy.js: (giocatore, pacco) -> { k, go } o null
+
+// Toglie un oggetto dal pacco; vuoto, il pacco sparisce.
+function unpack(p, b, k) {
+  if (--b.items[k] <= 0) delete b.items[k];
+  if (Object.keys(b.items).length) return;
+  const o = p.mesh.position;
+  dropBox(b);
+  dropCarton(o.x + Math.sin(p.heading) * 0.7, o.z + Math.cos(p.heading) * 0.7);
+  p.carry = null;
+}
+export function takeCarton(p, c) {
+  if (!c || p.carry) return;
+  liftCarton(c);
+  p.carry = { carton: true, obj: c.obj };
+}
+function shelveBox(p, b, sh) {
+  let n = 0;
+  while (sh.items.length < shelfSlots()) {
+    const k = Object.keys(b.items).find(isGoods);
+    if (!k) break;
+    sh.items.push(k);
+    unpack(p, b, k);
+    n++;
+  }
+  redraw(sh);
+  boxSound();
+  toast(`Sullo scaffale: ${n} ${n === 1 ? 'prodotto' : 'prodotti'}.${p.carry ? ` Nel pacco: ${boxText(b)}.` : ''}`, p);
+}
+// Il pezzo passa dal pacco alle mani; il resto si posa lì accanto.
+function openAtCar(p, b, { k, go }) {
+  addInv(k);
+  unpack(p, b, k);
+  if (p.carry) { p.carry = null; placeBox(b, ...freeFloor(p)); }
+  go();
+}
+// Un punto libero a terra accanto al giocatore, o la zona di scarico.
+function freeFloor(p) {
+  const o = p.mesh.position;
+  for (const d of [1.1, 1.7]) for (let i = 0; i < 8; i++) { const x = o.x + Math.sin(i * 0.785) * d, z = o.z + Math.cos(i * 0.785) * d; if (isFree(x, z)) return [x, z]; }
+  return [LAYOUT.drops[0].x, LAYOUT.drops[0].z];
+}
 export function takeBox(p, b) {
   if (!b || b.held) return;
   liftBox(b);
@@ -27,15 +74,13 @@ export function takeBox(p, b) {
 export const CRATE = 6;   // prodotti in una cassa
 // keys: prodotti già tolti dal magazzino o dallo scaffale.
 export function takeGoods(p, keys) {
-  const obj = M.makeCrate(keys.slice(0, 6).map((k) => { const [id, tier] = splitKey(k); return M.makeProduct(SHOP_ITEMS[id], TIER_COLOR[tier - 1]); }));
+  const obj = M.makeCrate(keys.slice(0, 6).map((k) => { const [id, tier] = splitKey(k); return M.makeProduct(id, tier); }));
   G.garage.add(obj);
   p.menu = null;
   p.carry = { goods: [...keys], obj };
   boxSound();
 }
-function shelfNear(p) {
-  return S.shelves.find((s) => Math.hypot(p.mesh.position.x - (s.x + Math.sin(s.rot)), p.mesh.position.z - (s.z + Math.cos(s.rot))) < 1.7);
-}
+const shelfNear = (p) => near(p, S.shelves);
 let redraw = () => {};
 export const onShelfFilled = (fn) => { redraw = fn; };   // economy.js ridisegna lo scaffale
 
@@ -101,23 +146,41 @@ function hold(p, c) {
 }
 
 // ---------- comandi ----------
+const atDump = (p) => Math.hypot(p.mesh.position.x - DUMP.x, p.mesh.position.z - DUMP.z) < 2.6;
 export function carryPrompt(p, key) {
   const c = p.carry;
+  if (c.carton) return atDump(p) ? `[${key('interact')}] Butta il cartone: +${CARTON} €` : `Porta il cartone al cassone, nella zona di scarico · [${key('interact')}] posa`;
   if (c.goods) {
     const sh = shelfNear(p);
-    if (!sh) return `Porta la cassa a uno scaffale del negozio (${c.goods.length}) · [${key('cancel')}] rimetti in magazzino`;
+    if (!sh) return `Porta la cassa a uno scaffale (${c.goods.length}) · [${key('cancel')}] rimetti in magazzino`;
     return sh.fallen ? 'Prima rialza lo scaffale' : sh.items.length >= shelfSlots() ? 'Questo scaffale è pieno' : `[${key('interact')}] Riempi lo scaffale`;
   }
   if (c.part) {
     if (!c.job.ok()) return `L’auto non c’è più · [${key('cancel')}] rimetti il pezzo in magazzino`;
     return atSpot(p, c) ? `[${key('interact')}] Monta: ${pieceName(c.part, c.tier)}` : `Va ${placeName(c.part)}: segui il cerchio a terra · [${key('cancel')}] rimetti via`;
   }
-  if (c.box) return nearStore(p) ? `[${key('interact')}] Sistema il pacco in magazzino` : `Porta il pacco agli scaffali del magazzino · [${key('interact')}] posa`;
+  if (c.box) {
+    const sh = shelfNear(p), use = partFor(p, c.box);
+    if (sh && Object.keys(c.box.items).some(isGoods)) return sh.fallen ? 'Prima rialza lo scaffale' : sh.items.length >= shelfSlots() ? 'Questo scaffale è pieno' : `[${key('interact')}] Apri il pacco e riempi lo scaffale`;
+    if (use) return `[${key('interact')}] Apri il pacco e prendi: ${pieceName(...splitKey(use.k))}`;
+    if (rackNear(p)) return `[${key('interact')}] Riponi il pacco`;
+    return `${boxText(c.box)} · portalo a uno scaffale${Object.keys(c.box.items).some(isGoods) ? '' : ' o all’auto'} · [${key('interact')}] posa`;
+  }
   return `${c.ok ? `[${key('interact')}] Piazza: ${decorName(c.decor)}` : 'Qui non si può: passa qualcuno, o c’è qualcosa'} · [${key('cancel')}] ${c.from ? 'rimetti dov’era' : 'rinuncia'}`;
 }
 
 export function useCarry(p) {
   const c = p.carry;
+  if (c.carton) {
+    const at = ahead(p, 0.8);
+    drop(c);
+    p.carry = null;
+    if (!atDump(p)) return isFree(at.x, at.z) ? dropCarton(at.x, at.z) : dropCarton(p.mesh.position.x, p.mesh.position.z);
+    S.money += CARTON;
+    S.today.gain += CARTON;
+    buySound();
+    return toast(`Cartone buttato: +${CARTON} €.`, p);
+  }
   if (c.goods) {
     const sh = shelfNear(p);
     if (!sh || sh.fallen) return;
@@ -136,14 +199,19 @@ export function useCarry(p) {
     return;
   }
   if (c.box) {
-    if (nearStore(p)) {
+    const sh = shelfNear(p), use = partFor(p, c.box);
+    if (sh && Object.keys(c.box.items).some(isGoods)) {
+      if (!sh.fallen && sh.items.length < shelfSlots()) shelveBox(p, c.box, sh);
+      return;
+    }
+    if (use) return openAtCar(p, c.box, use);
+    if (rackNear(p)) {
       storeBox(c.box);
       p.carry = null;
       return;
     }
     const at = ahead(p, 0.9);
-    // Le prime cinque zone di KEEP_CLEAR sono quelle dove passano le auto.
-    const lane = KEEP_CLEAR.slice(0, 5).some(([x0, x1, z0, z1]) => at.x > x0 && at.x < x1 && at.z > z0 && at.z < z1) || (at.x < 1 && at.z > 1.2 && at.z < 13);
+    const lane = ROADWAY.some(([x0, x1, z0, z1]) => at.x > x0 && at.x < x1 && at.z > z0 && at.z < z1);
     if (lane || !isFree(at.x, at.z)) return toast(lane ? 'Qui passano le auto: posalo altrove.' : 'Qui non c’è posto.', p);
     placeBox(c.box, at.x, at.z);
     p.carry = null;
@@ -165,6 +233,7 @@ export function cancelCarry(p) {
   const c = p.carry;
   if (!c) return;
   p.carry = null;
+  if (c.carton) { drop(c); return dropCarton(p.mesh.position.x, p.mesh.position.z); }
   if (c.goods) { c.goods.forEach((k) => addInv(k)); return drop(c); }
   if (c.part) { addInv(c.k); return drop(c); }
   if (c.box) {
@@ -180,7 +249,7 @@ export function cancelCarry(p) {
 export function updateCarry(p, dt) {
   const c = p.carry;
   if (c.spot) c.spot.material.opacity = 0.35 + 0.25 * Math.sin(performance.now() / 260);
-  if (c.box || c.goods || c.part) {
+  if (c.box || c.goods || c.part || c.carton) {
     const at = ahead(p, 1.2);
     c.obj.position.set(at.x, 0.86 + Math.sin(p.phase) * 0.02, at.z);
     c.obj.rotation.y = p.heading;

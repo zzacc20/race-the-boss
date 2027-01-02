@@ -2,14 +2,19 @@
 import * as THREE from 'three';
 import * as M from './models.js';
 import * as W from './world.js';
+import { buildCity } from './city.js';
 import { ensureAudio } from './audio.js';
-import { S, G, PARTS, SHOP_ITEMS, DAY_LEN, DAY_SKY, NIGHT_SKY, toast, fanta, resolve, clamp } from './state.js';
-import { updateNight, closeModal, refreshMain, drawMini, hornReady, setInputHooks } from './race.js';
-import { activate, spotLabel, redrawShelf } from './economy.js';
+import { hour, hhmm, nearDirt, scrub, season } from './clock.js';
+import { wake, sleepers } from './home.js';
+import { thumb } from './thumbs.js';
+import { S, G, PARTS, STYLES, partLabel, DAY_SKY, NIGHT_SKY, toast, fanta, resolve, clamp } from './state.js';
+import { updateNight, closeModal, refreshMain, drawMini, hornReady, roamText, turnText, setInputHooks } from './race.js';
+import { activate, spotLabel, redrawShelf, updateStock } from './economy.js';
+import { has, paintLots } from './progress.js';
 import { closeMenu, menuInput, renderMenu } from './menu.js';
 import { tabletOpen, toggleTablet, toOrder } from './tablet.js';
 import { readSave, applySave, TEST } from './save.js';
-import { updateDay, signAlert } from './customers.js';
+import { updateDay, signAlert, parked, atCars, queueLength } from './customers.js';
 import { tickNPCs } from './traffic.js';
 import { updateDelivery } from './delivery.js';
 import { updateCousin, cousinHere } from './cousin.js';
@@ -76,6 +81,9 @@ let renderer, scene, hemi, sun, topEl, alertEl, painted = '', started = false, l
 const saved = readSave();
 let newGame = false;
 const overview = new THREE.PerspectiveCamera(50, 1, 0.5, 900);
+// Grafica cyberpunk (look-a.js). Con ?versione=cartone, o se non si riesce a caricarla, resta quella semplice.
+const B = new URLSearchParams(location.search).get('versione') === 'cartone' ? null : await import('./look-a.js').catch((e) => { console.warn('Grafica cyberpunk non caricata:', e.message); return null; });
+document.body.classList.toggle('cyber', !!B);
 
 // ---------- avvio ----------
 function init() {
@@ -102,17 +110,20 @@ function init() {
   G.window = built.win;
   G.arch = built.arch;
   G.sw = built.sw;
-  G.stock = built.stock;
+  G.tower = built.tower;
+  G.bowl = built.bowl;
+  G.roofs = built.roofs;
   // Collega i riferimenti agli scaffali 3D allo stato.
   for (const sh of S.shelves) sh.group = built.shelves.find((b) => b.id === sh.id).group;
-  G.city = W.buildCity(scene);
+  G.city = buildCity(scene);
 
-  const bay = W.LAYOUT.bays.find((b) => b.id === 'main');
-  G.mainCar = M.makeCar(0xff5a3c);
+  const bay = W.LAYOUT.mainBay;
+  G.mainCar = M.makeCar(STYLES.colore.options[0].hex);
   G.mainCar.position.set(bay.x, 0, bay.z);
   G.garage.add(G.mainCar);
   G.cover = M.makeCover();
   G.mainCar.add(G.cover);
+  G.mainCar.visible = false;   // arriva con il garage
   refreshMain();
 
   G.cat = M.makeCat();
@@ -120,6 +131,7 @@ function init() {
   G.garage.add(G.cat);
 
   G.smoke = new M.Smoke(scene);
+  if (B) B.start(renderer, scene, hemi, sun);
   topEl = document.getElementById('top');
   alertEl = document.getElementById('alert');
 
@@ -137,7 +149,10 @@ function showSaveChoice() {
   const first = TEST ? TEST.start.day : 1;
   document.getElementById('testinfo').hidden = !TEST;
   if (TEST) document.getElementById('testinfo').textContent = `Partita di prova, separata dalla tua: ${TEST.info} K salta alla notte.`;
-  document.getElementById('save').hidden = !saved;
+  const old = !saved && readSave(true);
+  document.getElementById('save').hidden = !saved && !old;
+  document.getElementById('bnew').hidden = !saved;
+  if (old) document.getElementById('saveinfo').textContent = `La pianta è cambiata: la partita salvata (giorno ${old.day}) non si può riprendere. Si riparte da capo.`;
   if (!saved) return;
   document.getElementById('saveinfo').textContent = newGame
     ? `Nuova partita dal giorno ${first}. Al giorno ${first + 1} sostituirà quella salvata (giorno ${saved.day}).`
@@ -160,16 +175,17 @@ function start(n) {
   const resume = saved && !newGame;
   if (resume || TEST) {
     applySave(resume ? saved : TEST.start);
-    if (!resume) { S.t = TEST.t; S.open = !!TEST.open; }
+    if (!resume) { S.t = TEST.t; S.open = !!TEST.open; S.shift = TEST.shift || 'morning'; }
+    for (const p of G.players) { const at = W.playerStart(p.index); p.mesh.position.set(at.x, 0, at.z); p.heading = at.h; }
     refreshMain();
     S.shelves.forEach(redrawShelf);
     applyWorks();
-    refreshBoss();
     toast(resume ? `Bentornato. Giorno ${S.day}: accendi l’insegna per aprire.` : 'Partita di prova. K salta alla notte.');
   } else {
-    toast(`Giorno 1. Hai ${S.money} €: per far correre l’auto bastano 120 € di pezzi pezzotti, ordinati dal tablet.`);
+    toast(`Giorno 1. Un negozio vuoto e ${S.money} €: ordina la merce dal tablet, pagina Bottega, poi porta i pacchi agli scaffali.`, null, 10);
   }
   if (!S.market) newMarketDay();
+  refreshBoss();
   // Il nome scelto adesso vale anche per una partita ripresa.
   S.shopName = document.getElementById('shopname').value.replace(/[<>&]/g, '').trim() || S.shopName;
   G.arch.userData.setName(S.shopName);
@@ -207,8 +223,11 @@ function makePlayer(i, n) {
   return {
     index: i,
     name: `Giocatore ${i + 1}`,
+    shirt: SHIRT[i],
+    hair: HAIR[i],
     mesh,
-    heading: W.START_HEADING,   // direzione di sguardo (0 = verso il magazzino, -z)
+    heading: at.h,       // direzione di sguardo (0 = verso il magazzino, -z)
+    asleep: false,       // a letto, aspetta gli altri (home.js)
     pitch: 0.1,          // sguardo in alto (+) o in basso (-)
     phase: 0,
     menu: null,
@@ -233,6 +252,10 @@ function makePlayer(i, n) {
     raceEl: hud.querySelector('.race'),
     tabEl: hud.querySelector('.tab'),
     tabHtml: '',
+    dashEl: hud.querySelector('.dash'),
+    dashText: '',
+    notesEl: hud.querySelector('.notes'),
+    notesHtml: '',
     mini,
     miniCtx: mini.getContext('2d'),
   };
@@ -241,12 +264,17 @@ function makePlayer(i, n) {
 // ---------- interazione ----------
 function nearestSpot(p) {
   let best = null, bd = Infinity;
-  for (const s of W.SPOTS) {
+  for (const s of [...W.SPOTS, ...parked(), ...atCars()]) {
     if (s.id === 'window' && !S.trouble.window) continue;
     if (s.id === 'cousin' && !cousinHere()) continue;
     if (s.id.startsWith('paint:') && !painting(s.id.slice(6))) continue;
     const d = Math.hypot(p.mesh.position.x - s.x, p.mesh.position.z - s.z);
-    if (d < s.r && d < bd) { bd = d; best = s; }
+    if (d >= s.r) continue;
+    // A parità di distanza conta dove si guarda: fino a un metro e mezzo di svantaggio per quello che si ha alle spalle.
+    const at = s.look || s, dx = at.x - p.mesh.position.x, dz = at.z - p.mesh.position.z, far = Math.hypot(dx, dz);
+    const facing = far < 0.5 ? 1 : (-Math.sin(p.heading) * dx - Math.cos(p.heading) * dz) / far;
+    const score = d + 0.75 * (1 - facing);
+    if (score < bd) { bd = score; best = s; }
   }
   return best;
 }
@@ -281,7 +309,7 @@ function walk(p, dt) {
   // Con le stampelle si va a meno di metà velocità.
   if (wasPressed(p, 'run')) p.run = !p.run;
   if (len < 0.3 || fwd < 0 || hurt(p)) p.run = false;
-  const speed = len === 0 ? 0 : (WALK - 1.6 * Math.max(0, -fwd / len)) * amount * (hurt(p) ? 0.45 : p.run ? RUN : 1);
+  const speed = len === 0 ? 0 : (WALK - 1.6 * Math.max(0, -fwd / len)) * amount * (hurt(p) ? 0.45 : p.run ? RUN : 1) * (1 + S.rested);
   if (speed > 0) {
     const fx = -Math.sin(p.heading), fz = -Math.cos(p.heading);
     p.mesh.position.x += ((fx * fwd - fz * side) / len) * speed * dt;
@@ -290,7 +318,6 @@ function walk(p, dt) {
   }
   resolve(p.mesh.position, 0.35, p);
   p.mesh.rotation.y = p.heading;
-  M.setWalkPose(p.mesh, p.phase, amount);
 }
 
 // ---------- aggiornamento ----------
@@ -319,6 +346,10 @@ function update(dt) {
         if (holding) spray(fire, dt);
         continue;
       }
+      if (p.asleep) {
+        if (wasPressed(p, 'cancel')) wake(p);
+        continue;
+      }
       if (p.carry) {
         if (wasPressed(p, 'cancel')) cancelCarry(p);
         else if (wasPressed(p, 'interact')) useCarry(p);
@@ -331,12 +362,17 @@ function update(dt) {
         if (holding) paint(wall, dt);
         continue;
       }
+      const dirt = nearDirt(p);
+      if (dirt) {
+        if (holding) scrub(dirt, dt);
+        continue;
+      }
       if (wasPressed(p, 'interact')) {
         const s = nearestSpot(p);
         if (s) activate(p, s);
       }
     }
-    for (const p of G.players) if (!p.driving && !p.menu && !p.game) walk(p, dt);
+    for (const p of G.players) if (!p.driving && !p.menu && !p.game && !p.asleep) walk(p, dt);
     for (const p of G.players) if (p.carry) updateCarry(p, dt);
     updateFanta(dt);
     updateStaff(redrawShelf);
@@ -351,19 +387,23 @@ function update(dt) {
   // La fame di Fanta aspetta, finché l'insegna è spenta al mattino.
   if (S.open || S.phase === 'night') S.hunger = Math.min(100, S.hunger + dt * (100 / 480) * (S.race && S.race.state === 'run' ? 1.5 : 1));
   tickNPCs(dt);
+  for (const p of G.players) if (!p.driving) M.animate(p.mesh, dt, { hold: !!p.carry || tabletOpen(p) || !!p.game });
   G.smoke.update(dt);
   G.arch.userData.update(dt, S.open && !powerOut());
   G.sw.userData.set(S.open);
   G.calendar.userData.paint(S.day);
   G.calendar.userData.update(dt);
-  G.stock.count = Math.min(G.stock.instanceMatrix.count, stockCount());
+  updateStock();
+  paintLots();
+  G.bowl.userData.fill(S.hunger < 45);
+  if (G.season !== season()) { G.season = season(); W.setSeason(G.season); }
 
   // Il motore rotto fa fumo nel box.
-  if (G.mainCar.userData.smoking && !S.covered && S.phase === 'day') {
+  if (G.mainCar.visible && G.mainCar.userData.smoking && !S.covered && S.phase === 'day') {
     lastSmoke += dt;
     if (lastSmoke > 0.25) {
       lastSmoke = 0;
-      const pos = G.mainCar.localToWorld(new THREE.Vector3(0, 1.5, -1.3));
+      const pos = G.mainCar.localToWorld(new THREE.Vector3(0, 1.1, -1.3));
       G.smoke.emit(pos, 1, 0.3);
     }
   }
@@ -389,7 +429,8 @@ function update(dt) {
 
 function hudFrame(p, dt) {
   p.toasts = p.toasts.filter((t) => (t.t -= dt) > 0);
-  const th = p.toasts.slice(-3).map((t) => `<div class="toast">${t.text}</div>`).join('');
+  // Chi guida non li vede: coprirebbero la strada.
+  const th = p.driving ? '' : p.toasts.slice(-3).map((t) => `<div class="toast">${t.text}</div>`).join('');
   if (th !== p.toastHtml) {
     p.toastHtml = th;
     p.toastsEl.innerHTML = th;
@@ -403,9 +444,12 @@ function hudFrame(p, dt) {
   } else if (!p.driving && !p.menu && !p.game && !G.modal) {
     const s = nearestSpot(p);
     const wall = nearWall(p);
-    if (nearFire(p)) prompt = `Tieni premuto [${buttonName(p, 'interact')}]: estintore`;
+    const dirt = nearDirt(p);
+    if (p.asleep) prompt = `Dormi… ${sleepers()} · [${buttonName(p, 'cancel')}] alzati`;
+    else if (nearFire(p)) prompt = `Tieni premuto [${buttonName(p, 'interact')}]: estintore`;
     else if (p.carry) prompt = carryPrompt(p, (a) => buttonName(p, a));
     else if (wall) prompt = `Tieni premuto [${buttonName(p, 'interact')}]: imbianca (${Math.round(S.works[wall] * 100)}%)`;
+    else if (dirt) prompt = `Tieni premuto [${buttonName(p, 'interact')}]: pulisci (${S.dirt.length} da togliere)`;
     else if (s) prompt = `[${buttonName(p, 'interact')}] ${spotLabel(s)}`;
   }
   if (prompt !== p.promptText) {
@@ -425,27 +469,56 @@ function hudFrame(p, dt) {
   const R = S.race;
   let info = '';
   if (R) {
-    info = p.driving
-      ? `${R.boss ? 'Per il boss: arriva primo · ' : ''}Giro ${Math.min(2, R.lap + 1)}/2${R.police ? ' · Polizia alle spalle!' : ''}${R.state === 'run' && hornReady(R) ? ` · [${buttonName(p, 'horn')}] spaventa il rivale` : ''}`
-      : `Stanotte guida ${R.driver.name}`;
+    info = p.driving && R.outcome ? R.outcome : R.state === 'roam' ? (p.driving ? roamText(R, buttonName(p, 'interact')) : `${R.driver.name} è in giro con l’auto`) : p.driving
+      ? `${R.boss ? 'Per il boss: arriva primo · ' : ''}Giro ${Math.min(R.track.laps, R.lap + 1)}/${R.track.laps}${R.police ? ' · Polizia alle spalle!' : ''}${R.state === 'run' && hornReady(R) ? ` · [${buttonName(p, 'horn')}] spaventa il rivale` : ''}`
+      : `${R.driver.name} è in gara`;
   } else if (S.phase === 'night') {
-    info = 'Notte: l’officina è chiusa';
+    info = `Serata libera${turnText() ? ` · alla guida ${turnText()}` : ''}`;
   }
   if (hurt(p)) info += (info ? ' · ' : '') + `Stampelle fino al giorno ${S.boss.legs[p.index]}`;
-  if (S.hunger > 60) info += (info ? ' · ' : '') + 'Fanta ha fame';
   if (info !== p.raceText) {
     p.raceText = info;
     p.raceEl.textContent = info;
   }
 
+  const notes = p.driving || needsPad(p) ? '' : notesHtml();
+  if (notes !== p.notesHtml) { p.notesHtml = notes; p.notesEl.innerHTML = notes; }
+
   const showMini = p.driving && R;
+  p.dashEl.hidden = !showMini;
+  if (showMini) {
+    const c = R.car, text = [Math.round(Math.abs(c.v) * 3.6), c.gear, Math.round(c.rpm * 50)].join('|');
+    if (text !== p.dashText) {
+      p.dashText = text;
+      p.dashEl.querySelector('b').textContent = Math.round(Math.abs(c.v) * 3.6);
+      p.dashEl.querySelector('.gear').textContent = c.gear;
+      p.dashEl.querySelector('i').style.width = `${Math.round(c.rpm * 100)}%`;
+      p.dashEl.classList.toggle('red', c.rpm > 0.9);
+    }
+  }
   p.mini.style.display = showMini ? 'block' : 'none';
   if (showMini) drawMini(p.miniCtx, R);
 }
 
+// Notifiche in alto a sinistra: quanti aspettano qualcosa. A zero restano spente, così si sa sempre dove guardare.
+function notesHtml() {
+  const cars = S.customers.filter((c) => c.state !== 'arriving' && c.state !== 'done'), hungry = S.hunger > 60, van = Object.values(S.orders).reduce((a, b) => a + b, 0), line = queueLength();
+  const row = (on, icon, n, text, extra = '') => `<div class="${on ? '' : 'off'}"><i>${icon}</i><b>${n}</b> ${text}${extra}</div>`;
+  return [
+    has('officina') ? row(cars.length, '🚗', cars.length, 'auto in coda', cars.slice(0, 4).map((c) => `<em class="th ${thumb(c.type)}"></em>`).join('')) : '',
+    ...S.customers.filter((c) => c.state === 'waiting').map((c) => row(true, '🔧', '', `Monta: ${partLabel(c.type, c.need)}`)),
+    ...S.customers.filter((c) => c.state === 'done').map((c) => row(true, '✅', '', `Pronta: ${PARTS[c.type].name}, ${c.coming ? 'il cliente arriva' : 'il cliente torna quando aprite'}`)),
+    row(line, '🧾', line, 'in cassa'),
+    row(S.boxes.length || van, '📦', S.boxes.length, 'da ritirare', van ? ` <small>+${van} in viaggio</small>` : ''),
+    row(hungry, '🐱', hungry ? 1 : 0, hungry ? 'Fanta ha fame' : 'richieste di Fanta'),
+    S.dirt.length ? row(true, '🧹', S.dirt.length, 'macchie') : '',
+    S.offers.length ? row(true, '📞', S.offers.length, 'gare, pagina Cugino') : '',
+  ].join('');
+}
+
 // Prima persona in officina; in gara inseguimento dietro l'auto.
 function updateCameras(dt) {
-  const k = 1 - Math.pow(0.002, 1 / 60);
+  const k = 1 - Math.pow(0.002, dt);   // stessa morbidezza a qualunque numero di fotogrammi
   for (const p of G.players) {
     const R = S.race;
     if (p.driving && R) {
@@ -456,9 +529,11 @@ function updateCameras(dt) {
       if (p.camMode !== 'chase') { p.camMode = 'chase'; p.cam.position.copy(desired); }
       p.cam.position.lerp(desired, k);
       p.cam.lookAt(look);
+      p.cam.fov += (66 + 12 * Math.min(1, Math.abs(c.v) / 34) - p.cam.fov) * Math.min(1, dt * 3);   // in velocità il campo si allarga
     } else if (p.game && p.game.mount) {
       mountCamera(p, dt);
       p.camMode = 'mount';
+      p.cam.fov = 70;
     } else {
       // Occhi all'altezza del giocatore, sguardo nella direzione di 'heading'.
       const h = p.heading;
@@ -466,18 +541,17 @@ function updateCameras(dt) {
       p.cam.position.set(x, 1.8, z);
       p.cam.lookAt(x - Math.sin(h), 1.8 + Math.tan(p.pitch), z - Math.cos(h));
       p.camMode = 'fp';
+      p.cam.fov = 70;
     }
   }
 }
 
-// Pezzi e prodotti in giacenza: sono gli scatoloni che si vedono in magazzino.
-const stockCount = () => Object.entries(S.inv).reduce((n, [k, v]) => (PARTS[k.split(':')[0]] || SHOP_ITEMS[k.split(':')[0]] ? n + v : n), 0);
-
 function topBar() {
-  const h = 8 + (12 * Math.min(S.t, DAY_LEN)) / DAY_LEN;
-  const hh = Math.floor(h), mm = Math.floor((h - hh) * 60);
-  const clock = S.phase === 'day' ? `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}${S.open ? '' : ' (chiuso)'}` : 'NOTTE';
-  const html = `Giorno <b>${S.day}</b> · ${clock} · Puliti <b>${S.money} €</b> · Sporchi <b>${S.dirty} €</b>${S.safe ? ` (+${S.safe} in cassaforte)` : ''} · Sospetto <b>${Math.round(S.suspicion)}%</b> · ${bossStatus()}`;
+  const clock = `${hhmm()}${S.phase === 'night' ? ' (sera)' : S.open ? '' : S.shift === 'break' ? ' (pausa)' : ' (chiuso)'}`;
+  G.tower.userData.set(hour(), S.phase === 'night');
+  // Soldi sporchi e sospetto cominciano con il garage.
+  const shady = has('garage') ? ` · Sporchi <b>${S.dirty} €</b>${S.safe ? ` (+${S.safe} in cassaforte)` : ''} · Sospetto <b>${Math.round(S.suspicion)}%</b>` : '';
+  const html = `Giorno <b>${S.day}</b>, ${season()} · ${clock} · Puliti <b>${S.money} €</b>${shady} · ${bossStatus()}`;
   if (topEl.innerHTML !== html) topEl.innerHTML = html;
   const board = `${S.today.cars}/${S.cars}`;
   if (board !== painted) {
@@ -495,10 +569,11 @@ function drawView(cam, i, cols, rows) {
   const x0 = Math.round((innerWidth * col) / cols), x1 = Math.round((innerWidth * (col + 1)) / cols);
   const y0 = Math.round((innerHeight * row) / rows), y1 = Math.round((innerHeight * (row + 1)) / rows);
   const w = x1 - x0, h = y1 - y0;
-  renderer.setViewport(x0, innerHeight - y1, w, h);   // Three.js conta dal basso
-  renderer.setScissor(x0, innerHeight - y1, w, h);
   cam.aspect = w / h;
   cam.updateProjectionMatrix();
+  if (B) return B.draw(cam, i, x0, innerHeight - y1, w, h, !!(G.players[i] && G.players[i].driving));
+  renderer.setViewport(x0, innerHeight - y1, w, h);   // Three.js conta dal basso
+  renderer.setScissor(x0, innerHeight - y1, w, h);
   renderer.render(scene, cam);
 }
 
@@ -518,11 +593,13 @@ function renderAll() {
   G.city.group.visible = false;
   // L'officina dall'alto: schermata iniziale, e quarto riquadro quando si gioca in 3.
   if (n === 0 || n === 3) {
-    // Edifici e cortile; con il capannone la vista si sposta un po' a ovest.
-    const { y, z } = W.LAYOUT.overview, mid = (W.LAYOUT.bounds.minX + W.LAYOUT.bounds.maxX) / 2;
-    overview.position.set(mid, y, z);
-    overview.lookAt(mid, 0, -4);
+    // Edifici e cortile, senza tetti.
+    const { x, y, z } = W.LAYOUT.overview;
+    overview.position.set(x, y, z);
+    overview.lookAt(x, 0, -4);
+    G.roofs.visible = false;
     drawView(overview, n, cols, rows);
+    G.roofs.visible = true;
   }
 }
 
@@ -545,6 +622,7 @@ function frame(now) {
     pressed.clear();
     again.clear();
   }
+  if (B) B.tick(dt);
   renderAll();
 }
 

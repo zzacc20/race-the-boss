@@ -3,6 +3,7 @@
 import * as M from './models.js';
 import { LAYOUT } from './world.js';
 import { S, G, toast, fanta } from './state.js';
+import { has } from './progress.js';
 import { addPerson, sendTo } from './traffic.js';
 
 export const COUSIN_LIMIT = 70;   // sospetto (%) oltre il quale non si fa vedere
@@ -14,6 +15,7 @@ export const cousinNear = (p) => cousinHere() && Math.hypot(p.mesh.position.x - 
 
 // Perché non viene, oppure ''.
 export function whyNoCousin() {
+  if (!has('garage')) return '«Cugì, e dove lo monti? Prima trovati un garage.» Si fa vivo quando l’avrete costruito.';
   if (S.inspection) return 'Ha spento il telefono: torna dopo il controllo.';
   if (S.suspicion > COUSIN_LIMIT) return `«Cugì, scotta troppo.» Con il sospetto sopra il ${COUSIN_LIMIT}% non viene.`;
   return '';
@@ -44,7 +46,7 @@ export function updateCousin(dt) {
     C.npc = addPerson(M.makeCousin(), LAYOUT.cousinFrom.x, LAYOUT.cousinFrom.z, { speed: 4.2 });
     C.stage = 'walk';
     sendTo(C.npc, [LAYOUT.cousin], () => {
-      C.npc.obj.rotation.y = Math.PI;
+      C.npc.obj.rotation.y = Math.PI / 2;
       C.stage = 'here';
       C.t = STAY;
       toast('Il cugino è in magazzino, accanto alla botola.');

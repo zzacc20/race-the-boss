@@ -14,7 +14,9 @@ export const PARTS = {
   freni: { name: 'Dischi e pinze dei freni', level: 1, prices: [30, 80, 160], fix: 5, prep: true, wins: 0, race: 'frena prima' },
   sospensioni: { name: 'Ammortizzatori e molle', level: 1, prices: [40, 90, 180], fix: 4, prep: true, wins: 0, race: 'sterza meglio' },
   marmitta: { name: 'Catalizzatore e scarico', level: 1, prices: [20, 50, 110], fix: 4, prep: true, wins: 0, race: 'serve per correre' },
-  pneumatici: { name: 'Pneumatici', level: 2, prices: [50, 110, 220], fix: 5, prep: true, wins: 1, race: 'più presa, anche fuori strada' },
+  // Le chiedono solo nella loro stagione (season in clock.js). Sulla propria auto vanno quelle estive.
+  invernali: { name: 'Pneumatici invernali', level: 2, prices: [50, 110, 220], fix: 5, customersOnly: true },
+  pneumatici: { name: 'Pneumatici estivi', level: 2, prices: [50, 110, 220], fix: 5, prep: true, wins: 1, race: 'più presa, anche fuori strada' },
   cerchi: { name: 'Cerchi', level: 2, prices: [60, 130, 260], fix: 0.6, prep: true, wins: 1, race: 'più scatto, e cambia colore' },
   radiatore: { name: 'Radiatore', level: 3, prices: [55, 120, 240], fix: 3, wins: 2, race: 'più velocità' },
   alternatore: { name: 'Alternatore', level: 3, prices: [50, 115, 230], fix: 4, wins: 2, race: 'trucchi pronti prima' },
@@ -62,10 +64,10 @@ export const SHOP_TYPES = Object.keys(SHOP_ITEMS);
 export const XP_CAR = 5;    // punti per ogni auto consegnata...
 export const XP_SALE = 1;   // ...e per ogni vendita in negozio
 export const LEVELS = [
-  { xp: 0, name: 'Garage sotto casa' },
-  { xp: 30, name: 'Officina di quartiere' },
-  { xp: 90, name: 'Officina di fiducia' },
-  { xp: 180, name: 'Officina con la fila' },
+  { xp: 0, name: 'Bottega sotto casa' },
+  { xp: 30, name: 'Bottega di quartiere' },
+  { xp: 90, name: 'Negozio di fiducia' },
+  { xp: 180, name: 'Negozio con la fila' },
   { xp: 320, name: 'Centro quasi autorizzato' },
   { xp: 520, name: 'Officina di grido' },
   { xp: 800, name: 'Orgoglio del quartiere' },
@@ -73,18 +75,68 @@ export const LEVELS = [
 ];
 
 // ---------- ampliamenti ----------
-// Si comprano dal tablet con soldi puliti. wins: gare vinte richieste. needs: ampliamento che deve esserci già.
+// Si parte dal solo negozio. Si comprano con soldi puliti, dal tablet o dal cartello del lotto.
+// wins: gare vinte richieste. needs: ampliamento che deve esserci già.
 // Le forme (muri, ponti, scaffali) sono in world.js, con lo stesso id.
 export const UPGRADES = [
-  { id: 'scaffale4', name: 'Quarto scaffale', text: 'lungo il muro del negozio', level: 2, wins: 0, price: 600 },
-  { id: 'scaffale5', name: 'Quinto scaffale', text: 'in fondo al negozio', level: 3, wins: 0, price: 1000 },
-  { id: 'capannone', name: 'Capannone', text: 'officina più grande e senza muri in mezzo, con il secondo ponte clienti', level: 3, wins: 1, price: 4000 },
-  { id: 'ripiani', name: 'Terzo ripiano', text: '9 posti per scaffale invece di 6', level: 4, wins: 0, price: 3000 },
-  { id: 'sala', name: 'Seconda sala del negozio', text: 'con altri due scaffali, sul lotto accanto', level: 5, wins: 3, price: 8000 },
-  { id: 'ponte3', name: 'Terzo ponte clienti', text: 'nel capannone', level: 6, wins: 4, price: 10000, needs: 'capannone' },
-  { id: 'scaffali89', name: 'Altri due scaffali', text: 'nella seconda sala', level: 7, wins: 5, price: 9000, needs: 'sala' },
-  { id: 'insegna', name: 'Totem luminoso', text: 'sulla strada: i clienti arrivano più spesso', level: 8, wins: 7, price: 15000 },
+  { id: 'garage', name: 'Garage', text: 'con la vostra auto, sotto il telo: cominciano le gare di notte', level: 2, wins: 0, price: 1000 },
+  { id: 'scaffali', name: 'Due scaffali', text: 'in negozio, accanto agli altri', level: 2, wins: 0, price: 500 },
+  { id: 'officina', name: 'Officina', text: 'il primo ponte: si riparano le auto dei clienti, e il magazzino si allarga', level: 4, wins: 0, price: 3000, needs: 'garage' },
+  { id: 'ripiani', name: 'Terzo ripiano', text: '9 posti per scaffale invece di 6', level: 4, wins: 0, price: 2500 },
+  { id: 'ponte2', name: 'Secondo ponte', text: 'officina doppia, senza muri in mezzo', level: 5, wins: 2, price: 8000, needs: 'officina' },
+  { id: 'sala', name: 'Sala grande', text: 'il negozio raddoppia, con due scaffali, e il magazzino si sposta dietro', level: 5, wins: 3, price: 10000, needs: 'officina' },
+  { id: 'ponte3', name: 'Terzo ponte', text: 'accanto al secondo', level: 6, wins: 4, price: 16000, needs: 'ponte2' },
+  { id: 'scaffali2', name: 'Altri due scaffali', text: 'nella sala grande', level: 7, wins: 5, price: 14000, needs: 'sala' },
+  { id: 'insegna', name: 'Totem luminoso', text: 'sulla strada: i clienti arrivano più spesso', level: 8, wins: 7, price: 25000 },
 ];
+
+// ---------- estetica delle auto (carrozzeria) ----------
+// Sei sezioni, cinque scelte l'una. Sulla propria auto 'price' si paga una volta sola: poi la si rimonta gratis.
+// work: materiali per un cliente. pay: quanto paga. zone: dove si lavora (mount.js). hex: tinta, per vernici, cerchi, neon e tetto.
+// says: come lo chiede il cliente. Le forme sono in cars.js, con lo stesso id.
+export const STYLES = {
+  colore: { name: 'Vernice', zone: 'fiancata', work: 140, pay: 340, options: [
+    { id: 'corallo', name: 'Corallo', hex: 0xff5a3c, price: 0, says: 'Corallo, come il ciondolo di mia nonna.' },
+    { id: 'azzurro', name: 'Azzurro golfo', hex: 0x1e90d6, price: 1500, says: 'Azzurra come il golfo, ma quello della cartolina.' },
+    { id: 'limone', name: 'Giallo limone', hex: 0xffd21f, price: 1500, says: 'Gialla limone: si deve vedere da Sorrento.' },
+    { id: 'basilico', name: 'Verde basilico', hex: 0x1f9d4d, price: 1500, says: 'Verde basilico. Il resto della pizza ce lo metto io.' },
+    { id: 'caffe', name: 'Nero caffè', hex: 0x2a2024, price: 2500, says: 'Nera come il caffè. Senza zucchero.' },
+  ] },
+  strisce: { name: 'Strisce', none: 'Nessuna', zone: 'fiancata', work: 60, pay: 220, options: [
+    { id: 'doppia', name: 'Doppie da corsa', price: 1000, says: 'Due strisce belle dritte: sembra che va più forte.' },
+    { id: 'fianco', name: 'Sul fianco', price: 1500, says: 'Una striscia sul fianco, che mi slancia.' },
+    { id: 'scacchi', name: 'A scacchi', price: 2000, says: 'Gli scacchi, come quelli che vincono.' },
+    { id: 'fiamme', name: 'Fiamme', price: 3000, says: 'Le fiamme! Deve pigliare fuoco da ferma.' },
+  ] },
+  alettone: { name: 'Alettone', none: 'Senza', zone: 'coda', work: 100, pay: 280, options: [
+    { id: 'labbro', name: 'Discreto', price: 800, says: 'Un alettone piccolo: mia moglie non se ne deve accorgere.' },
+    { id: 'classico', name: 'Classico', price: 1500, says: 'L’alettone normale, quello di una volta.' },
+    { id: 'alto', name: 'Da gara', price: 3000, says: 'L’alettone alto, da gara. Vado solo a fare la spesa.' },
+    { id: 'doppio', name: 'Esagerato', price: 6000, says: 'L’alettone più grosso che avete. Di più.' },
+  ] },
+  ruote: { name: 'Ruote', none: 'Di serie', zone: 'ruota', work: 80, pay: 250, options: [
+    { id: 'bianca', name: 'Fascia bianca', hex: 0xdfe4ea, band: 0xf7f3e8, price: 1200, says: 'La fascia bianca sulle gomme, come al cinema.' },
+    { id: 'rosse', name: 'Rosse', hex: 0xd62828, price: 1200, says: 'I cerchi rossi, portano bene.' },
+    { id: 'oro', name: 'Oro', hex: 0xe0a51c, band: 0x3a2f12, price: 2500, says: 'I cerchi d’oro. Finti, ma d’oro.' },
+    { id: 'fucsia', name: 'Fucsia', hex: 0xff3d9a, price: 1800, says: 'Cerchi fucsia. Sì, avete capito bene.' },
+  ] },
+  neon: { name: 'Neon sotto', none: 'Spento', zone: 'sotto', work: 80, pay: 250, options: [
+    { id: 'celeste', name: 'Celeste', hex: 0x3fc8ff, price: 2000, says: 'Il neon celeste sotto: deve sembrare che galleggia.' },
+    { id: 'viola', name: 'Viola', hex: 0xb04dff, price: 2000, says: 'Il neon viola, come la discoteca di Bacoli.' },
+    { id: 'verde', name: 'Verde', hex: 0x48ff6a, price: 2000, says: 'Neon verde: così mi fanno passare al semaforo.' },
+    { id: 'rosso', name: 'Rosso', hex: 0xff4a3c, price: 2500, says: 'Neon rosso. Romantico, ma veloce.' },
+  ] },
+  tetto: { name: 'Sul tetto', none: 'Niente', zone: 'tetto', work: 50, pay: 210, options: [
+    { id: 'nero', name: 'Tetto nero', hex: 0x17191e, price: 900, says: 'Il tetto nero, che fa elegante.' },
+    { id: 'portapacchi', name: 'Portapacchi', price: 700, says: 'Il portapacchi: andiamo da mia suocera, tre mesi.' },
+    { id: 'pizza', name: 'Pizza', price: 3000, says: 'Una pizza sul tetto. Margherita, mi raccomando.' },
+    { id: 'cornetto', name: 'Cornetto', price: 4000, says: 'Un cornetto sul tetto, grande. Ho certi vicini…' },
+  ] },
+};
+export const SECTIONS = Object.keys(STYLES);
+export const NO_STYLE = { colore: '', strisce: '', alettone: '', ruote: '', neon: '', tetto: '' };
+export const styleOf = (sec, id) => STYLES[sec].options.find((o) => o.id === id) || null;
+export const styleLabel = (sec, id) => `${STYLES[sec].name} · ${id ? styleOf(sec, id).name : STYLES[sec].none}`;
 
 // Come si riconoscono le tre qualità, nel menu dell'auto del cliente.
 export const QUALITY = [{ dura: '6 mesi', pregio: 'costa poco' }, { dura: '5 anni', pregio: 'affidabile' }, { dura: '1 stagione', pregio: 'va forte' }];
@@ -104,9 +156,9 @@ export const RACE_SHARE = 0.18;   // auto da corsa tra i clienti, quando c'è al
 // Fino a 60 dal lavoro e fino a 40 da facciate e oggetti. Alza gli incassi e porta più gente.
 export const REP_WORK_MAX = 60;
 export const REP = { giusto: 2, meglio: 1, peggio: -4, perso: -2, fila: -1 };
-// Lavori sull'edificio. Le facciate si comprano e poi si imbiancano a mano.
+// Lavori sull'edificio. Le facciate si comprano e poi si imbiancano a mano. needs: ampliamento che deve esserci già.
 export const JOBS = [
-  { id: 'officina', name: 'Imbianca l’officina', text: 'muro sul passaggio', price: 250, rep: 3, paint: true },
+  { id: 'officina', name: 'Imbianca garage e officina', text: 'facciata sul cortile', price: 250, rep: 3, paint: true, needs: 'officina' },
   { id: 'negozio', name: 'Imbianca il negozio', text: 'facciata sul cortile', price: 250, rep: 3, paint: true },
   { id: 'magazzino', name: 'Imbianca il magazzino', text: 'muro sulla zona di scarico', price: 200, rep: 2, paint: true },
   { id: 'asfalto', name: 'Asfalto nuovo', text: 'in tutto il cortile, subito', price: 1800, rep: 5 },
@@ -129,3 +181,25 @@ export const STAFF = {
   cassiere: { name: 'Cassiera', text: 'batte gli scontrini', wage: 50, level: 2 },
   magazziniere: { name: 'Magazziniere', text: 'sistema i pacchi e riempie gli scaffali', wage: 70, level: 2 },
 };
+
+// ---------- casa ----------
+// Si comprano in ordine, dalla pagina Locale del tablet. walk: quanto si cammina più svelti dopo averci dormito.
+export const HOMES = [
+  { name: 'Branda nel retrobottega', text: 'scomoda, ma è gratis', price: 0, walk: 0 },
+  { name: 'Catapecchia', text: 'una stanza, un letto vero e il computer', price: 1500, walk: 0.04 },
+  { name: 'Bilocale', text: 'con il posto per divano e televisore', price: 7000, walk: 0.08 },
+  { name: 'Appartamento grande', text: 'cucina, tavolo e libreria: pare una casa', price: 25000, walk: 0.12 },
+];
+// Arredi, dal computer di casa: solo colore. tier: casa che serve. at: posto fisso [x, z, angolo]. box: mezzo ingombro, se ci si sbatte.
+export const FURNITURE = [
+  { id: 'tappeto', name: 'Tappeto', price: 60, tier: 1, at: [-22.6, -16, 0] },
+  { id: 'quadro', name: 'Quadro del golfo', price: 90, tier: 1, at: [-23.2, -18.35, 0] },
+  { id: 'lampada', name: 'Lampada da terra', price: 70, tier: 1, at: [-24.4, -14, 0], box: [0.2, 0.2] },
+  { id: 'cuccia', name: 'Cuccia di Fanta', price: 120, tier: 1, at: [-24.2, -17.6, 0], box: [0.4, 0.4] },
+  { id: 'divano', name: 'Divano', price: 450, tier: 2, at: [-27, -18.2, 0], box: [1.1, 0.5] },
+  { id: 'tv', name: 'Televisore', price: 600, tier: 2, at: [-27, -13.2, Math.PI], box: [0.9, 0.3] },
+  { id: 'ficus', name: 'Ficus', price: 80, tier: 2, at: [-28.3, -15.8, 0], box: [0.3, 0.3] },
+  { id: 'cucina', name: 'Cucina', price: 1800, tier: 3, at: [-31.6, -18.4, 0], box: [1.5, 0.4] },
+  { id: 'tavolo', name: 'Tavolo e sedie', price: 700, tier: 3, at: [-31.6, -15.4, 0], box: [0.8, 0.6] },
+  { id: 'libreria', name: 'Libreria', price: 500, tier: 3, at: [-33.5, -14.2, Math.PI / 2], box: [0.25, 0.8] },
+];

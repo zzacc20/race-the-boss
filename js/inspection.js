@@ -4,9 +4,10 @@ import * as M from './models.js';
 import { LAYOUT, STALLS } from './world.js';
 import { sendTo, addPerson, addCar, carToStall, carAway } from './traffic.js';
 import { siren } from './audio.js';
-import { openParts } from './progress.js';
+import { openParts, has } from './progress.js';
 import { closeCounter } from './menu.js';
-import { S, G, DAY_LEN, PARTS, CUSTOM, custom, INSPECTION_AT, pick, clamp, splitKey, toast, fanta } from './state.js';
+import { say } from './social.js';
+import { S, G, DAY_LEN, PARTS, addInv, CUSTOM, custom, INSPECTION_AT, SPY_AT, RAID_AT, SEEN, suspect, pick, splitKey, toast, fanta } from './state.js';
 import { refreshMain, showPaper } from './race.js';
 import { startGame } from './minigame.js';
 import { sendCousinAway } from './cousin.js';
@@ -24,14 +25,15 @@ const desk = LAYOUT.counterStand;
 const COUNTER = { at: [{ ...desk }, { x: desk.x - 1.1, z: desk.z + 1.1 }], face: -Math.PI / 2 };
 const STOPS = {
   car: { label: 'l’auto da corsa', at: LAYOUT.checkCar, face: 0 },
-  parts: { label: 'i ricambi in magazzino', at: LAYOUT.checkParts, face: 0 },
+  // Il magazzino si sposta quando cresce.
+  parts: { label: 'i ricambi in magazzino', get at() { const { x, z } = LAYOUT.store; return [{ x, z }, { x: x + 1.5, z: z + 0.2 }]; }, face: 0 },
   cash: { label: 'la cassa', ...COUNTER },
   coffee: COUNTER,
 };
 
 // ---------- prove in vista ----------
 // Se l’auto ce l’ha il boss, in officina non c’è niente da vedere.
-const customParts = () => (S.boss.hostage ? [] : CUSTOM.filter((t) => S.main[t] > 0));
+const customParts = () => (S.boss.hostage || !has('garage') ? [] : CUSTOM.filter((t) => S.main[t] > 0));
 const looseParts = () => Object.keys(S.inv).filter((k) => S.inv[k] > 0 && CUSTOM.includes(k.split(':')[0]));
 
 function exposed() {
@@ -41,6 +43,39 @@ function exposed() {
   if (n) out.push(n === 1 ? '1 pezzo' : `${n} pezzi`);
   if (S.dirty > 0) out.push(`${S.dirty} € sporchi`);
   return out;
+}
+
+// Quello che noterebbe chiunque passi: auto truccata senza telo, o mazzette in cassa.
+const CASH_SEEN = 200;
+const inSight = (expert) => {
+  const out = [];
+  if (customParts().length && !S.covered) out.push('l’auto truccata senza telo');
+  if (S.dirty > (expert ? 0 : CASH_SEEN)) out.push(`${S.dirty} € sporchi in cassa`);
+  if (expert && looseParts().length) out.push('i pezzi del cugino in magazzino');
+  return out;
+};
+export const shownText = () => (has('garage') ? inSight(false).join(' e ') : '');
+// Qualcuno dà un'occhiata in giro: il sospetto sale al massimo una volta al giorno.
+export function glance(who, expert = false) {
+  const list = has('garage') && !S.today.seen ? inSight(expert) : [];
+  if (!list.length) return false;
+  S.today.seen = true;
+  suspect(SEEN, `${who} ha visto ${list[0]}`);
+  toast(`${who[0].toUpperCase()}${who.slice(1)} ha visto ${list.join(' e ')}: sospetto +${SEEN}%.`);
+  return true;
+}
+
+// ---------- carabiniere in borghese ----------
+// Con il sospetto oltre SPY_AT passa una volta al giorno: entra, guarda in giro, sbircia in garage e se ne va. Chi lo riconosce fa in tempo a nascondere.
+function sendSpy() {
+  S.today.spy = true;
+  const n = addPerson(M.makeSpy(), -44, LAYOUT.sidewalk, { speed: 2, spy: true });
+  const look = (line) => () => { n.pause = 3.5; say(n, line); };
+  sendTo(n, [
+    { ...LAYOUT.shopDoor }, { x: -3.2, z: -3.8, act: look('Bel negozio. Molto… normale.') }, { x: 2.6, z: 0, act: look('Sono un cliente. Un cliente qualunque.') },
+    { x: -8, z: 1.7, act: () => { n.pause = 3.5; if (!glance('un carabiniere in borghese', true)) { say(n, 'Niente di strano. Peccato.'); suspect(-3, 'il carabiniere in borghese non ha trovato niente'); } else say(n, 'Interessante. Molto interessante.', -1); } },
+  ], () => { sendTo(n, [{ x: -44, z: LAYOUT.sidewalk }], () => true); });
+  fanta('*miao?* (quei baffi sono finti)');
 }
 
 // ---------- stato, per gli altri moduli ----------
@@ -58,7 +93,7 @@ export function alertText() {
   const list = exposed();
   const todo = list.length ? ` In vista: ${list.join(', ')}.` : ' Niente in vista.';
   switch (I.stage) {
-    case 'warn': return `Carabinieri tra ${sec} s!${todo}`;
+    case 'warn': return `${I.raid ? 'Perquisizione' : 'Carabinieri'} tra ${sec} s!${todo}`;
     case 'walk': return I.stop === 'coffee' ? 'Il maresciallo viene a prendere il caffè.' : `Controllo: vanno a vedere ${STOPS[I.stop].label}.${todo}`;
     case 'look': return `Controllo: guardano ${STOPS[I.stop].label}…`;
     case 'coffee': return `Pausa caffè: ancora ${sec} s.${todo}`;
@@ -85,15 +120,15 @@ function makeOfficerNPC(i) {
 function begin() {
   S.inspectedDay = S.day;
   S.inspection = {
-    stage: 'warn', t: WARN, stop: null, stops: ['car', 'parts', 'cash'],
-    officers: [], car: addCar(M.makeNpcCar(0x1b2747, { police: true })), coffee: false, notes: [], mistakes: 0, question: null,
-    questions: ['cars', pick(S.today.lastPart ? ['sales', 'part'] : ['sales'])],
+    raid: S.suspicion >= RAID_AT, stage: 'warn', t: WARN, stop: null, stops: has('garage') ? ['car', 'parts', 'cash'] : ['parts', 'cash'],
+    officers: [], car: addCar(M.makeNpcCar(0x1b2747, { police: true, who: { shirt: 0x1b2747, hat: 0x1b2747 } })), coffee: false, notes: [], mistakes: 0, question: null,
+    questions: has('officina') ? ['cars', pick(S.today.lastPart ? ['sales', 'part'] : ['sales'])] : ['sales'],
   };
   carToStall(S.inspection.car, STALLS.find((s) => s.kind === 'vip'));
   sendCousinAway('');
   siren();
   fanta('*miao!!* Carabinieri!');
-  toast('Nascondete tutto. Auto: telo. Pezzi: botola. Soldi sporchi: cassaforte.');
+  toast(S.inspection.raid ? 'Stavolta è una perquisizione: cercheranno anche in botola e cassaforte.' : 'Nascondete tutto. Auto: telo. Pezzi: botola. Soldi sporchi: cassaforte.');
 }
 
 function note(ok, text) {
@@ -115,6 +150,8 @@ const CHECKS = {
     note(false, `Auto da corsa: in bella vista. Sequestrato: ${name}.`);
   },
   parts() {
+    // In una perquisizione ogni pezzo nella botola ha una probabilità su due di essere trovato.
+    if (S.inspection.raid) for (const k of Object.keys(S.hatch)) while (S.hatch[k] > 0 && Math.random() < 0.5) { S.hatch[k]--; addInv(k); }
     const keys = looseParts();
     if (!keys.length) return note(true, 'Ricambi: tutti con lo scontrino. Perfino le viti.');
     const names = keys.map((k) => custom(...splitKey(k)).label);
@@ -123,6 +160,8 @@ const CHECKS = {
     note(false, `Ricambi senza fattura, tutti sequestrati: ${names.join(', ')}.`);
   },
   cash() {
+    // ...e dalla cassaforte salta fuori la metà.
+    if (S.inspection.raid) { const half = Math.ceil(S.safe / 2); S.safe -= half; S.dirty += half; }
     if (S.dirty <= 0) return note(true, 'Cassa: torna al centesimo. Sospetto, ma non è reato.');
     const sum = S.dirty;
     S.dirty = 0;
@@ -177,7 +216,7 @@ function finish() {
   const paid = Math.min(S.money, I.mistakes * FINE);
   S.money -= paid;
   const before = S.suspicion;
-  S.suspicion = clamp(before - RELIEF + PER_MISTAKE * I.mistakes, 0, 100);
+  suspect(PER_MISTAKE * I.mistakes - RELIEF, I.mistakes ? `controllo con ${I.mistakes} ${I.mistakes === 1 ? 'problema' : 'problemi'}` : 'controllo superato');
   const change = Math.round(S.suspicion - before);
   closeCounter();
   for (const p of G.players) if (p.game && !p.game.work && !p.game.mount) p.game = null;
@@ -195,6 +234,7 @@ function finish() {
 export function updateInspection(dt) {
   const I = S.inspection;
   if (!I) {
+    if (S.open && S.suspicion >= SPY_AT && S.suspicion < INSPECTION_AT && !S.today.spy && !S.visit && !S.fire && S.t > 120 && S.t < DAY_LEN - 150) sendSpy();
     if (S.open && S.suspicion >= INSPECTION_AT && S.inspectedDay !== S.day && !S.visit && !S.fire && S.t > 20 && S.t < DAY_LEN - 90) begin();
     return;
   }
@@ -205,6 +245,7 @@ export function updateInspection(dt) {
       // Scendono quando l'auto è parcheggiata. Se resta bloccata nel traffico, dopo un po' scendono lo stesso.
       if (I.t <= 0 && (I.car.idle || I.t < -30)) {
         I.officers = [makeOfficerNPC(0), makeOfficerNPC(1)];
+        M.seat(I.car.obj, false);
         toast('I carabinieri sono scesi dall’auto. Al banco potete offrire un caffè.');
         next();
       }
@@ -247,7 +288,7 @@ export function offerCoffee(p) {
       I.stops.unshift(I.stop);
       goTo(I, 'coffee');
     } else {
-      S.suspicion = clamp(S.suspicion + 2, 0, 100);
+      suspect(2, 'caffè bruciato al maresciallo');
       toast('Il caffè era bruciato. Sospetto +2%.');
     }
   });

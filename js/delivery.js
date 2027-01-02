@@ -43,10 +43,28 @@ export function liftBox(b) {
   b.held = true;
   boxSound();
 }
-// Il contenuto va in magazzino e il pacco sparisce.
+// Un pacco vuoto lascia il cartone: buttato nel cassone vale qualcosa.
+export const CARTON = 10;
+let lastCarton = 0;
+export function dropCarton(x, z) {
+  const c = { x, z, obj: M.makeCarton(), spot: { id: `carton:${++lastCarton}`, x, z, r: 1.3 } };
+  c.obj.position.set(x, 0, z);
+  c.obj.rotation.y = (x * 5 + z) % 6.28;
+  G.garage.add(c.obj);
+  SPOTS.push(c.spot);
+  S.cartons.push(c);
+}
+export function liftCarton(c) {
+  S.cartons = S.cartons.filter((x) => x !== c);
+  SPOTS.splice(SPOTS.indexOf(c.spot), 1);
+  boxSound();
+}
+// Il contenuto va in magazzino e resta il cartone.
 export function storeBox(b, quiet = false) {
   for (const k of Object.keys(b.items)) addInv(k, b.items[k]);
+  const o = b.obj.getWorldPosition(b.obj.position.clone());
   dropBox(b);
+  dropCarton(o.x, o.z);
   boxSound();
   if (!quiet) toast(`In magazzino: ${boxText(b)}.`);
 }
@@ -96,7 +114,7 @@ export function updateDelivery(dt) {
     const npc = addCar(M.makeVan(), { half: 2.8 });
     S.van = { npc, t: UNLOAD };
     // Entra nella zona di scarico, gira e si ferma con il muso già verso l'uscita.
-    driveTo(npc, [{ x: -15, z: LANE.top }, { x: -15, z: LANE.topEast - 0.4 }, { x: -6, z: LANE.topEast - 0.4, h: -Math.PI / 2 }]);
+    driveTo(npc, [{ x: -7.5, z: LANE.top }, { x: -7.5, z: LANE.topEast - 0.6 }, { x: 1, z: LANE.topEast - 0.6, h: -Math.PI / 2 }]);
     return;
   }
   if (!V.npc.idle) return;
@@ -105,5 +123,5 @@ export function updateDelivery(dt) {
   const before = S.boxes.length, n = deliver();
   toast(`Consegna arrivata: ${n} ${n === 1 ? 'pezzo' : 'pezzi'}, ${Math.max(1, S.boxes.length - before) === 1 ? 'un pacco' : `${S.boxes.length - before} pacchi`} da portare in magazzino.`);
   boxSound();
-  driveTo(V.npc, [{ x: 30, z: LANE.topEast, act: () => { S.van = null; } }, { x: 130, z: LANE.topEast }], () => true);
+  driveTo(V.npc, [{ x: 34, z: LANE.topEast, act: () => { S.van = null; } }, { x: 130, z: LANE.topEast }], () => true);
 }

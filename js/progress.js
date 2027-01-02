@@ -1,8 +1,9 @@
 // Progressione: punti e livelli, gare vinte, ampliamenti dell'edificio.
 import { S, G, BLACK_ITEMS, raceWins, toast, fanta } from './state.js';
 import { PARTS, PART_TYPES, TIER, SHOP_ITEMS, SHOP_TYPES, LEVELS, UPGRADES } from './catalog.js';
-import { buildUpgrade } from './world.js';
+import { buildUpgrade, freeLots } from './world.js';
 import { navChanged } from './nav.js';
+import { refreshBoss } from './boss.js';
 
 const NEWS = 10;   // secondi: le novità sono lunghe da leggere
 
@@ -67,6 +68,16 @@ export function build(id) {
   S.built.push(id);
   for (const sh of buildUpgrade(G.garage, id)) S.shelves.push({ ...sh, items: [], fallen: false });
   navChanged();
+  paintLots();
+}
+
+// Cartelli dei lotti ancora liberi: cosa ci si costruisce, quanto costa, cosa manca.
+export function paintLots() {
+  for (const { id, paint } of freeLots()) {
+    const u = UPGRADES.find((x) => x.id === id), why = u && missing(u);
+    if (!u) paint({ title: 'Carrozzeria', price: '', text: 'per ora è un prato', ready: false });
+    else paint({ title: u.name, price: `${u.price} €`, text: why ? `Serve: ${why}` : S.money < u.price ? `Mancano ${u.price - S.money} €` : 'Avvicinati per costruire', ready: !why && S.money >= u.price });
+  }
 }
 
 export function buyUpgrade(u) {
@@ -74,6 +85,7 @@ export function buyUpgrade(u) {
   if (S.money < u.price) return toast(`Ti servono ${u.price} € puliti`);
   S.money -= u.price;
   build(u.id);
+  refreshBoss();
   toast(`Lavori finiti: ${u.name}, ${u.text}.`);
   fanta('*miao* (bello grande!)');
 }

@@ -8,12 +8,12 @@ import { clearSave } from './save.js';
 import { closeCounter } from './menu.js';
 import { sendTo, addPerson, addCar, carToStall, carAway } from './traffic.js';
 import { boxCount, dropBox } from './delivery.js';
-import { level } from './progress.js';
+import { level, has } from './progress.js';
 import { makeTips, learnTip, names, whenText } from './market.js';
 import { buySound } from './audio.js';
 
 const VISIT_EVERY = 14;                       // giorni tra una visita e l'altra
-const FEE = { start: 1500, level: 400, built: 500, visit: 500, max: 15000 };   // il boss vede quanto siete cresciuti
+const FEE = { days: 2, min: 2000, max: 30000 };   // il boss vuole due giornate del vostro guadagno medio
 const VISIT_WAIT = 120;                       // secondi che il boss aspetta al banco
 const LAST_STEP = 15, STEP_BACK = 5;
 const LEG_DAYS = 3;                           // giorni di stampelle
@@ -22,8 +22,10 @@ export const WINDOW_COST = 150;
 const LOST_DELIVERY = 150;                    // se non ci sono ricambi da far sparire
 
 // ---------- pizzo ----------
-const fee = () => Math.min(FEE.max, FEE.start + FEE.level * (level() - 1) + FEE.built * S.built.length + FEE.visit * S.boss.visits);
-export const FEE_PER_WORK = FEE.built;
+const fee = () => {
+  const mean = S.gains.length ? S.gains.reduce((a, b) => a + b, 0) / S.gains.length : 0;
+  return Math.round(Math.min(FEE.max, Math.max(FEE.min, FEE.days * mean)) / 50) * 50;
+};
 const visitDay = (d) => d > 1 && (d - 1) % VISIT_EVERY === 0;
 const visitPending = () => visitDay(S.day) && S.boss.visitedDay !== S.day;
 function daysToVisit() {
@@ -58,10 +60,11 @@ function beginVisit() {
   S.boss.visitedDay = S.day;
   S.boss.visits++;
   const spot = STALLS.find((s) => s.kind === 'vip'), at = LAYOUT.counterStand;
-  const car = addCar(M.makeNpcCar(0x2b1a30));
+  const car = addCar(M.makeNpcCar(0x2b1a30, { look: 'boss', who: { shirt: 0x24242a, hair: 0x0e0e0e } }));
   const V = { stage: 'drive', t: VISIT_WAIT, amount, car, npcs: [], tips: makeTips() };
   S.visit = V;
   carToStall(car, spot, () => {
+    M.seat(car.obj, false);
     V.npcs = [[M.makeBoss(), 0, at], [M.makeGoon(), 1.4, { x: at.x - 1.2, z: at.z + 1 }]].map(([obj, dx, to]) => {
       const n = addPerson(obj, spot.x - 1 + dx, spot.z - 1.5, { speed: 2 });
       sendTo(n, [to], () => { obj.rotation.y = -Math.PI / 2; });
@@ -169,6 +172,7 @@ export function feedFish() {
   S.trouble.fish = false;
   S.trouble.stink = STINK;
   S.hunger = 0;
+  S.told = false;
   refreshBoss();
   fanta('*miao!* (il pesce era buonissimo)');
   toast(`Fanta ha mangiato il pesce. La puzza resta per altri ${STINK / 60} minuti.`);
@@ -186,7 +190,7 @@ export function fixWindow() {
 // Allinea gli oggetti 3D allo stato: a ogni nuovo giorno, al caricamento e dopo ogni riparazione.
 export function refreshBoss() {
   const T = S.trouble;
-  G.mainCar.visible = !S.boss.hostage || !!S.race;
+  G.mainCar.visible = has('garage') && (!S.boss.hostage || !!S.race);
   setFlat(G.mainCar, T.flat);
   G.fish.visible = T.fish;
   G.window.userData.setBroken(T.window);
@@ -212,8 +216,8 @@ export function refreshBoss() {
 
 function setFlat(car, flat) {
   for (const w of car.userData.wheels) {
-    w.scale.y = flat ? 0.68 : 1;
-    w.position.y = flat ? 0.31 : 0.45;
+    w.scale.y = flat ? 0.72 : 1;
+    w.position.y = M.WHEEL.y * w.scale.y;
   }
 }
 
@@ -240,6 +244,7 @@ function takeBestPart() {
 }
 const better = (a, b) => (!a || b.value > a.value ? b : a);
 
+const NO_CAR = ['Cercavano la vostra auto. Non ne avete nemmeno una: se ne sono andati delusi.'];
 // Ogni passo applica il suo effetto e restituisce le righe da mostrare.
 const STEPS = [
   () => [`«Buongiorno. Volevo sapere come stanno ${pick(['zia Carmela e il piccolo Ciro', 'nonna Titina e Gennaro', 'zio Pasquale e Assuntina'])}.»`,
@@ -247,6 +252,7 @@ const STEPS = [
   () => { S.trouble.fish = true; return ['Sul banco c’è un pesce. La puzza fa scappare chi entra.', 'Dal banco potete darlo a Fanta.']; },
   () => { S.trouble.watchDay = S.day; return ['Due «clienti» fissano chi entra, tutto il giorno. Non comprano niente.', 'Oggi arriverà meno gente.']; },
   () => {
+    if (!has('garage')) return NO_CAR;
     S.trouble.flat = true;
     return ['Gomme a terra all’auto da corsa, tutte e quattro.', 'Gonfiatele dal ponte, o stanotte non si corre.'];
   },
@@ -269,21 +275,21 @@ const STEPS = [
   () => {
     const p = breakLeg(null);
     S.boss.firstLeg = p.index;
-    return [`${p.name}: gamba rotta. «È caduto dalle scale.» L’officina non ha scale.`, `Stampelle per ${LEG_DAYS} giorni: cammina piano e non può correre.`];
+    return [`${p.name}: gamba rotta. «È caduto dalle scale.» Qui dentro non ci sono scale.`, `Stampelle per ${LEG_DAYS} giorni: cammina piano e non può correre.`];
   },
   () => { const m = S.money; S.money = 0; return [`Cassa svuotata: ${m} € puliti in meno.`, 'I soldi in cassaforte erano sporchi: non li hanno voluti.']; },
-  () => { const name = takeBestPart(); return [name ? `Hanno portato via il pezzo migliore dell’auto: ${name}.` : 'Cercavano il pezzo migliore dell’auto. Non ce n’era nemmeno uno.']; },
+  () => { if (!has('garage')) return NO_CAR; const name = takeBestPart(); return [name ? `Hanno portato via il pezzo migliore dell’auto: ${name}.` : 'Cercavano il pezzo migliore dell’auto. Non ce n’era nemmeno uno.']; },
   () => { const p = breakLeg(S.boss.firstLeg); return [`${p.name}: gamba rotta. Le stesse scale che non ci sono.`, `Stampelle per ${LEG_DAYS} giorni: cammina piano e non può correre.`]; },
-  () => { S.trouble.fireDay = S.day; return ['L’officina va a fuoco!', 'Prendete gli estintori: avvicinatevi alle fiamme e tenete premuto il tasto per interagire.']; },
-  () => { S.boss.hostage = true; S.covered = false; return ['L’auto è in ostaggio.', 'Stanotte si corre per il boss: se arrivate primi la riavete.', 'Domani, senza pagare, confiscano l’officina.']; },
-  () => ['L’officina è confiscata. I lucchetti sono nuovi, la scritta «Affittasi» pure.', `Avete resistito ${S.day} giorni e riparato ${S.cars} auto.`],
+  () => { S.trouble.fireDay = S.day; return ['Il locale va a fuoco!', 'Prendete gli estintori: avvicinatevi alle fiamme e tenete premuto il tasto per interagire.']; },
+  () => { if (!has('garage')) return [...NO_CAR, 'Domani, senza pagare, confiscano il negozio.']; S.boss.hostage = true; S.covered = false; return ['L’auto è in ostaggio.', 'Stanotte si corre per il boss: se arrivate primi la riavete.', 'Domani, senza pagare, confiscano il locale.']; },
+  () => ['Il locale è confiscato. I lucchetti sono nuovi, la scritta «Affittasi» pure.', `Avete resistito ${S.day} giorni e raggiunto il livello ${level()}.`],
 ];
 const PHASES = ['Avvertimento', 'Danni', 'Si fa sul serio', 'Ultima chiamata'];
 const REMARKS = [
   'riattacca lui. Sempre lui.', 'era anche fresco. Uno spreco.', 'uno dei due ha chiesto il bagno. Due volte.', 'anche quella di scorta, per sicurezza.',
   'un pallone, dicono. Di tre chili.', 'il portachiavi Napoli è l’unico rimasto in piedi.', 'il contatore è stato «spostato». Nel golfo.', 'il corriere ha firmato con una X.',
   'referto: «scale». Al plurale.', 'hanno lasciato lo scontrino.', 'hanno anche richiuso il cofano. Gente educata.', 'il medico ha chiesto se vi fanno lo sconto.',
-  'Fanta è al sicuro, e si lamenta del fumo.', 'il boss ha spostato il sedile. Non si rimette più a posto.', 'Fanta ha già trovato un’altra officina.',
+  'Fanta è al sicuro, e si lamenta del fumo.', 'il boss ha spostato il sedile. Non si rimette più a posto.', 'Fanta ha già trovato un altro negozio.',
 ];
 
 // Chiamata all'inizio di ogni nuovo giorno. Restituisce true se la partita è persa.

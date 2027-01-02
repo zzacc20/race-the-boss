@@ -1,7 +1,7 @@
 // Figurine dei prodotti nel tablet: il modello 3D vero, fotografato una volta sola e messo in una regola CSS.
 import * as THREE from 'three';
 import * as M from './models.js';
-import { PARTS, SHOP_ITEMS, DECOR, STAFF, TIER_COLOR, CUSTOM } from './state.js';
+import { PARTS, SHOP_ITEMS, DECOR, STAFF, CUSTOM } from './state.js';
 
 const SIZE = 128;
 let gl = null, scene = null, cam = null, sheet = null;
@@ -21,7 +21,7 @@ function setup() {
 }
 function model(id) {
   if (PARTS[id] || CUSTOM.includes(id)) return M.makePart(id, 2);
-  if (SHOP_ITEMS[id]) return M.makeProduct(SHOP_ITEMS[id], TIER_COLOR[1]);
+  if (SHOP_ITEMS[id]) return M.makeItem(id, 2);
   if (DECOR.some((d) => d.id === id)) return M.makeDecor(id);
   if (STAFF[id]) return M.makeStaff(id);
   if (id === 'pappa') return M.makeBowl();
@@ -46,6 +46,6 @@ export function thumb(id) {
   gl.render(scene, cam);
   sheet.append(`.${cls}{background-image:url(${gl.domElement.toDataURL('image/png')})}\n`);
   scene.remove(obj);
-  obj.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+  if (!SHOP_ITEMS[id]) obj.traverse((o) => { if (o.geometry) o.geometry.dispose(); });   // i prodotti si riusano sugli scaffali
   return cls;
 }

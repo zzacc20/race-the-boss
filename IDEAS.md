@@ -5,9 +5,9 @@ Si aggiorna a ogni nuova idea o decisione. Le regole di gioco in vigore sono in 
 
 Ultimo aggiornamento: 2 gennaio 2027.
 
-**Stato:** ✅ online · 🔧 costruita, in prova, non ancora online · 🚧 in lavorazione · ⬜ da fare
+**Stato:** ✅ online, da provare giocando · 🚧 in lavorazione · ⬜ da fare
 
-> Il gioco online ha ancora la pianta precedente. Il codice segnato 🔧 e 🚧 per ora sta solo sul PC di sviluppo.
+> Dal 2 gennaio 2027 il gioco online è quello nuovo: pianta simmetrica, tappe, città, orari, turni e grafica cyberpunk. 🚧 e ⬜ non ci sono ancora.
 
 ## Decisioni prese
 
@@ -17,10 +17,10 @@ Ultimo aggiornamento: 2 gennaio 2027.
 - **Pubblicazione:** solo con il via libera dell'autore del gioco.
 - **Salvataggi:** con la pianta nuova quelli vecchi non valgono più, si riparte dal giorno 1. Approvato.
 - **Licenza:** tutti i diritti riservati (`LICENSE`). Nessuno può usare, copiare, modificare o distribuire il progetto, a scopo di lucro o no, senza permesso scritto. ✅
-- **Chi guida:** di sera si guida a turno, non chi vuole. 🔧
-- **Gare:** una sola a notte. 🔧
-- **Pausa pranzo:** le auto si possono riparare durante la pausa, ma vanno via solo dopo la riapertura. 🔧
-- **Auto di notte:** quelle rimaste sui ponti restano in officina anche la notte, con la stessa regola. 🔧
+- **Chi guida:** di sera si guida a turno, non chi vuole. ✅
+- **Gare:** una sola a notte. ✅
+- **Pausa pranzo:** le auto si possono riparare durante la pausa, ma vanno via solo dopo la riapertura. ✅
+- **Auto di notte:** quelle rimaste sui ponti restano in officina anche la notte, con la stessa regola. ✅
 - **Stile:** cyberpunk per tutto il gioco, con la stessa estetica e lo stesso livello grafico ovunque. Sostituisce il cartone animato. Immagini d'esempio approvate; da costruire. ⬜
 - **Auto cyberpunk:** approvati i modelli dell'auto dei giocatori, di quella scassata e del taxi. La limousine del boss no: serve un'altra proposta. ⬜
 - **Vesuvio:** resta sullo sfondo della città, con il bagliore magenta. ⬜
@@ -32,7 +32,7 @@ Ultimo aggiornamento: 2 gennaio 2027.
 
 - **Direzione:** quella delle immagini cyberpunk approvate: scene scure, neon, spigoli accesi, Vesuvio magenta. La versione B, più realistica, è scartata.
 - **Dalla B restano:** cielo vivo con nuvole, stelle, uccelli e aerei in lontananza; strade opache, bagnate solo nelle pozzanghere; finestre accese e insegne sui palazzi; alberi olografici; città con la stessa resa del cortile.
-- **A che punto è:** 🔧 è la grafica normale del gioco, in locale: cortile, negozio, officina, città, HUD e menu. Con `?versione=cartone` si torna a quella semplice, utile sui computer lenti.
+- **A che punto è:** ✅ è la grafica normale del gioco, online: cortile, negozio, officina, città, HUD e menu. Con `?versione=cartone` si torna a quella semplice, utile sui computer lenti.
 - **Da fare:** modelli nuovi, facciate e interni più dettagliati, auto del boss, animazioni e suoni.
 
 - **Vendita su Steam:** il gioco sarà commerciale. Solo contenuti nostri o con licenza commerciale chiara e documentata; niente licenze non commerciali, marchi, auto o personaggi riconoscibili. Ogni file esterno va nel registro degli asset, con fonte, autore e licenza. I contenuti creati con l'IA si dichiarano a Steam.
@@ -61,68 +61,68 @@ Ultimo aggiornamento: 2 gennaio 2027.
 
 ### Ordine dei lavori
 
-1. 🔧 Blocco 1: pianta, tappe, soldi, scaffali, pacchi, tetto e vetrina.
-2. 🔧 Blocco 2: sospetto nuovo e furti nel parcheggio.
-3. 🔧 Blocco 3: auto libera la sera, tachimetro, marce e strade nuove.
-4. 🔧 Idee da 31 a 45.
+1. ✅ Blocco 1: pianta, tappe, soldi, scaffali, pacchi, tetto e vetrina.
+2. ✅ Blocco 2: sospetto nuovo e furti nel parcheggio.
+3. ✅ Blocco 3: auto libera la sera, tachimetro, marce e strade nuove.
+4. ✅ Idee da 31 a 45.
 5. 🚧 Immagini d'esempio in stile cyberpunk di tutto quello che va rifatto, prima dei modelli 3D: auto del boss, negozio, garage e officina, esterno, città, persone e Fanta, oggetti. Tutte pronte, aspettano l'ok. Quelle fatte con il motore del gioco mostrano il livello grafico raggiungibile davvero.
 6. 🚧 Idee rimaste del primo elenco: 25 (estetica delle auto) e 30 (animazioni e auto più belle). La grafica aspetta l'ok sulle immagini.
 
 ## Primo elenco (1-30)
 
-1. 🔧 Tablet con una sola modalità, chiara o scura, oppure una spunta per scegliere.
-2. 🔧 Scaffali anche in officina per i ricambi; in negozio solo gli oggetti da vendere.
-3. 🔧 Capire facilmente quando dare la pappa a Fanta: miagola, disturba e segue il giocatore finché questo va alla ciotola e la trova vuota.
-4. 🔧 Scaffali utilizzabili con i pacchi in mano, con un'interazione più semplice.
-5. 🔧 Torre con l'ora del giorno nell'angolo del parcheggio, per rendere chiaro il ciclo giorno e notte.
-6. 🔧 I pezzi rubati si montano subito sull'auto personale, senza vincere prima una gara: l'auto si completa prima della prima gara.
-7. 🔧 Finestre del negozio trasparenti.
-8. 🔧 Oggetti sugli scaffali visibili come veri modelli 3D.
-9. 🔧 Tetto sull'edificio.
-10. 🔧 Molto più semplice capire dove potenziare l'edificio e che cosa si può fare.
-11. 🔧 Magazzino posteriore che cresce con la storia.
-12. 🔧 All'inizio c'è solo il negozio di oggetti da rivendere.
-13. 🔧 In un secondo momento, un piccolo garage con la sola auto personale, sempre coperta dal telo.
-14. 🔧 Auto personale utilizzabile la sera, anche per girare liberamente.
-15. 🔧 L'officina arriva più avanti, come ampliamento del negozio.
-16. 🔧 Entrate e flussi di soldi rivisti di conseguenza.
-17. 🔧 Sistema del sospetto ripensato.
-18. 🔧 Il messaggio che indica quale pezzo montare resta visibile più a lungo.
-19. 🔧 Si parla con il cliente e si va direttamente al pezzo da montare, senza passare prima dietro l'auto.
-20. 🔧 Tachimetro digitale e marce, in giro libero e in gara.
-21. 🔧 Strade più realistiche, con marciapiedi e senza frecce per terra.
-22. 🔧 Niente piante in officina; in negozio piante più d'arredo.
-23. 🔧 Alberi più grandi nel parcheggio, che cambiano con un ciclo delle stagioni.
-24. 🔧 Gomme invernali richieste in autunno e inverno, estive in primavera ed estate.
+1. ✅ Tablet con una sola modalità, chiara o scura, oppure una spunta per scegliere.
+2. ✅ Scaffali anche in officina per i ricambi; in negozio solo gli oggetti da vendere.
+3. ✅ Capire facilmente quando dare la pappa a Fanta: miagola, disturba e segue il giocatore finché questo va alla ciotola e la trova vuota.
+4. ✅ Scaffali utilizzabili con i pacchi in mano, con un'interazione più semplice.
+5. ✅ Torre con l'ora del giorno nell'angolo del parcheggio, per rendere chiaro il ciclo giorno e notte.
+6. ✅ I pezzi rubati si montano subito sull'auto personale, senza vincere prima una gara: l'auto si completa prima della prima gara.
+7. ✅ Finestre del negozio trasparenti.
+8. ✅ Oggetti sugli scaffali visibili come veri modelli 3D.
+9. ✅ Tetto sull'edificio.
+10. ✅ Molto più semplice capire dove potenziare l'edificio e che cosa si può fare.
+11. ✅ Magazzino posteriore che cresce con la storia.
+12. ✅ All'inizio c'è solo il negozio di oggetti da rivendere.
+13. ✅ In un secondo momento, un piccolo garage con la sola auto personale, sempre coperta dal telo.
+14. ✅ Auto personale utilizzabile la sera, anche per girare liberamente.
+15. ✅ L'officina arriva più avanti, come ampliamento del negozio.
+16. ✅ Entrate e flussi di soldi rivisti di conseguenza.
+17. ✅ Sistema del sospetto ripensato.
+18. ✅ Il messaggio che indica quale pezzo montare resta visibile più a lungo.
+19. ✅ Si parla con il cliente e si va direttamente al pezzo da montare, senza passare prima dietro l'auto.
+20. ✅ Tachimetro digitale e marce, in giro libero e in gara.
+21. ✅ Strade più realistiche, con marciapiedi e senza frecce per terra.
+22. ✅ Niente piante in officina; in negozio piante più d'arredo.
+23. ✅ Alberi più grandi nel parcheggio, che cambiano con un ciclo delle stagioni.
+24. ✅ Gomme invernali richieste in autunno e inverno, estive in primavera ed estate.
 25. 🚧 Estetica modificabile sull'auto personale e su quelle dei clienti, su richiesta: 4 o 5 modifiche per sezione, come strisce, colore e spoiler.
-26. 🔧 Tutti gli scaffali devono funzionare, non solo i primi due.
-27. 🔧 Complesso allineato e simmetrico, senza seguire il primo disegno.
-28. 🔧 Il pacco si apre in mano e il pezzo si usa subito sull'auto; resta possibile riporlo chiuso sullo scaffale.
-29. 🔧 I cartoni vuoti restano nel gioco e, buttandoli, danno 10 dollari.
+26. ✅ Tutti gli scaffali devono funzionare, non solo i primi due.
+27. ✅ Complesso allineato e simmetrico, senza seguire il primo disegno.
+28. ✅ Il pacco si apre in mano e il pezzo si usa subito sull'auto; resta possibile riporlo chiuso sullo scaffale.
+29. ✅ I cartoni vuoti restano nel gioco e, buttandoli, danno 10 dollari.
 30. 🚧 Animazioni molto più fluide e auto molto più belle. Movimenti e prime forme nuove sono pronti in locale, ma in stile cartone: da adattare al cyberpunk.
 
 ## Secondo elenco (31-45)
 
-31. 🔧 Durante il cambio dei pezzi si vede l'attrezzo usato, per esempio la pistola quando si cambiano le gomme. Solo grafica.
-32. 🔧 In alto a sinistra una sezione notifiche con i numeri: auto in coda con l'icona del pezzo che serve, richieste del gatto, ordini da ritirare, persone in attesa alla cassa.
-33. 🔧 La giornata inizia alle 8:30, quando il giocatore si sveglia: si prepara finché non apre il negozio.
-34. 🔧 Il negozio resta aperto fino alle 12:30, poi il gioco costringe a chiudere dopo aver fatto uscire i clienti.
-35. 🔧 Pausa di due ore per sistemare il negozio; se resta sporco, nel pomeriggio arrivano meno clienti.
-36. 🔧 Il negozio riapre alle 14:30 e chiude definitivamente alle 19:30.
-37. 🔧 Di notte il giocatore non è obbligato a correre.
-38. 🔧 Dopo la chiusura il cugino può chiamare e proporre due o tre gare clandestine, con percorsi diversi.
-39. 🔧 Le gare danno soldi sporchi in proporzione alla difficoltà e al rischio di essere presi.
-40. 🔧 Più alti sono i profitti, più alta è la percentuale di rischio.
-41. 🔧 Chi non corre può andare a dormire e saltare la notte.
-42. 🔧 Si comprano case vicino all'officina per dormire la notte.
-43. 🔧 Le abitazioni migliorano: da una catapecchia, o un letto in officina, fino a un appartamento grande.
-44. 🔧 Chi non corre e non dorme può migliorare officina e negozio: estetica, scaffalature, verniciature e altro.
-45. 🔧 In casa un PC per comprare arredi: pochi, solo per dare colore all'appartamento.
+31. ✅ Durante il cambio dei pezzi si vede l'attrezzo usato, per esempio la pistola quando si cambiano le gomme. Solo grafica.
+32. ✅ In alto a sinistra una sezione notifiche con i numeri: auto in coda con l'icona del pezzo che serve, richieste del gatto, ordini da ritirare, persone in attesa alla cassa.
+33. ✅ La giornata inizia alle 8:30, quando il giocatore si sveglia: si prepara finché non apre il negozio.
+34. ✅ Il negozio resta aperto fino alle 12:30, poi il gioco costringe a chiudere dopo aver fatto uscire i clienti.
+35. ✅ Pausa di due ore per sistemare il negozio; se resta sporco, nel pomeriggio arrivano meno clienti.
+36. ✅ Il negozio riapre alle 14:30 e chiude definitivamente alle 19:30.
+37. ✅ Di notte il giocatore non è obbligato a correre.
+38. ✅ Dopo la chiusura il cugino può chiamare e proporre due o tre gare clandestine, con percorsi diversi.
+39. ✅ Le gare danno soldi sporchi in proporzione alla difficoltà e al rischio di essere presi.
+40. ✅ Più alti sono i profitti, più alta è la percentuale di rischio.
+41. ✅ Chi non corre può andare a dormire e saltare la notte.
+42. ✅ Si comprano case vicino all'officina per dormire la notte.
+43. ✅ Le abitazioni migliorano: da una catapecchia, o un letto in officina, fino a un appartamento grande.
+44. ✅ Chi non corre e non dorme può migliorare officina e negozio: estetica, scaffalature, verniciature e altro.
+45. ✅ In casa un PC per comprare arredi: pochi, solo per dare colore all'appartamento.
 
 ## Terzo elenco (dal 46)
 
-46. 🔧 Dopo aver spiegato che cosa serve all'auto, il cliente esce dall'officina e va in giro; torna a prenderla quando è riparata, e solo se l'officina è aperta. Così non resta dentro durante la pausa pranzo. Vale anche per le auto che restano in officina la notte: il cliente torna il giorno dopo, dopo l'apertura.
-47. 🔧 Alla guida, in giro libero e in gara, non si vedono i messaggi in basso a sinistra. Chi è a piedi li vede ancora.
+46. ✅ Dopo aver spiegato che cosa serve all'auto, il cliente esce dall'officina e va in giro; torna a prenderla quando è riparata, e solo se l'officina è aperta. Così non resta dentro durante la pausa pranzo. Vale anche per le auto che restano in officina la notte: il cliente torna il giorno dopo, dopo l'apertura.
+47. ✅ Alla guida, in giro libero e in gara, non si vedono i messaggi in basso a sinistra. Chi è a piedi li vede ancora.
 48. ⬜ Guida simile a iRacing Arcade: immediata, ma con peso, aderenza e frenate che si sentono, così ogni pezzo montato conta davvero per le prestazioni. Oggi i pezzi cambiano già velocità, scatto, freni e sterzo, ma con una fisica molto semplice.
 
 ## Scelte fatte durante i lavori, da confermare

@@ -6,6 +6,9 @@
 Thumbs.db
 desktop.ini
 
+# Modelli esterni in attesa del controllo della licenza: non si pubblicano
+modelli/
+
 # Editor
 .vscode/
 .idea/

@@ -1,6 +1,6 @@
 // Battute in nuvoletta, sberle e spinte: ripercussioni piccole, reazioni tante.
 import * as M from './models.js';
-import { S, G, resolve, pick, clamp, toast } from './state.js';
+import { S, G, resolve, pick, clamp, toast, suspect } from './state.js';
 import { findPath } from './nav.js';
 import { slapSound, pushSound } from './audio.js';
 
@@ -48,7 +48,7 @@ export function personAhead(p) {
 function roleOf(n) {
   if (n.staff) return 'staff';
   if (S.cousin && S.cousin.npc === n) return 'cousin';
-  if (S.inspection && S.inspection.officers.includes(n)) return 'officer';
+  if (n.spy || (S.inspection && S.inspection.officers.includes(n))) return 'officer';
   if (S.visit && S.visit.npcs.includes(n)) return 'boss';
   if (n.watcher) return 'goon';
   return 'client';
@@ -92,7 +92,7 @@ export function slap(p) {
     return;
   }
   say(n, pick(SLAP[role]), -1);
-  if (role === 'officer') { S.suspicion = Math.min(100, S.suspicion + 3); toast('Sberla a un carabiniere: sospetto +3%.'); }
+  if (role === 'officer') { suspect(3, 'sberla a un carabiniere'); toast('Sberla a un carabiniere: sospetto +3%.'); }
   if (role === 'boss' && S.visit.stage === 'talk' && !S.visit.slapped) { S.visit.slapped = true; S.visit.amount += 100; toast('Il boss aggiunge 100 € al conto.'); }
   if (role === 'boss' || role === 'goon') p.knock = { x: Math.sin(p.heading) * 5, z: Math.cos(p.heading) * 5, t: 0.35 };
 }
@@ -109,7 +109,7 @@ export function push(p) {
   n.pushed = { x: -Math.sin(p.heading) * 7, z: -Math.cos(p.heading) * 7, t: 0.3 };
   n.hitT = 0.35;
   if (role === 'client') like(-0.08);
-  if (role === 'officer') S.suspicion = Math.min(100, S.suspicion + 1);
+  if (role === 'officer') suspect(1, 'spinta a un carabiniere');
 }
 
 // Dopo una spinta riprende la strada da dove si trova, o torna al suo posto.

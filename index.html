@@ -34,6 +34,16 @@
   .tab b { background: #d94f3d; padding: 1px 7px; border-radius: 8px; margin-left: 4px; }
   .who { font-weight: bold; text-shadow: 0 1px 2px #000; }
   .who:empty, .race:empty, .tab:empty { display: none; }
+  /* Notifiche: auto, cassa, pacchi, gatto. */
+  .notes { position: absolute; top: 114px; left: 12px; display: grid; gap: 4px; justify-items: start; font-size: 13px; color: #fff; }
+  .notes div { display: flex; align-items: center; gap: 5px; padding: 3px 9px 3px 6px; border-radius: 8px; background: rgba(0,0,0,.62); border-left: 4px solid #ffd23f; }
+  .notes div.off { opacity: .45; border-left-color: #888; }
+  .notes i { font-style: normal; }
+  .notes b { font-size: 16px; min-width: 1ch; text-align: center; color: #ffd23f; }
+  .notes .off b { color: #fff; }
+  .notes .th { width: 26px; height: 26px; margin: -3px 0; flex: none; }
+  .quad .notes { top: 108px; font-size: 11px; }
+  .quad .notes b { font-size: 13px; }
   .prompt { position: absolute; bottom: 90px; left: 50%; transform: translateX(-50%); background: #ffd23f; color: #1b1420; padding: 6px 12px; border-radius: 10px; font-weight: bold; white-space: nowrap; }
   .prompt:empty { display: none; }
   /* Menu: titolo, lista che scorre, spiegazione della voce scelta, tasti. */
@@ -107,6 +117,16 @@
   .chip.down { background: #cff3dc; color: #1a7a43; }
   .chip.deal { background: #d62828; color: #ffd23f; }
 
+  /* Piantina degli ampliamenti, nella pagina Locale. */
+  .plan { display: block; width: 100%; max-width: 420px; margin: 0 auto 4px; }
+  .plan rect { stroke: #1b1420; stroke-width: .25; }
+  .plan text { font: bold 1.55px "Trebuchet MS", sans-serif; text-anchor: middle; fill: #1b1420; }
+  .plan .done rect, .key.done { fill: #9fdcb4; background: #9fdcb4; }
+  .plan .can rect, .key.can { fill: #ffd23f; background: #ffd23f; }
+  .plan .no rect, .key.no { fill: #d9d4c8; background: #d9d4c8; }
+  .plan .no rect { stroke-dasharray: .8 .5; }
+  .plan .no text { fill: #6b665c; }
+  .key { display: inline-block; width: 10px; height: 10px; border: 1px solid #1b1420; border-radius: 2px; margin: 0 3px 0 8px; }
   /* Tablet: lo stesso menu, con la cornice del colore del giocatore e le pagine in alto. */
   .menu.tablet { width: min(660px, 94%); height: min(600px, calc(100% - 168px)); max-height: none; background: #1a1327; border: 10px solid #0b0812; border-radius: 26px; box-shadow: 0 0 0 3px var(--mine, #ffd23f), 0 14px 40px #000a; padding: 10px 14px 6px; }
   .tablet .mbody { flex: 1; }
@@ -182,6 +202,17 @@
   .quad .mc { font-size: 13px; min-height: 36px; padding-block: 2px; }
   .quad .tablet .minfo { min-height: 18px; font-size: 12px; }
   .quad .mi { padding: 5px 8px; font-size: 13px; }
+  /* Tachimetro di chi guida: marcia, velocità e barra dei giri. */
+  .dash { position: absolute; right: 206px; bottom: 12px; display: flex; align-items: baseline; gap: 8px; padding: 8px 18px 14px; border-radius: 14px; border: 2px solid #ffd23f; background: #120c18dd; color: #fff; overflow: hidden; }
+  .dash[hidden] { display: none; }
+  .dash b { min-width: 2.6ch; text-align: right; font: bold 46px Consolas, "Courier New", monospace; color: #7dffb0; }
+  .dash small { font-size: 14px; opacity: .8; }
+  .dash .gear { min-width: 1.2ch; text-align: center; font: bold 32px Consolas, "Courier New", monospace; color: #ffd23f; }
+  .dash i { position: absolute; left: 0; bottom: 0; height: 7px; background: #38c172; }
+  .dash.red i { background: #e5383b; }
+  .quad .dash { right: 156px; padding: 4px 12px 10px; }
+  .quad .left .dash { right: auto; left: 156px; }
+  .quad .dash b { font-size: 30px; }
   .quad canvas.mini { width: 130px; height: 130px; }
   .quad .left canvas.mini { right: auto; left: 12px; }
   .quad #subs { bottom: auto; top: 50%; transform: translate(-50%, -50%); }
@@ -211,6 +242,46 @@
   #saveinfo { margin: 0 0 8px; color: #ffd23f; font-weight: bold; }
   button.alt { background: transparent; color: #fff; border: 2px solid #ffffff88; font-size: 15px; padding: 8px 16px; }
   button.alt:hover { background: #ffffff22; }
+
+  /* ---------- grafica cyberpunk: pannelli scuri con gli angoli tagliati, linee celesti, scelta magenta, cifre ambra ---------- */
+  .cyber { --cy: #19e3ff; --mg: #ff2bd6; --am: #ffc14a; --pan: #06101df0; font-family: Bahnschrift, "Segoe UI", "Trebuchet MS", sans-serif; background: #05070f; }
+  .cyber #top { background: var(--pan); border: 1px solid var(--cy); border-radius: 0; clip-path: polygon(12px 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0 50%); padding: 7px 26px; letter-spacing: .06em; text-transform: uppercase; font-size: 13px; color: #cfeaf5; }
+  .cyber #top b, .cyber .notes b, .cyber .dash .gear { color: var(--am); }
+  .cyber #alert, .cyber .prompt, .cyber .tab, .cyber .race, .cyber .toast, .cyber #subs { background: var(--pan); color: #d8f4ff; border: 1px solid #19e3ff88; border-radius: 0; clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); letter-spacing: .02em; }
+  .cyber #alert { border-color: var(--mg); background: #2a0724f0; }
+  .cyber .prompt { border-color: var(--am); color: var(--am); }
+  .cyber .notes div { background: #06101dcc; border-radius: 0; border-left: 3px solid var(--cy); }
+  .cyber .notes div.off { border-left-color: #2b4a5a; }
+  .cyber .hud.left { border-right-color: #19e3ff55; } .cyber.quad .hud { border-color: #19e3ff55; }
+  .cyber .dash { background: var(--pan); border: 1px solid var(--cy); border-radius: 0; clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 16px); }
+  .cyber .dash b { color: #e9fbff; text-shadow: 0 0 12px #19e3ffaa; font-family: Bahnschrift, Consolas, monospace; }
+  .cyber .dash i { background: linear-gradient(90deg, var(--cy), #6dff9a 45%, var(--am) 75%, #ff4a2a); }
+  .cyber canvas.mini { border: 1px solid var(--cy) !important; border-radius: 0 !important; filter: hue-rotate(160deg) saturate(1.4); }
+  .cyber .menu, .cyber .menu.tablet, .cyber .menu.shop, .cyber .menu.news, .cyber .game { background: linear-gradient(180deg, #08182af8, #040a14f8); color: #cfeaf5; border: 1px solid var(--cy); border-radius: 0; box-shadow: 0 0 0 1px #000, 0 0 26px #19e3ff33, inset 0 0 60px #19e3ff12; clip-path: polygon(18px 0, 100% 0, 100% calc(100% - 18px), calc(100% - 18px) 100%, 0 100%, 0 18px); }
+  .cyber .menu .mt, .cyber .menu .mhd { color: var(--cy); text-transform: uppercase; letter-spacing: .08em; background: none; }
+  .cyber .menu .mstat, .cyber .menu .mstat b { color: var(--am); }
+  .cyber .menu .mtab { background: #0a1c2e; color: #8fc4d8; border: 1px solid #1d5a75; border-radius: 0; text-transform: uppercase; letter-spacing: .03em; }
+  .cyber .menu .mtab.now { background: var(--cy); color: #04222c; border-color: #b6f6ff; box-shadow: 0 0 14px #19e3ff88; }
+  .cyber .menu .mi, .cyber .menu .mg .mc:nth-child(n) { background: #0a1724; color: var(--am); border: 1px solid #1d5a75; border-radius: 0; box-shadow: none; clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px); }
+  .cyber .menu .mi { color: #d8f4ff; }
+  .cyber .menu .mg { background: #07131f; border-radius: 0; border-bottom: 1px solid #14384b; }
+  .cyber .menu .mg .mgn, .cyber .menu .mnote, .cyber .menu .minfo, .cyber .menu .mhint, .cyber .menu small { color: #b9dce9; } .cyber .menu .mgn > div { color: #e3f7ff; }
+  .cyber .menu .mg.mcols .mc:nth-child(n) { background: none; border: 0; color: var(--cy); text-transform: uppercase; clip-path: none; }
+  .cyber .menu .mg .mc.lock:nth-child(n) { background: #07101a; color: #56798a; border-color: #12303f; }
+  .cyber .menu .mg .mc.ok:nth-child(n) { background: #06271f; color: #59ffb0; border-color: #1c8f66; }
+  .cyber .menu .mg .mc.sel:nth-child(n), .cyber .menu .mi.sel { background: #3a0631; color: #fff; border-color: var(--mg); box-shadow: inset 0 0 18px #ff2bd699; transform: none; }
+  .cyber .menu .mg .mc.sel small, .cyber .menu .mi.sel small { color: #ffd3f5; }
+  .cyber .menu .mbar { background: #0c2433; } .cyber .menu .mbar i { background: var(--cy); }
+  .cyber .menu .minfo { background: #07131f; border-top: 1px solid #1d5a75; border-radius: 0; }
+  .cyber .plan text { fill: #e3f7ff; }
+  .cyber #mousehint { background: var(--pan); border: 1px solid #19e3ff88; border-radius: 0; color: #d8f4ff; }
+  .cyber #start { background: radial-gradient(#1b1440, #05070f 75%); } .cyber #start h1 { color: #fff; letter-spacing: .04em; text-shadow: 0 0 8px var(--mg), 0 0 34px var(--mg); }
+  .cyber #start th { color: var(--cy); } .cyber #start input { background: #06101d; border: 1px solid var(--cy); border-radius: 0; color: #e3f7ff; }
+  .cyber #start button { background: #06101d; color: var(--cy); border: 1px solid var(--cy); border-radius: 0; box-shadow: inset 0 0 16px #19e3ff33; } .cyber #start button:hover, .cyber #start button:focus-visible { background: #3a0631; color: #fff; border-color: var(--mg); box-shadow: inset 0 0 18px #ff2bd699; }
+  .cyber .menu .mg:nth-child(n) { border-color: #14384b; } .cyber .menu .mg.hot:nth-child(n) { background: #1d0a24; border: 1px solid #ff2bd699; box-shadow: none; }
+  .cyber .menu .th { background-color: #0d2a3d; border-radius: 0; box-shadow: inset 0 0 0 1px #1d5a75; }
+  .cyber .menu .chip { border-radius: 0; }
+  .cyber .menu .mtabs { border-color: #1d5a75; }
 </style>
 </head>
 <body>
@@ -223,6 +294,7 @@
 <template id="hudtpl">
   <div class="hud">
     <div class="corner"><span class="who"></span><span class="race"></span><span class="tab"></span></div>
+    <div class="notes"></div>
     <div class="prompt"></div>
     <div class="menu"></div>
     <div class="game" hidden>
@@ -233,6 +305,7 @@
     </div>
     <div class="toasts"></div>
     <canvas class="mini" width="180" height="180"></canvas>
+    <div class="dash" hidden><span class="gear"></span><b></b><small>km/h</small><i></i></div>
   </div>
 </template>
 <div id="mousehint" hidden>Clicca sul gioco per guardarti intorno con il mouse</div>
@@ -244,7 +317,7 @@
 <div id="start">
   <img src="icon.svg" alt="" width="96" height="96" />
   <h1>Cat'ch the Boss</h1>
-  <p class="help">Di giorno si lavora in officina, di notte si corre. La giornata comincia e finisce con l'interruttore dell'insegna, sotto l'arco.</p>
+  <p class="help">Si comincia con un negozio; poi arrivano il garage, le gare di notte e l’officina. Si apre di mattina e di pomeriggio, la sera è libera. La giornata comincia e finisce con l'interruttore dell'insegna, sotto l'arco.</p>
   <table id="keys">
     <tr><th></th><th>Giocatore 1</th><th>Giocatore 2</th><th>Pad</th></tr>
     <tr><td>Muovi e guarda</td><td>WASD e mouse</td><td>Frecce</td><td>Levette</td></tr>

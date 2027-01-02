@@ -2,7 +2,7 @@
 
 # Cat'ch the Boss
 
-A browser game set in Naples. By day you run a car repair shop, by night you race its car in illegal street races. Every two weeks the boss comes to collect protection money.
+A browser game set in Naples. By day you run a shop that grows into a garage and a car repair workshop. In the evening you can race your car in illegal street races. Every two weeks the boss comes to collect protection money.
 
 One to four players share the same screen and the same car. The game's interface is in Italian.
 
@@ -16,10 +16,10 @@ To see the boss without playing for three hours, use the [test game](https://zza
 
 ## What you do
 
-- **Day (12 minutes):** light the neon arch to open, repair customers' cars, stock the shop shelves, buy parts and launder the race money.
-- **Growth:** levels, race wins and clean money unlock 16 parts, 22 shop products in three qualities, and 8 expansions to the site. You can also hire staff, paint the walls, decorate the yard and set your own prices.
+- **Day:** light the neon arch to open, stock the shelves, serve the queue and clean up during the break. Later, repair customers' cars and launder the race money.
+- **Growth:** levels, race wins and clean money unlock 16 parts, 22 shop products in three qualities, and 9 expansions to the site. You start with just the shop. You can also hire staff, paint the walls, decorate the yard and set your own prices.
 - **Market:** part prices change every day. Read the newspaper on the tablet, or buy a tip from the boss, and stock up before prices rise.
-- **Night:** one player races, with Fanta the cat as co-driver. He only says "miao"; the subtitles give the directions.
+- **Evening:** drive around town, take one of the cousin's three races, work on the site or go to bed. Fanta the cat is your co-driver. He only says "miao"; the subtitles give the directions.
 - **Carabinieri:** if the shop looks too suspicious, they inspect it. Hide the evidence before they walk in.
 - **The boss:** pay him in clean money, or things get worse one step a day, for 15 steps. The last step ends the game.
 
@@ -53,7 +53,7 @@ The game saves by itself at the start of each new day, in that browser on that c
 
 ## Status
 
-This is a playable prototype built with [Three.js](https://threejs.org/). All 3D models are original and generated in code. Still to come: the evidence hunt against the boss and the final race, and a city you can drive around freely.
+This is a playable prototype built with [Three.js](https://threejs.org/). All 3D models are original and generated in code. Still to come: the evidence hunt against the boss and the final race. [IDEAS.md](IDEAS.md) lists the ideas and what is done, in Italian.
 
 ## License
 

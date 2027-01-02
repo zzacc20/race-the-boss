@@ -3,21 +3,23 @@ import * as M from './models.js';
 import { LAYOUT, shelfStand } from './world.js';
 import { needSound, carSound, tillSound, neonSwitch } from './audio.js';
 import {
-  S, G, DAY_LEN, PARTS, SHOP_ITEMS, CLIENTS, LEVELS, RACE_SHARE, REP, CAR_COLORS, SHIRTS, SALE_RELIEF, XP_SALE, PATIENCE,
+  S, G, DAY_LEN, PARTS, SHOP_ITEMS, CLIENTS, LEVELS, RACE_SHARE, REP, CAR_COLORS, SHIRTS, XP_SALE, PATIENCE, OUT_TIME,
   key, inv, addInv, addRep, reputation, pick, toast, fanta, splitKey, partLabel, productLabel,
 } from './state.js';
 import { startNight } from './race.js';
-import { updateInspection } from './inspection.js';
-import { redrawShelf, beingFixed } from './economy.js';
+import { updateInspection, glance, shownText } from './inspection.js';
+import { redrawShelf, beingFixed, settle, giveUp } from './economy.js';
 import { level, openParts, tierOpen, has, addXp } from './progress.js';
 import { updateBoss, bossBusy, powerOut, stinks, walkinSlow, carSlow } from './boss.js';
 import { sendTo, addPerson, addCar, freeStall, carToBay, carToStall, carAway, sendCustomerAway } from './traffic.js';
 import { ordered, order } from './delivery.js';
 import { cashierOn } from './staff.js';
 import { cost, baseCost, sellPrice, willBuy, priceLevel, rumor } from './market.js';
-import { markerAt } from './mount.js';
+import { standAt } from './mount.js';
+import { addMarker } from './overnight.js';
 import { say, like } from './social.js';
 import { attraction } from './decor.js';
+import { NOON, BREAK, shiftEnd, hhmm, makeMess, dirtFactor, cold } from './clock.js';
 
 const CAR_SHARE = 0.7;  // quanti di chi compra arrivano in auto, se c'è posto
 const QUEUE_TIME = 75;  // secondi che chi compra aspetta in cassa
@@ -41,10 +43,11 @@ function weighted(list, weight) {
 // Chi arriva e cosa vuole. Le auto normali chiedono riparazioni, in qualità pezzotto o originale secondo il cliente;
 // la qualità da corsa la chiedono solo i piloti, con la loro auto riconoscibile.
 function newRequest() {
-  const prep = openParts().filter((t) => PARTS[t].prep && tierOpen(PARTS[t], 3));
+  const offSeason = cold() ? 'pneumatici' : 'invernali', wanted = openParts().filter((t) => t !== offSeason);
+  const prep = wanted.filter((t) => PARTS[t].prep && tierOpen(PARTS[t], 3));
   if (prep.length && Math.random() < RACE_SHARE) return { client: 'pilota', type: pick(prep), need: 3 };
   const client = weighted(Object.keys(CLIENTS), (k) => CLIENTS[k].weight);
-  return { client, type: weighted(openParts(), (t) => PARTS[t].fix), need: CLIENTS[client].tier };
+  return { client, type: weighted(wanted, (t) => PARTS[t].fix), need: CLIENTS[client].tier };
 }
 
 // Tre pezzi che si potrebbero smontare di nascosto: uno da poco, uno medio, uno buono.
@@ -59,7 +62,7 @@ function checkPart(c) {
   const k = key(c.type, c.need);
   if (inv(k) > 0 || ordered(k) > 0) return;
   needSound();
-  toast(`Serve un pezzo: ${partLabel(c.type, c.need)}. Ordinalo dal tablet.`);
+  toast(`Serve un pezzo: ${partLabel(c.type, c.need)}. Ordinalo dal tablet.`, null, 10);
 }
 
 function takeBay(c, b) {
@@ -73,29 +76,56 @@ function onBay(c, b) {
   c.state = 'waiting';
   c.waited = 0;
   c.driver = addPerson(M.makeClient(c.client), b.x + 1.9, b.z + 2.8);
+  M.seat(c.npc.obj, false);
   sendTo(c.driver, [{ x: b.x + 2.9, z: b.z + 3 }], (n) => { n.obj.rotation.y = Math.PI * 0.85; });
-  c.marker = M.makeMarker();
-  c.marker.position.set(...markerAt(c.type));
-  c.npc.obj.add(c.marker);
+  addMarker(c);
   // Le sberle fanno passare la pazienza, e alla terza si perde un po' di reputazione.
   c.driver.onSlap = (enough) => { c.waited += enough ? 20 : 6; if (enough) addRep(-1); };
   setTimeout(() => { if (S.customers.includes(c)) say(c.driver, c.says); }, 900);
   checkPart(c);
+  if (!S.open) leaveCar(c);   // arrivata a insegna già spenta
 }
 
+// ---------- il cliente va e torna ----------
+// Spiegato cosa serve, lascia l'auto sul ponte e va in giro. Torna a insegna accesa, quando l'auto è riparata o quando si stufa.
+const OUTSIDE = (c) => ({ x: 8 + 1.3 * LAYOUT.bays.findIndex((b) => b.id === c.bay), z: LAYOUT.sidewalk });
+const SEE_YOU = ['Faccio un giro. Torno quando è pronta!', 'Vado a prendermi un caffè: torno dopo.', 'Ve la lascio. Mi raccomando!'];
+export function leaveCar(c, line = pick(SEE_YOU)) {
+  const d = c.driver;
+  if (c.told || !d) return;
+  c.told = true;
+  c.waited = 0;
+  c.driver = null;
+  say(d, line);
+  d.pause = 1.6;
+  d.then = () => sendTo(d, [OUTSIDE(c)], () => true);
+}
+function comeBack(c) {
+  const from = OUTSIDE(c), o = c.npc.obj.position, n = addPerson(M.makeClient(c.client), from.x, from.z, { speed: 4 });
+  c.coming = true;
+  c.walker = n;
+  sendTo(n, [{ x: o.x + 2.9, z: o.z + 3 }], () => { n.obj.rotation.y = Math.PI * 0.85; c.walker = null; c.driver = n; });
+}
+// Si chiude: chi è ancora accanto all'auto la lascia qui, chi stava tornando rifà la strada un'altra volta.
+function stayIn(c, lunch) {
+  leaveCar(c, lunch ? 'Vado a pranzo: torno quando è pronta.' : 'Ve la lascio stanotte: torno domani.');
+  if (c.walker) { sendTo(c.walker, [OUTSIDE(c)], () => true); c.walker = null; }
+  if (!c.driver) c.coming = false;
+}
 // Va dritto su un ponte libero; se sono tutti occupati aspetta in un posto a destra.
 function spawnCustomer() {
+  if (!custBays().length) return;   // senza officina si vendono solo prodotti
   const queue = S.customers.some((c) => c.state === 'parked' || c.state === 'arriving');
   const bay = queue ? null : freeBay();
   const stall = bay ? null : freeStall('wait');
   if (!bay && !stall) return;
   const ask = newRequest(), def = CLIENTS[ask.client];
   const color = def.look === 'taxi' ? 0xf5f5f5 : pick(CAR_COLORS);
-  const c = { id: ++lastId, npc: addCar(M.makeNpcCar(color, { look: def.look })), ...ask, says: pick(def.says), loot: lootFor(ask), bay: null, state: 'arriving', waited: 0, driver: null, marker: null };
+  const c = { id: ++lastId, npc: addCar(M.makeNpcCar(color, { look: def.look, who: M.CLIENT_WEAR[ask.client] })), ...ask, color, says: pick(def.says), loot: lootFor(ask), bay: null, state: 'arriving', waited: 0, driver: null, marker: null };
   S.customers.push(c);
   if (bay) takeBay(c, bay);
   else carToStall(c.npc, stall, () => { c.state = 'parked'; checkPart(c); }, () => carSound());
-  toast(`Cliente in arrivo: ${def.name}. Vuole: ${partLabel(c.type, c.need)}.`);
+  toast(`Cliente in arrivo: ${def.name}. Vuole: ${partLabel(c.type, c.need)}.`, null, 10);
 }
 
 // ---------- chi compra in negozio ----------
@@ -107,15 +137,34 @@ function spawnWalkin() {
   const shelf = pick(shelves);
   const stall = Math.random() < CAR_SHARE ? freeStall('shop') : null;
   if (!stall) {
-    const x = Math.random() < 0.7 ? -44 : 50;
+    const x = Math.random() < 0.6 ? -44 : 38;
     return shop(addPerson(M.makePerson(pick(SHIRTS)), x, LAYOUT.sidewalk), shelf, { x, z: LAYOUT.sidewalk });
   }
-  const car = addCar(M.makeNpcCar(pick(CAR_COLORS)), { shopper: true });
+  const shirt = pick(SHIRTS);
+  const car = addCar(M.makeNpcCar(pick(CAR_COLORS), { who: { shirt } }), { shopper: true, loot: has('garage') ? parkedLoot() : [] });
   carToStall(car, stall, () => {
     const door = { x: stall.x - 1.4, z: stall.z };
-    shop(addPerson(M.makePerson(pick(SHIRTS)), door.x, door.z), shelf, door, car);
+    car.owner = addPerson(M.makePerson(shirt), door.x, door.z);
+    M.seat(car.obj, false);
+    shop(car.owner, shelf, door, car);
   });
 }
+
+// Tre pezzi che si potrebbero smontare da un'auto parcheggiata. Se alla vostra manca ancora qualcosa per correre, spesso uno è quello.
+function parkedLoot() {
+  const missing = ['motore', 'sospensioni', 'marmitta', 'freni'].filter((t) => !S.main[t]), all = [...openParts()], out = [];
+  if (missing.length && Math.random() < 0.7) out.push(pick(missing));
+  while (out.length < 3 && all.length) { const t = all.splice(Math.floor(Math.random() * all.length), 1)[0]; if (!out.includes(t)) out.push(t); }
+  return out.map((t) => key(t, Math.random() < 0.6 ? 1 : 2)).sort((a, b) => baseCost(...splitKey(a)) - baseCost(...splitKey(b)));
+}
+// Clienti in attesa: si parla con loro, oppure si va dritti al punto dell'auto dove va il pezzo, se lo si ha già.
+export const atCars = () => S.customers.filter((c) => c.state === 'waiting' && !beingFixed(c)).flatMap((c) => {
+  const o = c.driver && c.driver.obj.position, tier = [c.need, c.need + 1, c.need + 2].find((t) => t <= 3 && inv(key(c.type, t)) > 0), talk = o ? [{ id: `bay:${c.bay}`, x: o.x, z: o.z, r: 1.7 }] : [];
+  return tier ? [...talk, { id: 'fix', c, tier, ...standAt(c.npc.obj, c.type), r: 1.3, look: c.npc.obj.position }] : talk;
+});
+// Auto di chi sta comprando, con il punto da cui metterci le mani: dietro, verso la corsia.
+export const parked = () => G.npcs.filter((n) => n.owner && n.idle && n.stall && n.loot.length && !n.robbed && G.npcs.includes(n.owner))
+  .map((n) => ({ id: 'parked', car: n, x: n.obj.position.x, z: n.obj.position.z - 3, r: 1.9, look: n.obj.position }));
 
 function shop(n, shelf, home, car = null) {
   n.shopper = true;
@@ -176,8 +225,9 @@ export function serve() {
   if (!n) return;
   const [id, tier] = splitKey(n.carry), price = sellPrice(id, tier);
   S.money += price;
+  S.today.gain += price - baseCost(id, tier);
   S.today.sales++;
-  S.suspicion = Math.max(0, S.suspicion - SALE_RELIEF);
+  glance('un cliente');
   tillSound();
   toast(`Venduto: ${productLabel(id, tier)} (+${price} €)`);
   addXp(XP_SALE);
@@ -192,7 +242,7 @@ export function serve() {
 }
 
 // Torna alla propria auto, o al marciapiede, e sparisce. Quello che non ha pagato resta in negozio.
-function goHome(n) {
+export function goHome(n) {
   if (n.carry) addInv(n.carry);
   n.carry = null;
   n.queue = 0;
@@ -243,7 +293,13 @@ function sayBye(n, id) {
 // ---------- apertura e chiusura ----------
 export function openShop() {
   if (S.open || S.phase !== 'day') return;
+  if (S.shift === 'break') {
+    if (S.breakT < BREAK) return toast(`Pausa: si riapre alle 14:30, ora sono le ${hhmm()}. ${S.dirt.length ? 'Intanto pulite il negozio.' : ''}`);
+    S.shift = 'afternoon';
+  }
+  if (S.dirt.length) toast(`Il negozio è sporco: finché resta così arriva il ${Math.round((1 - dirtFactor()) * 100)}% di gente in meno.`);
   S.open = true;
+  S.wrapT = 0;
   S.custTimer = 2;
   S.walkTimer = 6;
   neonSwitch(true);
@@ -259,47 +315,73 @@ export function whyOpen() {
   return '';
 }
 
-// Insegna spenta: i clienti se ne vanno e comincia la notte.
+// Insegna spenta. Le auto sui ponti restano, a pranzo e di notte: si possono riparare, e il cliente le ritira dopo la riapertura.
+// La sera chi aspettava un ponte in parcheggio se ne va.
 export function closeShop() {
   if (S.phase !== 'day' || whyOpen()) return;
+  const lunch = S.shift === 'morning';
   S.open = false;
-  S.skip = false;
   neonSwitch(false);
-  for (const c of [...S.customers]) sendCustomerAway(c);
+  makeMess(S.today.sales - S.today.swept);
+  S.today.swept = S.today.sales;
+  for (const c of [...S.customers]) { if (c.state === 'waiting' || c.state === 'done') stayIn(c, lunch); else if (!lunch) sendCustomerAway(c); }
   for (const n of [...G.npcs]) {
     if (!n.shopper) continue;
     if (n.isPerson) goHome(n);
     else if (!G.npcs.some((p) => p.car === n)) carAway(n);
   }
-  startNight();
+  if (!lunch) return startNight();
+  S.shift = 'break';
+  S.breakT = 0;
+  S.t = NOON;
+  toast(`Pausa pranzo fino alle 14:30. ${S.dirt.length ? `Ci sono ${S.dirt.length} macchie da pulire: se restano, nel pomeriggio viene meno gente.` : ''}`, null, 8);
+}
+
+// Ora di chiudere: non entra più nessuno, si aspetta che escano gli ultimi e l'insegna si spegne da sola.
+const LAST_CALL = 45;
+function wrapUp(dt) {
+  S.wrapT += dt;
+  const inside = G.npcs.some((n) => n.shopper && n.isPerson) || S.customers.some((c) => c.coming);
+  if ((!inside || S.wrapT > LAST_CALL) && !whyOpen()) closeShop();
 }
 
 // Riga in alto quando l'insegna aspetta qualcuno.
 export function signAlert() {
   if (S.phase !== 'day') return '';
+  const shown = shownText();
+  if (!S.open && shown) return `In vista: ${shown}. Nascondetelo, poi accendete l’insegna sotto l’arco.`;
+  if (!S.open && S.shift === 'break') return S.breakT < BREAK ? '' : 'Sono le 14:30: accendete l’insegna per riaprire.';
   if (!S.open) return 'Siete chiusi: accendete l’insegna sotto l’arco per cominciare la giornata.';
-  if (S.t >= DAY_LEN) return 'Sono le 20: spegnete l’insegna per chiudere e passare alla notte.';
+  if (S.t >= shiftEnd()) return whyOpen() ? `È ora di chiudere, ma ${whyOpen()}.` : 'È ora di chiudere: escono gli ultimi clienti.';
   return '';
 }
 
 export function updateDay(dt) {
   if (S.open) {
-    S.t = Math.min(DAY_LEN, S.t + dt);
-    if (S.t < DAY_LEN && !S.fire) arrivals(dt);
-  }
+    S.t = Math.min(shiftEnd(), S.t + dt);
+    if (S.t >= shiftEnd()) wrapUp(dt);
+    else if (!S.fire) arrivals(dt);
+  } else if (S.shift === 'break') S.breakT = Math.min(BREAK, S.breakT + dt);
   const b = freeBay();
   const next = b && S.customers.find((c) => c.state === 'parked');
   if (next) takeBay(next, b);
   for (const c of [...S.customers]) {
-    if (c.state !== 'waiting' && c.state !== 'parked') continue;
-    c.waited += dt;
+    if (!['waiting', 'parked', 'done'].includes(c.state)) continue;
+    const fixing = beingFixed(c);
+    if (S.open && !fixing && c.state !== 'done') c.waited += dt;   // in pausa, o mentre ci lavorate, aspettano senza spazientirsi
     if (c.marker) {
       const k = 0.5 + 0.5 * Math.sin(performance.now() / 380);
       c.marker.material.opacity = 0.25 + 0.4 * k;
       c.marker.scale.setScalar(0.34 + 0.07 * k);
-      c.marker.visible = !G.players.some((p) => p.game && p.game.mount && p.game.job === c);
+      c.marker.visible = c.state === 'waiting' && !G.players.some((p) => p.game && p.game.mount && p.game.job === c);
     }
-    if (beingFixed(c)) { c.waited -= dt; continue; }   // ci state già lavorando: aspetta
+    if (fixing) continue;
+    if (c.told) {
+      // È tornato: paga e si riprende l'auto, oppure la porta altrove.
+      if (c.driver) c.state === 'done' ? settle(c) : giveUp(c);
+      else if (S.open && !c.coming && (c.state === 'done' || c.waited > OUT_TIME)) comeBack(c);
+      continue;
+    }
     if (c.waited > PATIENCE) {
       addRep(REP.perso);
       sendCustomerAway(c);
@@ -311,9 +393,10 @@ export function updateDay(dt) {
   updateBoss(dt);
   // Tasto K delle prove: chiude appena si può.
   if (S.skip) {
-    if (!S.open) openShop();
+    S.shift = 'afternoon';
+    S.open = true;
     S.t = DAY_LEN;
-    closeShop();
+    if (!whyOpen()) { S.skip = false; closeShop(); }
   }
 }
 
@@ -331,7 +414,7 @@ function arrivals(dt) {
     // Più scaffali, più gente in negozio. Un'auto e chi la guida contano per uno.
     const extra = S.shelves.length - 3;
     const inside = G.npcs.filter((n) => n.shopper && (n.isPerson || !G.npcs.some((p) => p.car === n))).length;
-    if (inside < 1 + G.players.length + Math.floor(extra / 2)) spawnWalkin();
-    S.walkTimer = ((20 + Math.random() * 14) * walkinSlow()) / (1 + 0.1 * extra) / more / pull;
+    if (inside < 3 + G.players.length + Math.floor(extra / 2)) spawnWalkin();
+    S.walkTimer = ((11 + Math.random() * 6) * walkinSlow()) / (1 + 0.1 * extra) / more / pull / dirtFactor();
   }
 }
