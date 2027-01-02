@@ -16,6 +16,7 @@ Ultimo aggiornamento: 2 gennaio 2027.
 - **Indirizzo:** `catch-the-boss`, senza apostrofo. I vecchi link non funzionano più. ✅
 - **Pubblicazione:** solo con il via libera dell'autore del gioco.
 - **Salvataggi:** con la pianta nuova quelli vecchi non valgono più, si riparte dal giorno 1. Approvato.
+- **Licenza:** tutti i diritti riservati (`LICENSE`). Nessuno può usare, copiare, modificare o distribuire il progetto, a scopo di lucro o no, senza permesso scritto. ✅
 - **Prove e finale:** restano fuori per ora.
 
 ### Piano approvato per il nuovo inizio
@@ -49,9 +50,9 @@ Ultimo aggiornamento: 2 gennaio 2027.
 
 ## Primo elenco (1-30)
 
-1. ⬜ Tablet con una sola modalità, chiara o scura, oppure una spunta per scegliere.
+1. 🔧 Tablet con una sola modalità, chiara o scura, oppure una spunta per scegliere.
 2. 🔧 Scaffali anche in officina per i ricambi; in negozio solo gli oggetti da vendere.
-3. ⬜ Capire facilmente quando dare la pappa a Fanta: miagola, disturba e segue il giocatore finché questo va alla ciotola e la trova vuota.
+3. 🔧 Capire facilmente quando dare la pappa a Fanta: miagola, disturba e segue il giocatore finché questo va alla ciotola e la trova vuota.
 4. 🔧 Scaffali utilizzabili con i pacchi in mano, con un'interazione più semplice.
 5. 🔧 Torre con l'ora del giorno nell'angolo del parcheggio, per rendere chiaro il ciclo giorno e notte.
 6. 🔧 I pezzi rubati si montano subito sull'auto personale, senza vincere prima una gara: l'auto si completa prima della prima gara.
@@ -66,11 +67,11 @@ Ultimo aggiornamento: 2 gennaio 2027.
 15. 🔧 L'officina arriva più avanti, come ampliamento del negozio.
 16. 🔧 Entrate e flussi di soldi rivisti di conseguenza.
 17. 🔧 Sistema del sospetto ripensato.
-18. ⬜ Il messaggio che indica quale pezzo montare resta visibile più a lungo.
-19. ⬜ Si parla con il cliente e si va direttamente al pezzo da montare, senza passare prima dietro l'auto.
+18. 🔧 Il messaggio che indica quale pezzo montare resta visibile più a lungo.
+19. 🔧 Si parla con il cliente e si va direttamente al pezzo da montare, senza passare prima dietro l'auto.
 20. 🔧 Tachimetro digitale e marce, in giro libero e in gara.
 21. 🔧 Strade più realistiche, con marciapiedi e senza frecce per terra.
-22. ⬜ Niente piante in officina; in negozio piante più d'arredo.
+22. 🔧 Niente piante in officina; in negozio piante più d'arredo.
 23. ⬜ Alberi più grandi nel parcheggio, che cambiano con un ciclo delle stagioni.
 24. ⬜ Gomme invernali richieste in autunno e inverno, estive in primavera ed estate.
 25. ⬜ Estetica modificabile sull'auto personale e su quelle dei clienti, su richiesta: 4 o 5 modifiche per sezione, come strisce, colore e spoiler.

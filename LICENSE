@@ -1,0 +1,38 @@
+Cat'ch the Boss
+Copyright (c) 2027 zzacc20. All rights reserved.
+
+This is not an open source project. The repository is public only so that the
+game can be played online and its development can be followed.
+
+You may:
+- play the game at its official address, https://zzacc20.github.io/catch-the-boss/;
+- read the files on GitHub.
+
+Without prior written permission from the copyright holder, you may not:
+- use, copy, modify, merge, publish, distribute, sublicense or sell the code,
+  3D models, graphics, icon, texts, sounds or game design, in whole or in part;
+- fork the repository, host the game elsewhere, or create derivative works;
+- use any part of the project, for profit or not for profit;
+- use any part of the project to train or build other software or products.
+
+GitHub's Terms of Service let GitHub users view and fork public repositories
+through GitHub itself. That does not grant any other right: a fork made that
+way may not be used, modified, published or distributed.
+
+The project uses Three.js, which is loaded from a public server and stays under
+its own MIT License.
+
+The project is provided "as is", without warranty of any kind. The copyright
+holder is not liable for any damage arising from its use.
+
+------------------------------------------------------------------------------
+
+Versione italiana, di cortesia: tutti i diritti riservati.
+
+Il progetto non è open source. Si può giocare all'indirizzo ufficiale e leggere
+i file su GitHub. Senza un permesso scritto del titolare non si può usare,
+copiare, modificare, pubblicare, distribuire o vendere nessuna parte del
+progetto, né fare fork, né ospitare il gioco altrove. Il divieto vale per ogni
+uso, a scopo di lucro e non. I termini di GitHub permettono agli utenti di
+vedere e copiare con un fork i repository pubblici, ma questo non dà altri
+diritti sul contenuto.

@@ -54,3 +54,7 @@ The game saves by itself at the start of each new day, in that browser on that c
 ## Status
 
 This is a playable prototype built with [Three.js](https://threejs.org/). All 3D models are original and generated in code. Still to come: the evidence hunt against the boss and the final race, and a city you can drive around freely.
+
+## License
+
+All rights reserved. This is not an open source project: you can play the game online and read the files, but you may not use, copy, modify, distribute or sell any part of it, for profit or not, without written permission. Please do not fork the repository. See [LICENSE](LICENSE).
