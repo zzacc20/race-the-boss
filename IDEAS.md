@@ -21,7 +21,10 @@ Ultimo aggiornamento: 2 gennaio 2027.
 - **Gare:** una sola a notte. 🔧
 - **Pausa pranzo:** le auto si possono riparare durante la pausa, ma vanno via solo dopo la riapertura. ⬜
 - **Auto di notte:** quelle rimaste sui ponti restano in officina anche la notte, con la stessa regola. ⬜
-- **Stile:** cyberpunk per tutto il gioco: auto, HUD e menu compresi. Sostituisce il cartone animato. ⬜
+- **Stile:** cyberpunk per tutto il gioco, con la stessa estetica e lo stesso livello grafico ovunque. Sostituisce il cartone animato. Immagini d'esempio approvate; da costruire. ⬜
+- **Auto cyberpunk:** approvati i modelli dell'auto dei giocatori, di quella scassata e del taxi. La limousine del boss no: serve un'altra proposta. ⬜
+- **Vesuvio:** resta sullo sfondo della città, con il bagliore magenta. ⬜
+- **Telecamera in gara:** resta quella di prima, più lontana e dall'alto, non quella vicina dell'immagine d'esempio. ✅
 - **Nuova grafica, come si lavora:** prima un'immagine d'esempio, che l'autore del gioco approva o corregge, una alla volta; il modello 3D o il menu si costruisce solo dopo. 🚧
 - **Prove e finale:** restano fuori per ora.
 
@@ -52,7 +55,7 @@ Ultimo aggiornamento: 2 gennaio 2027.
 2. 🔧 Blocco 2: sospetto nuovo e furti nel parcheggio.
 3. 🔧 Blocco 3: auto libera la sera, tachimetro, marce e strade nuove.
 4. 🔧 Idee da 31 a 45.
-5. 🚧 Immagini d'esempio in stile cyberpunk, da approvare: HUD, menu e tablet, auto.
+5. 🚧 Immagini d'esempio in stile cyberpunk di tutto quello che va rifatto, prima dei modelli 3D: auto del boss, negozio, garage e officina, esterno, città, persone e Fanta, oggetti.
 6. 🚧 Idee rimaste del primo elenco: 25 (estetica delle auto) e 30 (animazioni e auto più belle). La grafica aspetta l'ok sulle immagini.
 
 ## Primo elenco (1-30)
