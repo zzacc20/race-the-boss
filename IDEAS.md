@@ -39,6 +39,7 @@ Ultimo aggiornamento: 2 gennaio 2027.
   - Cielo vivo: nuvole che si muovono, uccelli e aerei in lontananza.
   - Animazioni naturali e suoni coerenti con luogo, materiale e distanza.
   - Prima un'area di prova: negozio, officina, parcheggio, strada, un'auto, insegne, alberi olografici, giorno e notte.
+  - **A che punto è:** si apre in locale con `?versione=b`. Ci sono cielo vivo, asfalto opaco con pozzanghere, finestre e strisce luminose sui palazzi, alberi olografici, giorno e notte, città compresa. Mancano interni, facciate dettagliate, misure realistiche, HUD e menu, animazioni nuove e suoni. Con lo schermo diviso va ancora alleggerita.
 - **Vendita su Steam:** il gioco sarà commerciale. Solo contenuti nostri o con licenza commerciale chiara e documentata; niente licenze non commerciali, marchi, auto o personaggi riconoscibili. Ogni file esterno va nel registro degli asset, con fonte, autore e licenza. I contenuti creati con l'IA si dichiarano a Steam.
 - **Modelli esterni:** li sceglie l'autore del gioco e li consegna; si usano solo dopo il controllo della licenza. Il repository è pubblico: i file con licenze che vietano la ridistribuzione non ci possono stare.
 
