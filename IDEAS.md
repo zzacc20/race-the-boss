@@ -43,8 +43,8 @@ Ultimo aggiornamento: 2 gennaio 2027.
 
 1. 🔧 Blocco 1: pianta, tappe, soldi, scaffali, pacchi, tetto e vetrina.
 2. 🔧 Blocco 2: sospetto nuovo e furti nel parcheggio.
-3. 🚧 Blocco 3: auto libera la sera, tachimetro, marce e strade nuove.
-4. ⬜ Idee da 31 a 45, nell'ordine in cui sono arrivate.
+3. 🔧 Blocco 3: auto libera la sera, tachimetro, marce e strade nuove.
+4. 🔧 Idee da 31 a 45.
 5. ⬜ Idee rimaste del primo elenco.
 
 ## Primo elenco (1-30)
@@ -62,14 +62,14 @@ Ultimo aggiornamento: 2 gennaio 2027.
 11. 🔧 Magazzino posteriore che cresce con la storia.
 12. 🔧 All'inizio c'è solo il negozio di oggetti da rivendere.
 13. 🔧 In un secondo momento, un piccolo garage con la sola auto personale, sempre coperta dal telo.
-14. 🚧 Auto personale utilizzabile la sera, anche per girare liberamente.
+14. 🔧 Auto personale utilizzabile la sera, anche per girare liberamente.
 15. 🔧 L'officina arriva più avanti, come ampliamento del negozio.
 16. 🔧 Entrate e flussi di soldi rivisti di conseguenza.
 17. 🔧 Sistema del sospetto ripensato.
 18. ⬜ Il messaggio che indica quale pezzo montare resta visibile più a lungo.
 19. ⬜ Si parla con il cliente e si va direttamente al pezzo da montare, senza passare prima dietro l'auto.
-20. 🚧 Tachimetro digitale e marce, in giro libero e in gara.
-21. 🚧 Strade più realistiche, con marciapiedi e senza frecce per terra.
+20. 🔧 Tachimetro digitale e marce, in giro libero e in gara.
+21. 🔧 Strade più realistiche, con marciapiedi e senza frecce per terra.
 22. ⬜ Niente piante in officina; in negozio piante più d'arredo.
 23. ⬜ Alberi più grandi nel parcheggio, che cambiano con un ciclo delle stagioni.
 24. ⬜ Gomme invernali richieste in autunno e inverno, estive in primavera ed estate.
@@ -82,25 +82,35 @@ Ultimo aggiornamento: 2 gennaio 2027.
 
 ## Secondo elenco (31-45)
 
-31. ⬜ Durante il cambio dei pezzi si vede l'attrezzo usato, per esempio la pistola quando si cambiano le gomme. Solo grafica.
-32. ⬜ In alto a sinistra una sezione notifiche con i numeri: auto in coda con l'icona del pezzo che serve, richieste del gatto, ordini da ritirare, persone in attesa alla cassa.
-33. ⬜ La giornata inizia alle 8:30, quando il giocatore si sveglia: si prepara finché non apre il negozio.
-34. ⬜ Il negozio resta aperto fino alle 12:30, poi il gioco costringe a chiudere dopo aver fatto uscire i clienti.
-35. ⬜ Pausa di due ore per sistemare il negozio; se resta sporco, nel pomeriggio arrivano meno clienti.
-36. ⬜ Il negozio riapre alle 14:30 e chiude definitivamente alle 19:30.
-37. ⬜ Di notte il giocatore non è obbligato a correre.
-38. ⬜ Dopo la chiusura il cugino può chiamare e proporre due o tre gare clandestine, con percorsi diversi.
-39. ⬜ Le gare danno soldi sporchi in proporzione alla difficoltà e al rischio di essere presi.
-40. ⬜ Più alti sono i profitti, più alta è la percentuale di rischio.
-41. ⬜ Chi non corre può andare a dormire e saltare la notte.
-42. ⬜ Si comprano case vicino all'officina per dormire la notte.
-43. ⬜ Le abitazioni migliorano: da una catapecchia, o un letto in officina, fino a un appartamento grande.
-44. ⬜ Chi non corre e non dorme può migliorare officina e negozio: estetica, scaffalature, verniciature e altro.
-45. ⬜ In casa un PC per comprare arredi: pochi, solo per dare colore all'appartamento.
+31. 🔧 Durante il cambio dei pezzi si vede l'attrezzo usato, per esempio la pistola quando si cambiano le gomme. Solo grafica.
+32. 🔧 In alto a sinistra una sezione notifiche con i numeri: auto in coda con l'icona del pezzo che serve, richieste del gatto, ordini da ritirare, persone in attesa alla cassa.
+33. 🔧 La giornata inizia alle 8:30, quando il giocatore si sveglia: si prepara finché non apre il negozio.
+34. 🔧 Il negozio resta aperto fino alle 12:30, poi il gioco costringe a chiudere dopo aver fatto uscire i clienti.
+35. 🔧 Pausa di due ore per sistemare il negozio; se resta sporco, nel pomeriggio arrivano meno clienti.
+36. 🔧 Il negozio riapre alle 14:30 e chiude definitivamente alle 19:30.
+37. 🔧 Di notte il giocatore non è obbligato a correre.
+38. 🔧 Dopo la chiusura il cugino può chiamare e proporre due o tre gare clandestine, con percorsi diversi.
+39. 🔧 Le gare danno soldi sporchi in proporzione alla difficoltà e al rischio di essere presi.
+40. 🔧 Più alti sono i profitti, più alta è la percentuale di rischio.
+41. 🔧 Chi non corre può andare a dormire e saltare la notte.
+42. 🔧 Si comprano case vicino all'officina per dormire la notte.
+43. 🔧 Le abitazioni migliorano: da una catapecchia, o un letto in officina, fino a un appartamento grande.
+44. 🔧 Chi non corre e non dorme può migliorare officina e negozio: estetica, scaffalature, verniciature e altro.
+45. 🔧 In casa un PC per comprare arredi: pochi, solo per dare colore all'appartamento.
 
-### Regole attuali che il secondo elenco cambia
+## Scelte fatte durante i lavori, da confermare
 
-- **Orari:** oggi la giornata va dalle 8 alle 20 senza pausa (33-36).
-- **Notte:** oggi guida un giocatore scelto a caso, a turno (37, 38, 41).
-- **Premi e rischio:** oggi il premio dipende dalle vittorie e la polizia arriva nel 20% delle gare (39, 40).
-- **Niente PC:** il tablet resta per gli acquisti di lavoro; il PC torna solo in casa, per gli arredi (45).
+Dove c'era un dubbio si è scelto per non fermarsi. Ogni voce dice la scelta fatta e l'alternativa.
+
+1. **Durata della giornata:** il negozio resta aperto 12 minuti veri come prima, quindi con pausa e sera un giorno dura di più (da circa 15 minuti). Alternativa: ore più corte, e meno tempo per vendere.
+2. **Mattina:** alle 8:30 l'orologio aspetta che si accenda l'insegna. Alternativa: il tempo scorre e chi tarda perde clienti.
+3. **Pausa pranzo:** escono i clienti del negozio, le auto restano sui ponti e si possono riparare. Alternativa: se ne vanno anche quelle.
+4. **Sporco:** ogni macchia toglie il 7% di gente, al massimo 10 macchie; restano anche il giorno dopo. Alternativa: conta solo per il pomeriggio.
+5. **Chi guida:** di sera guida chi vuole. Prima si correva a turno, a sorte. Alternativa: turni obbligatori per le gare.
+6. **Gare:** una a notte tra tre proposte. Alternativa: più gare nella stessa notte.
+7. **Premi e rischio:** da circa 290 € con il 6% di polizia a circa 1280 € con il 58%, prima delle vittorie.
+8. **Alle 2:** chi non è a letto crolla e il giorno dopo cammina il 10% più piano. Alternativa: nessuna penalità.
+9. **Case:** catapecchia 1500 €, bilocale 7000 €, appartamento 25000 €, tutte dietro il garage, sempre la stessa casa che cresce. Dormirci fa camminare più svelti. Alternativa: case diverse nei dintorni.
+10. **Arredi:** dieci, ognuno con il suo posto fisso, solo estetici. Alternativa: da piazzare a mano.
+11. **Lotto a sinistra del garage:** tenuto libero per una carrozzeria, adatta all'idea 25.
+12. **Soldi a fine partita:** in due, dopo il giorno 20 si accumulano. Servono altre spese: carrozzeria, case, altro?
