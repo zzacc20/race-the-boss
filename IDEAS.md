@@ -28,18 +28,13 @@ Ultimo aggiornamento: 2 gennaio 2027.
 - **Nuova grafica, come si lavora:** prima un'immagine d'esempio, che l'autore del gioco approva o corregge, una alla volta; il modello 3D o il menu si costruisce solo dopo. 🚧
 - **Prove e finale:** restano fuori per ora.
 
-### Versione A e versione B
+### Grafica scelta: versione A, con le migliorie della B
 
-- **Versione A:** il gioco com'è adesso. Resta ferma, per confronto. 🔧
-- **Versione B:** stessa partita e stesse meccaniche, grafica, animazioni e suoni rifatti. 🚧
-  - Dimensioni, proporzioni e spazi credibili, come in un simulatore di camion: porte, strade, parcheggi e corsie a misura vera, niente oggetti a caso.
-  - Estetica cyberpunk di giorno e di notte: neon, ologrammi, alberi olografici, palazzi con cavi e insegne, materiali realistici. Niente copiato da altri giochi.
-  - Strade meno lucide e più realistiche: asfalto opaco, con il bagnato solo nelle pozzanghere.
-  - La città deve avere lo stesso stile e la stessa resa grafica del resto.
-  - Cielo vivo: nuvole che si muovono, uccelli e aerei in lontananza.
-  - Animazioni naturali e suoni coerenti con luogo, materiale e distanza.
-  - Prima un'area di prova: negozio, officina, parcheggio, strada, un'auto, insegne, alberi olografici, giorno e notte.
-  - **A che punto è:** si apre in locale con `?versione=b`. Ci sono cielo vivo, asfalto opaco con pozzanghere, finestre e strisce luminose sui palazzi, alberi olografici, giorno e notte, città compresa. Mancano interni, facciate dettagliate, misure realistiche, HUD e menu, animazioni nuove e suoni. Con lo schermo diviso va ancora alleggerita.
+- **Direzione:** quella delle immagini cyberpunk approvate: scene scure, neon, spigoli accesi, Vesuvio magenta. La versione B, più realistica, è scartata.
+- **Dalla B restano:** cielo vivo con nuvole, stelle, uccelli e aerei in lontananza; strade opache, bagnate solo nelle pozzanghere; finestre accese e insegne sui palazzi; alberi olografici; città con la stessa resa del cortile.
+- **A che punto è:** 🔧 nel gioco vero, in locale, con `?versione=a`: cortile, negozio, officina, città, HUD e menu. Senza quel parametro resta la grafica di prima.
+- **Da fare:** modelli nuovi, facciate e interni più dettagliati, auto del boss, animazioni e suoni.
+
 - **Vendita su Steam:** il gioco sarà commerciale. Solo contenuti nostri o con licenza commerciale chiara e documentata; niente licenze non commerciali, marchi, auto o personaggi riconoscibili. Ogni file esterno va nel registro degli asset, con fonte, autore e licenza. I contenuti creati con l'IA si dichiarano a Steam.
 - **Modelli esterni:** li sceglie l'autore del gioco e li consegna; si usano solo dopo il controllo della licenza. Il repository è pubblico: i file con licenze che vietano la ridistribuzione non ci possono stare.
 
