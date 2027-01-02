@@ -113,6 +113,7 @@ Ultimo aggiornamento: 2 gennaio 2027.
 
 46. ⬜ Dopo aver spiegato che cosa serve all'auto, il cliente esce dall'officina e va in giro; torna a prenderla quando è riparata, e solo se l'officina è aperta. Così non resta dentro durante la pausa pranzo. Vale anche per le auto che restano in officina la notte: il cliente torna il giorno dopo, dopo l'apertura.
 47. 🔧 Alla guida, in giro libero e in gara, non si vedono i messaggi in basso a sinistra. Chi è a piedi li vede ancora.
+48. ⬜ Guida simile a iRacing Arcade: immediata, ma con peso, aderenza e frenate che si sentono, così ogni pezzo montato conta davvero per le prestazioni. Oggi i pezzi cambiano già velocità, scatto, freni e sterzo, ma con una fisica molto semplice.
 
 ## Scelte fatte durante i lavori, da confermare
 
