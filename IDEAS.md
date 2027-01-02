@@ -46,7 +46,7 @@ Ultimo aggiornamento: 2 gennaio 2027.
 2. 🔧 Blocco 2: sospetto nuovo e furti nel parcheggio.
 3. 🔧 Blocco 3: auto libera la sera, tachimetro, marce e strade nuove.
 4. 🔧 Idee da 31 a 45.
-5. ⬜ Idee rimaste del primo elenco.
+5. ⬜ Idee rimaste del primo elenco: 25 (estetica delle auto) e 30 (animazioni e auto più belle).
 
 ## Primo elenco (1-30)
 
@@ -72,13 +72,13 @@ Ultimo aggiornamento: 2 gennaio 2027.
 20. 🔧 Tachimetro digitale e marce, in giro libero e in gara.
 21. 🔧 Strade più realistiche, con marciapiedi e senza frecce per terra.
 22. 🔧 Niente piante in officina; in negozio piante più d'arredo.
-23. ⬜ Alberi più grandi nel parcheggio, che cambiano con un ciclo delle stagioni.
-24. ⬜ Gomme invernali richieste in autunno e inverno, estive in primavera ed estate.
+23. 🔧 Alberi più grandi nel parcheggio, che cambiano con un ciclo delle stagioni.
+24. 🔧 Gomme invernali richieste in autunno e inverno, estive in primavera ed estate.
 25. ⬜ Estetica modificabile sull'auto personale e su quelle dei clienti, su richiesta: 4 o 5 modifiche per sezione, come strisce, colore e spoiler.
 26. 🔧 Tutti gli scaffali devono funzionare, non solo i primi due.
 27. 🔧 Complesso allineato e simmetrico, senza seguire il primo disegno.
 28. 🔧 Il pacco si apre in mano e il pezzo si usa subito sull'auto; resta possibile riporlo chiuso sullo scaffale.
-29. ⬜ I cartoni vuoti restano nel gioco e, buttandoli, danno 10 dollari.
+29. 🔧 I cartoni vuoti restano nel gioco e, buttandoli, danno 10 dollari.
 30. ⬜ Animazioni molto più fluide e auto molto più belle.
 
 ## Secondo elenco (31-45)
@@ -117,3 +117,5 @@ Dove c'era un dubbio si è scelto per non fermarsi. Ogni voce dice la scelta fat
 12. **Soldi a fine partita:** in due, dopo il giorno 20 si accumulano. Servono altre spese: carrozzeria, case, altro?
 13. **Linguaggio:** valutato il passaggio a Rust, per ora si resta in JavaScript. In Rust andrebbero riscritte circa 8000 righe, con una compilazione prima di ogni pubblicazione, e il guadagno sarebbe poco: il peso maggiore è la grafica, che gira già sulla scheda video. Il salto previsto dopo il prototipo resta Unreal Engine.
 14. **Fork:** la licenza li vieta, ma GitHub non permette di disattivarli su un repository pubblico personale. L'unico modo è renderlo privato: in quel caso, per tenere online il gioco, serve un piano GitHub a pagamento o un altro servizio.
+15. **Stagioni:** durano sette giorni di gioco l'una. Gli pneumatici invernali sono un pezzo a parte, solo per i clienti.
+16. **Cartoni:** ogni pacco aperto ne lascia uno e vale 10 €, qualunque fosse il contenuto.
