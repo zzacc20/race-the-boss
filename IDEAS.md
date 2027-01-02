@@ -17,10 +17,10 @@ Ultimo aggiornamento: 2 gennaio 2027.
 - **Pubblicazione:** solo con il via libera dell'autore del gioco.
 - **Salvataggi:** con la pianta nuova quelli vecchi non valgono più, si riparte dal giorno 1. Approvato.
 - **Licenza:** tutti i diritti riservati (`LICENSE`). Nessuno può usare, copiare, modificare o distribuire il progetto, a scopo di lucro o no, senza permesso scritto. ✅
-- **Chi guida:** di sera si guida a turno, non chi vuole. ⬜
+- **Chi guida:** di sera si guida a turno, non chi vuole. 🔧
 - **Gare:** una sola a notte. 🔧
-- **Pausa pranzo:** le auto si possono riparare durante la pausa, ma vanno via solo dopo la riapertura. ⬜
-- **Auto di notte:** quelle rimaste sui ponti restano in officina anche la notte, con la stessa regola. ⬜
+- **Pausa pranzo:** le auto si possono riparare durante la pausa, ma vanno via solo dopo la riapertura. 🔧
+- **Auto di notte:** quelle rimaste sui ponti restano in officina anche la notte, con la stessa regola. 🔧
 - **Stile:** cyberpunk per tutto il gioco, con la stessa estetica e lo stesso livello grafico ovunque. Sostituisce il cartone animato. Immagini d'esempio approvate; da costruire. ⬜
 - **Auto cyberpunk:** approvati i modelli dell'auto dei giocatori, di quella scassata e del taxi. La limousine del boss no: serve un'altra proposta. ⬜
 - **Vesuvio:** resta sullo sfondo della città, con il bagliore magenta. ⬜
@@ -55,7 +55,7 @@ Ultimo aggiornamento: 2 gennaio 2027.
 2. 🔧 Blocco 2: sospetto nuovo e furti nel parcheggio.
 3. 🔧 Blocco 3: auto libera la sera, tachimetro, marce e strade nuove.
 4. 🔧 Idee da 31 a 45.
-5. 🚧 Immagini d'esempio in stile cyberpunk di tutto quello che va rifatto, prima dei modelli 3D: auto del boss, negozio, garage e officina, esterno, città, persone e Fanta, oggetti.
+5. 🚧 Immagini d'esempio in stile cyberpunk di tutto quello che va rifatto, prima dei modelli 3D: auto del boss, negozio, garage e officina, esterno, città, persone e Fanta, oggetti. Tutte pronte, aspettano l'ok. Quelle fatte con il motore del gioco mostrano il livello grafico raggiungibile davvero.
 6. 🚧 Idee rimaste del primo elenco: 25 (estetica delle auto) e 30 (animazioni e auto più belle). La grafica aspetta l'ok sulle immagini.
 
 ## Primo elenco (1-30)
@@ -111,7 +111,7 @@ Ultimo aggiornamento: 2 gennaio 2027.
 
 ## Terzo elenco (dal 46)
 
-46. ⬜ Dopo aver spiegato che cosa serve all'auto, il cliente esce dall'officina e va in giro; torna a prenderla quando è riparata, e solo se l'officina è aperta. Così non resta dentro durante la pausa pranzo. Vale anche per le auto che restano in officina la notte: il cliente torna il giorno dopo, dopo l'apertura.
+46. 🔧 Dopo aver spiegato che cosa serve all'auto, il cliente esce dall'officina e va in giro; torna a prenderla quando è riparata, e solo se l'officina è aperta. Così non resta dentro durante la pausa pranzo. Vale anche per le auto che restano in officina la notte: il cliente torna il giorno dopo, dopo l'apertura.
 47. 🔧 Alla guida, in giro libero e in gara, non si vedono i messaggi in basso a sinistra. Chi è a piedi li vede ancora.
 48. ⬜ Guida simile a iRacing Arcade: immediata, ma con peso, aderenza e frenate che si sentono, così ogni pezzo montato conta davvero per le prestazioni. Oggi i pezzi cambiano già velocità, scatto, freni e sterzo, ma con una fisica molto semplice.
 
@@ -135,3 +135,7 @@ Dove c'era un dubbio si è scelto per non fermarsi. Ogni voce dice la scelta fat
 14. **Fork:** la licenza li vieta, ma GitHub non permette di disattivarli su un repository pubblico personale. L'unico modo è renderlo privato: in quel caso, per tenere online il gioco, serve un piano GitHub a pagamento o un altro servizio.
 15. **Stagioni:** durano sette giorni di gioco l'una. Gli pneumatici invernali sono un pezzo a parte, solo per i clienti.
 16. **Cartoni:** ogni pacco aperto ne lascia uno e vale 10 €, qualunque fosse il contenuto.
+17. **Turni alla guida:** valgono per le gare e per il giro libero. Chi è di turno e non vuole guidare passa il turno, dal menu dell'auto o dal tablet: conta come se avesse guidato. Alternativa: turni solo per le gare.
+18. **Cliente fuori:** paga quando torna a ritirare l'auto, non appena è riparata. Se resta rotta, dopo 340 secondi di apertura torna e la porta altrove. Alternativa: pagamento subito, o attesa senza limite.
+19. **Furti con il padrone in giro:** il pezzo si prende comunque, ma al ritorno può accorgersene, con lo stesso rischio di prima: non paga, reputazione -5, sospetto +6%. Alternativa: rischio più basso.
+20. **Auto in parcheggio la sera:** chi aspettava ancora un ponte se ne va; restano solo le auto sui ponti. Alternativa: restano tutte.
