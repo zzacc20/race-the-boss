@@ -17,6 +17,10 @@ Ultimo aggiornamento: 2 gennaio 2027.
 - **Pubblicazione:** solo con il via libera dell'autore del gioco.
 - **Salvataggi:** con la pianta nuova quelli vecchi non valgono più, si riparte dal giorno 1. Approvato.
 - **Licenza:** tutti i diritti riservati (`LICENSE`). Nessuno può usare, copiare, modificare o distribuire il progetto, a scopo di lucro o no, senza permesso scritto. ✅
+- **Chi guida:** di sera si guida a turno, non chi vuole. ⬜
+- **Gare:** una sola a notte. 🔧
+- **Pausa pranzo:** le auto si possono riparare durante la pausa, ma vanno via solo dopo la riapertura. ⬜
+- **Auto di notte:** quelle rimaste sui ponti restano in officina anche la notte, con la stessa regola. ⬜
 - **Prove e finale:** restano fuori per ora.
 
 ### Piano approvato per il nuovo inizio
@@ -99,22 +103,26 @@ Ultimo aggiornamento: 2 gennaio 2027.
 44. 🔧 Chi non corre e non dorme può migliorare officina e negozio: estetica, scaffalature, verniciature e altro.
 45. 🔧 In casa un PC per comprare arredi: pochi, solo per dare colore all'appartamento.
 
+## Terzo elenco (dal 46)
+
+46. ⬜ Dopo aver spiegato che cosa serve all'auto, il cliente esce dall'officina e va in giro; torna a prenderla quando è riparata, e solo se l'officina è aperta. Così non resta dentro durante la pausa pranzo. Vale anche per le auto che restano in officina la notte: il cliente torna il giorno dopo, dopo l'apertura.
+
 ## Scelte fatte durante i lavori, da confermare
 
 Dove c'era un dubbio si è scelto per non fermarsi. Ogni voce dice la scelta fatta e l'alternativa.
 
 1. **Durata della giornata:** il negozio resta aperto 12 minuti veri come prima, quindi con pausa e sera un giorno dura di più (da circa 15 minuti). Alternativa: ore più corte, e meno tempo per vendere.
 2. **Mattina:** alle 8:30 l'orologio aspetta che si accenda l'insegna. Alternativa: il tempo scorre e chi tarda perde clienti.
-3. **Pausa pranzo:** escono i clienti del negozio, le auto restano sui ponti e si possono riparare. Alternativa: se ne vanno anche quelle.
+3. **Pausa pranzo:** deciso, vedi sopra e idea 46.
 4. **Sporco:** ogni macchia toglie il 7% di gente, al massimo 10 macchie; restano anche il giorno dopo. Alternativa: conta solo per il pomeriggio.
-5. **Chi guida:** di sera guida chi vuole. Prima si correva a turno, a sorte. Alternativa: turni obbligatori per le gare.
-6. **Gare:** una a notte tra tre proposte. Alternativa: più gare nella stessa notte.
+5. **Chi guida:** deciso, a turno. Vedi sopra.
+6. **Gare:** deciso, una a notte.
 7. **Premi e rischio:** da circa 290 € con il 6% di polizia a circa 1280 € con il 58%, prima delle vittorie.
 8. **Alle 2:** chi non è a letto crolla e il giorno dopo cammina il 10% più piano. Alternativa: nessuna penalità.
 9. **Case:** catapecchia 1500 €, bilocale 7000 €, appartamento 25000 €, tutte dietro il garage, sempre la stessa casa che cresce. Dormirci fa camminare più svelti. Alternativa: case diverse nei dintorni.
 10. **Arredi:** dieci, ognuno con il suo posto fisso, solo estetici. Alternativa: da piazzare a mano.
 11. **Lotto a sinistra del garage:** tenuto libero per una carrozzeria, adatta all'idea 25.
-12. **Soldi a fine partita:** in due, dopo il giorno 20 si accumulano. Servono altre spese: carrozzeria, case, altro?
+12. **Soldi a fine partita:** in due, dal giorno 15 si guadagnano circa 7000 € al giorno e verso il giorno 21 si compra l'ultimo ampliamento. Da lì non resta quasi niente da comprare, e i soldi perdono senso. Case e arredi ne assorbono circa 38000. Da decidere: nuove spese grandi, costi fissi più alti, guadagni più bassi, o lasciare così.
 13. **Linguaggio:** valutato il passaggio a Rust, per ora si resta in JavaScript. In Rust andrebbero riscritte circa 8000 righe, con una compilazione prima di ogni pubblicazione, e il guadagno sarebbe poco: il peso maggiore è la grafica, che gira già sulla scheda video. Il salto previsto dopo il prototipo resta Unreal Engine.
 14. **Fork:** la licenza li vieta, ma GitHub non permette di disattivarli su un repository pubblico personale. L'unico modo è renderlo privato: in quel caso, per tenere online il gioco, serve un piano GitHub a pagamento o un altro servizio.
 15. **Stagioni:** durano sette giorni di gioco l'una. Gli pneumatici invernali sono un pezzo a parte, solo per i clienti.
