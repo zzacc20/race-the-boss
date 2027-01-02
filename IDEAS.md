@@ -115,3 +115,5 @@ Dove c'era un dubbio si è scelto per non fermarsi. Ogni voce dice la scelta fat
 10. **Arredi:** dieci, ognuno con il suo posto fisso, solo estetici. Alternativa: da piazzare a mano.
 11. **Lotto a sinistra del garage:** tenuto libero per una carrozzeria, adatta all'idea 25.
 12. **Soldi a fine partita:** in due, dopo il giorno 20 si accumulano. Servono altre spese: carrozzeria, case, altro?
+13. **Linguaggio:** valutato il passaggio a Rust, per ora si resta in JavaScript. In Rust andrebbero riscritte circa 8000 righe, con una compilazione prima di ogni pubblicazione, e il guadagno sarebbe poco: il peso maggiore è la grafica, che gira già sulla scheda video. Il salto previsto dopo il prototipo resta Unreal Engine.
+14. **Fork:** la licenza li vieta, ma GitHub non permette di disattivarli su un repository pubblico personale. L'unico modo è renderlo privato: in quel caso, per tenere online il gioco, serve un piano GitHub a pagamento o un altro servizio.
