@@ -109,6 +109,7 @@ Ultimo aggiornamento: 2 gennaio 2027.
 ## Terzo elenco (dal 46)
 
 46. ⬜ Dopo aver spiegato che cosa serve all'auto, il cliente esce dall'officina e va in giro; torna a prenderla quando è riparata, e solo se l'officina è aperta. Così non resta dentro durante la pausa pranzo. Vale anche per le auto che restano in officina la notte: il cliente torna il giorno dopo, dopo l'apertura.
+47. 🔧 Alla guida, in giro libero e in gara, non si vedono i messaggi in basso a sinistra. Chi è a piedi li vede ancora.
 
 ## Scelte fatte durante i lavori, da confermare
 
