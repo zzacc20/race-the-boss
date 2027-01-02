@@ -28,6 +28,20 @@ Ultimo aggiornamento: 2 gennaio 2027.
 - **Nuova grafica, come si lavora:** prima un'immagine d'esempio, che l'autore del gioco approva o corregge, una alla volta; il modello 3D o il menu si costruisce solo dopo. 🚧
 - **Prove e finale:** restano fuori per ora.
 
+### Versione A e versione B
+
+- **Versione A:** il gioco com'è adesso. Resta ferma, per confronto. 🔧
+- **Versione B:** stessa partita e stesse meccaniche, grafica, animazioni e suoni rifatti. 🚧
+  - Dimensioni, proporzioni e spazi credibili, come in un simulatore di camion: porte, strade, parcheggi e corsie a misura vera, niente oggetti a caso.
+  - Estetica cyberpunk di giorno e di notte: neon, ologrammi, alberi olografici, palazzi con cavi e insegne, materiali realistici. Niente copiato da altri giochi.
+  - Strade meno lucide e più realistiche: asfalto opaco, con il bagnato solo nelle pozzanghere.
+  - La città deve avere lo stesso stile e la stessa resa grafica del resto.
+  - Cielo vivo: nuvole che si muovono, uccelli e aerei in lontananza.
+  - Animazioni naturali e suoni coerenti con luogo, materiale e distanza.
+  - Prima un'area di prova: negozio, officina, parcheggio, strada, un'auto, insegne, alberi olografici, giorno e notte.
+- **Vendita su Steam:** il gioco sarà commerciale. Solo contenuti nostri o con licenza commerciale chiara e documentata; niente licenze non commerciali, marchi, auto o personaggi riconoscibili. Ogni file esterno va nel registro degli asset, con fonte, autore e licenza. I contenuti creati con l'IA si dichiarano a Steam.
+- **Modelli esterni:** li sceglie l'autore del gioco e li consegna; si usano solo dopo il controllo della licenza. Il repository è pubblico: i file con licenze che vietano la ridistribuzione non ci possono stare.
+
 ### Piano approvato per il nuovo inizio
 
 1. **Pianta simmetrica:** arco, porta del negozio e magazzino in linea; garage a sinistra, officina a destra, un'ala uguale per lato. Sui lotti liberi un cartello dice cosa si costruisce, quanto costa e cosa manca.
