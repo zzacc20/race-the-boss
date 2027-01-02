@@ -21,6 +21,8 @@ Ultimo aggiornamento: 2 gennaio 2027.
 - **Gare:** una sola a notte. 🔧
 - **Pausa pranzo:** le auto si possono riparare durante la pausa, ma vanno via solo dopo la riapertura. ⬜
 - **Auto di notte:** quelle rimaste sui ponti restano in officina anche la notte, con la stessa regola. ⬜
+- **Stile:** cyberpunk per tutto il gioco: auto, HUD e menu compresi. Sostituisce il cartone animato. ⬜
+- **Nuova grafica, come si lavora:** prima un'immagine d'esempio, che l'autore del gioco approva o corregge, una alla volta; il modello 3D o il menu si costruisce solo dopo. 🚧
 - **Prove e finale:** restano fuori per ora.
 
 ### Piano approvato per il nuovo inizio
@@ -50,7 +52,8 @@ Ultimo aggiornamento: 2 gennaio 2027.
 2. 🔧 Blocco 2: sospetto nuovo e furti nel parcheggio.
 3. 🔧 Blocco 3: auto libera la sera, tachimetro, marce e strade nuove.
 4. 🔧 Idee da 31 a 45.
-5. ⬜ Idee rimaste del primo elenco: 25 (estetica delle auto) e 30 (animazioni e auto più belle).
+5. 🚧 Immagini d'esempio in stile cyberpunk, da approvare: HUD, menu e tablet, auto.
+6. 🚧 Idee rimaste del primo elenco: 25 (estetica delle auto) e 30 (animazioni e auto più belle). La grafica aspetta l'ok sulle immagini.
 
 ## Primo elenco (1-30)
 
@@ -78,12 +81,12 @@ Ultimo aggiornamento: 2 gennaio 2027.
 22. 🔧 Niente piante in officina; in negozio piante più d'arredo.
 23. 🔧 Alberi più grandi nel parcheggio, che cambiano con un ciclo delle stagioni.
 24. 🔧 Gomme invernali richieste in autunno e inverno, estive in primavera ed estate.
-25. ⬜ Estetica modificabile sull'auto personale e su quelle dei clienti, su richiesta: 4 o 5 modifiche per sezione, come strisce, colore e spoiler.
+25. 🚧 Estetica modificabile sull'auto personale e su quelle dei clienti, su richiesta: 4 o 5 modifiche per sezione, come strisce, colore e spoiler.
 26. 🔧 Tutti gli scaffali devono funzionare, non solo i primi due.
 27. 🔧 Complesso allineato e simmetrico, senza seguire il primo disegno.
 28. 🔧 Il pacco si apre in mano e il pezzo si usa subito sull'auto; resta possibile riporlo chiuso sullo scaffale.
 29. 🔧 I cartoni vuoti restano nel gioco e, buttandoli, danno 10 dollari.
-30. ⬜ Animazioni molto più fluide e auto molto più belle.
+30. 🚧 Animazioni molto più fluide e auto molto più belle. Movimenti e prime forme nuove sono pronti in locale, ma in stile cartone: da adattare al cyberpunk.
 
 ## Secondo elenco (31-45)
 
