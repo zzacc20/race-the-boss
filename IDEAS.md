@@ -32,7 +32,7 @@ Ultimo aggiornamento: 2 gennaio 2027.
 
 - **Direzione:** quella delle immagini cyberpunk approvate: scene scure, neon, spigoli accesi, Vesuvio magenta. La versione B, più realistica, è scartata.
 - **Dalla B restano:** cielo vivo con nuvole, stelle, uccelli e aerei in lontananza; strade opache, bagnate solo nelle pozzanghere; finestre accese e insegne sui palazzi; alberi olografici; città con la stessa resa del cortile.
-- **A che punto è:** 🔧 nel gioco vero, in locale, con `?versione=a`: cortile, negozio, officina, città, HUD e menu. Senza quel parametro resta la grafica di prima.
+- **A che punto è:** 🔧 è la grafica normale del gioco, in locale: cortile, negozio, officina, città, HUD e menu. Con `?versione=cartone` si torna a quella semplice, utile sui computer lenti.
 - **Da fare:** modelli nuovi, facciate e interni più dettagliati, auto del boss, animazioni e suoni.
 
 - **Vendita su Steam:** il gioco sarà commerciale. Solo contenuti nostri o con licenza commerciale chiara e documentata; niente licenze non commerciali, marchi, auto o personaggi riconoscibili. Ogni file esterno va nel registro degli asset, con fonte, autore e licenza. I contenuti creati con l'IA si dichiarano a Steam.
